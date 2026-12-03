@@ -18,4 +18,6 @@ file(GLOB SG_SCENARIOS ${CMAKE_SOURCE_DIR}/scenarios/*.scn)
 foreach(scn ${SG_SCENARIOS})
   get_filename_component(stem ${scn} NAME_WE)
   add_test(NAME scenario_${stem} COMMAND sg-sim ${scn} --fast --quiet)
+  # Recorded link bytes + operator inputs must reproduce identical decisions.
+  add_test(NAME replay_${stem} COMMAND ${CMAKE_SOURCE_DIR}/scripts/replay_check.sh ${CMAKE_BINARY_DIR} ${scn})
 endforeach()

@@ -55,6 +55,7 @@ class SimRunner {
   std::function<void(Micros, const std::string&)> on_command_line;
 
  private:
+  void record_demand(double rpm);
   void apply_step(const ScenarioStep& st);
   void evaluate(const ScenarioStep& st);
   void drain_events();
@@ -67,6 +68,7 @@ class SimRunner {
   Micros now_ = 0;
   Micros next_control_ = from_ms(7);  // control grid phase-shifted from MCU frames
   Micros next_telemetry_ = 0;
+  bool end_marked_ = false;
   std::size_t next_step_ = 0;
   std::uint64_t event_seq_ = 0;
   std::vector<ExpectResult> results_;

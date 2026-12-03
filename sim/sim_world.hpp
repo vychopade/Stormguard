@@ -97,7 +97,6 @@ class SimWorld {
   std::uint16_t frame_seq_ = 0;
   Micros next_frame_ = 0;
   Micros next_bme_ = 0, next_ir_ = 0, next_contact_ = 0, next_wet_ = 0;
-  Micros last_cmd_rx_ = 0;
   std::int32_t last_enc_count_ = 0;
   proto::SensorFrame cur_{};  ///< latest sensor values held by the MCU
 

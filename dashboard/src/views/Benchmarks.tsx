@@ -1,5 +1,5 @@
 // Benchmarks are produced offline by scripts/bench/ on the QNX target and
-// committed as JSON under bench/results/. Nothing has been measured yet, so this
+// committed under benchmarks/results/. Nothing has been measured yet, so this
 // view says so instead of showing example numbers.
 import type { Telemetry } from '../types';
 import { fmtUs } from '../util';
@@ -24,10 +24,10 @@ export function Benchmarks({ tm }: { tm: Telemetry | null }) {
               Build for the target: <code>scripts/build_qnx.sh</code>
             </li>
             <li>
-              Copy <code>build-qnx/</code> to the Pi and run <code>scripts/bench/run_matrix.sh</code>
+              Copy the binaries and <code>scripts/bench/run_matrix.sh</code> to the Pi and run it
             </li>
             <li>
-              Copy the resulting <code>bench/results/*.json</code> back and run <code>scripts/bench/report.py</code>
+              Copy <code>results/</code> back to <code>benchmarks/results/</code> and run <code>scripts/bench/report.py benchmarks/results</code>
             </li>
           </ol>
           <p class="note">Each run records 60 000 cycles (20 minutes at 50 Hz) and reports median, p95, p99 and max jitter and execution time.</p>

@@ -40,14 +40,29 @@ bool SimRunner::all_passed() const {
   return true;
 }
 
+void SimRunner::record_demand(double rpm) {
+  // Operator inputs reach the controller outside the link, so they are logged
+  // as command lines; a replay needs them to reproduce the run.
+  if (!on_command_line) return;
+  char buf[96];
+  std::snprintf(buf, sizeof buf, "{\"cmd\":\"set_demand\",\"rpm\":%.3f}", rpm);
+  on_command_line(now_, buf);
+}
+
 void SimRunner::apply_step(const ScenarioStep& st) {
   if (st.action == "set") {
     for (const auto& [k, v] : st.args) {
-      if (k == "demand") core_->set_demand_rpm(static_cast<float>(std::strtod(v.c_str(), nullptr)));
-      else world_.set(k, std::strtod(v.c_str(), nullptr));
+      if (k == "demand") {
+        const double rpm = std::strtod(v.c_str(), nullptr);
+        core_->set_demand_rpm(static_cast<float>(rpm));
+        record_demand(rpm);
+      } else {
+        world_.set(k, std::strtod(v.c_str(), nullptr));
+      }
     }
   } else if (st.action == "demand") {
     core_->set_demand_rpm(static_cast<float>(num(st.args, "rpm", 0)));
+    record_demand(num(st.args, "rpm", 0));
   } else if (st.action == "ramp") {
     const double over = num(st.args, "over", 1.0);
     for (const auto& [k, v] : st.args) {
@@ -57,6 +72,11 @@ void SimRunner::apply_step(const ScenarioStep& st) {
   } else if (st.action == "forecast") {
     FlatJson j(st.args.begin(), st.args.end());
     core_->on_forecast(forecast_from_json(j, now_));
+    if (on_command_line) {
+      std::string line = "{\"cmd\":\"forecast\"";
+      for (const auto& [k, v] : st.args) line += ",\"" + k + "\":\"" + v + "\"";
+      on_command_line(now_, line + "}");
+    }
     core_->events().push(now_, EventSeverity::Info, "forecast",
                          "Forecast update: precip %.0f%% in 1 h%s",
                          num(st.args, "precip_prob_1h", 0) * (num(st.args, "precip_prob_1h", 0) > 1 ? 1 : 100),
@@ -140,7 +160,12 @@ void SimRunner::drain_events() {
 }
 
 bool SimRunner::step() {
-  if (to_seconds(now_) > sc_.duration) return false;
+  if (to_seconds(now_) > sc_.duration) {
+    if (on_command_line && !end_marked_) on_command_line(now_, "{\"cmd\":\"end\"}");
+    end_marked_ = true;
+    return false;
+  }
+  if (now_ == 0 && on_command_line) on_command_line(now_, "{\"cmd\":\"start\"}");
   while (next_step_ < sc_.steps.size() && sc_.steps[next_step_].t <= to_seconds(now_) + 1e-9) {
     apply_step(sc_.steps[next_step_++]);
   }

@@ -51,7 +51,12 @@ int main(int argc, char** argv) {
   static CoreConfig cfg;
   auto core = std::make_unique<ControlCore>(cfg, DataSource::Replay);
   core->set_timing_measured(false);
-  RuntimeInfo info{"replay of " + path, "sg-replay", header, "n/a (replayed clock)"};
+  // Header is `{"format":"sglog/1","source":...,"label":...}`; show its label.
+  std::string label = header;
+  if (const auto h = parse_flat_json(header)) {
+    label = json_string(*h, "label") + " (recorded from " + json_string(*h, "source", "unknown") + ")";
+  }
+  RuntimeInfo info{"replay of " + path, "sg-replay", label, "n/a (replayed clock)"};
   proto::StreamDecoder dec;
 
   std::ofstream out;
@@ -66,8 +71,17 @@ int main(int argc, char** argv) {
     if (realtime) server.broadcast(line);
   };
 
+  // Simulator logs carry start/end markers so the control-tick phase and the
+  // run length match exactly. Hardware logs have no tick record, so their
+  // replay reproduces decisions up to the tick phase (see docs/SIMULATION.md).
+  const auto marker = [](const rt::LogRecord& r, const char* name) {
+    if (r.kind != 'C') return false;
+    const auto j = parse_flat_json(r.json);
+    return j && json_string(*j, "cmd") == name;
+  };
   const Micros t0 = recs.front().t_us;
-  const Micros t_end = recs.back().t_us;
+  const bool has_end = marker(recs.back(), "end");
+  const Micros t_end = has_end ? recs.back().t_us - kMicrosPerMs : recs.back().t_us + from_ms(200);
   Micros next_tick = t0 + from_ms(7);
   Micros next_tel = t0;
   std::uint64_t ev = 0;
@@ -75,7 +89,7 @@ int main(int argc, char** argv) {
   const auto start = std::chrono::steady_clock::now();
   std::uint64_t frames = 0;
 
-  for (Micros now = t0; now <= t_end + from_ms(200); now += kMicrosPerMs) {
+  for (Micros now = t0; now <= t_end; now += kMicrosPerMs) {
     while (idx < recs.size() && recs[idx].t_us <= now) {
       const auto& r = recs[idx++];
       if (r.kind == 'R') {
@@ -115,6 +129,6 @@ int main(int argc, char** argv) {
     }
   }
   std::fprintf(stderr, "sg-replay: %zu records, %llu sensor frames, %.1f s\n", recs.size(),
-               static_cast<unsigned long long>(frames), to_seconds(t_end - t0));
+               static_cast<unsigned long long>(frames), to_seconds(recs.back().t_us - t0));
   return 0;
 }
