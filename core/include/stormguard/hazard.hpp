@@ -64,6 +64,7 @@ struct Assessment {
   bool surface_disagree = false;
   bool dew_valid = false;
   float dew_point_c = 0.0f;
+  bool wetness_valid = false;  ///< false while the wetness channel is unusable
   float wetness = 0.0f;       ///< filtered 0..1
   bool wet = false;
   bool trend_valid = false;

@@ -115,6 +115,7 @@ const Assessment& HazardEngine::update(const Estimator& est, const Forecast& fc,
 
   // ---- 3. Wetness with EMA + hysteresis -------------------------------------
   const bool wet_ok = est.usable(Channel::Wetness);
+  a_.wetness_valid = wet_ok;
   if (wet_ok) {
     a_.wetness = clampf(wet_ema_.update(est.channel(Channel::Wetness).value), 0.0f, 1.0f);
     if (!wet_state_ && a_.wetness >= hc.wet_on) wet_state_ = true;

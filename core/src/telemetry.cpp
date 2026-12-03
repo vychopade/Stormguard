@@ -114,7 +114,8 @@ std::string snapshot_json(const Snapshot& s, const RuntimeInfo& info) {
   j.key("surface_c"); a.surface_valid ? j.num(a.surface_c, 2) : j.null();
   j.kvb("surface_disagree", a.surface_disagree);
   j.key("dew_point_c"); a.dew_valid ? j.num(a.dew_point_c, 2) : j.null();
-  j.kv("wetness", a.wetness, 3).kvb("wet", a.wet);
+  j.key("wetness"); a.wetness_valid ? j.num(a.wetness, 3) : j.null();
+  j.kvb("wet", a.wet);
   j.key("trend_c_per_min"); a.trend_valid ? j.num(a.trend_c_per_min, 3) : j.null();
   j.key("time_to_freeze_s"); a.time_to_freeze_s >= 0 ? j.num(a.time_to_freeze_s, 0) : j.null();
   j.kv("moisture", a.moisture, 2).kv("cold", a.cold, 2);

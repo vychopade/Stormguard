@@ -213,3 +213,16 @@ TEST("hazard: risk is the sum of factor contributions and bounded") {
   CHECK(a.risk <= 100.0f);
   CHECK(a.risk >= 80.0f);
 }
+
+TEST("hazard: wetness reported invalid (not zero) when channel unusable, wet decision held") {
+  Rig r;
+  Env e;
+  e.wet = 0.8f;
+  const auto& a = r.run(e, 3);
+  CHECK(a.wetness_valid);
+  CHECK(a.wet);
+  e.wet_ok = false;  // sensor flags invalid
+  r.run(e, 1);
+  CHECK(!r.hz.last().wetness_valid);
+  CHECK(r.hz.last().wet);  // conservative: keep last wet decision
+}

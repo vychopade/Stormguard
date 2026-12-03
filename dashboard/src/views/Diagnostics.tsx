@@ -1,0 +1,153 @@
+import type { Telemetry } from '../types';
+import { CHANNEL_LABEL, fmtUs } from '../util';
+import { StatusLabel } from '../components/StatusIcon';
+import { store } from '../store';
+
+const ROWS: [keyof Telemetry['timing'], string, string][] = [
+  ['jitter_us', 'Release jitter', '|actual wake − ideal period|'],
+  ['wake_latency_us', 'Wake latency', 'timer expiry to thread running'],
+  ['exec_us', 'Cycle execution', 'hazard + supervisor + control'],
+  ['sensor_to_decision_us', 'Sensor → decision', 'frame received to command computed'],
+  ['decision_to_tx_us', 'Decision → transmit', 'command computed to UART write'],
+  ['link_rtt_us', 'Link round trip', 'command sent to MCU echo'],
+];
+
+export function Diagnostics({ tm }: { tm: Telemetry }) {
+  const T = tm.timing;
+  return (
+    <div class="page">
+      <div class="page-grid">
+        <section class="section">
+          <h2 class="section-title">
+            <span>Control-loop timing</span>
+            <span class="aside">
+              {T.measured ? `${T.cycles} cycles · deadline ${fmtUs(T.deadline_us)}` : 'not measured'}
+            </span>
+          </h2>
+          {!T.measured ? (
+            <p class="note">
+              Timing is only measured on a real-time runtime (sg-controld on QNX). The simulator runs on simulated time, so any number here would be
+              meaningless; none is shown. Link round trip below is modelled from the simulated UART and is labelled as such.
+            </p>
+          ) : (
+            <p class="note">
+              Deadline misses: <span class={T.deadline_misses ? 'st-crit' : ''}>{T.deadline_misses}</span> · scheduling {tm.runtime.sched}
+            </p>
+          )}
+          <table class="grid" style={{ marginTop: '8px' }}>
+            <thead>
+              <tr>
+                <th>Metric</th>
+                <th class="r">n</th>
+                <th class="r">p50</th>
+                <th class="r">p95</th>
+                <th class="r">p99</th>
+                <th class="r">max</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ROWS.map(([k, label, hint]) => {
+                const s = T[k] as Telemetry['timing']['jitter_us'];
+                const show = s.n > 0 && (T.measured || k === 'link_rtt_us');
+                return (
+                  <tr key={k}>
+                    <td title={hint}>
+                      {label}
+                      {k === 'link_rtt_us' && !T.measured && s.n > 0 && <span class="prov" style={{ marginLeft: '6px' }}>modelled</span>}
+                    </td>
+                    <td class="r num">{show ? s.n : '—'}</td>
+                    <td class="r num">{show ? fmtUs(s.p50) : '—'}</td>
+                    <td class="r num">{show ? fmtUs(s.p95) : '—'}</td>
+                    <td class="r num">{show ? fmtUs(s.p99) : '—'}</td>
+                    <td class="r num">{show ? fmtUs(s.max) : '—'}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <div class="btn-row">
+            <button class="btn" onClick={() => store.send({ cmd: 'reset_timing' })} disabled={tm.source === 'replay'}>
+              Reset statistics
+            </button>
+          </div>
+        </section>
+        <section class="section">
+          <h2 class="section-title">
+            <span>Runtime</span>
+          </h2>
+          <dl class="kv">
+            <dt>Platform</dt>
+            <dd>{tm.runtime.platform}</dd>
+            <dt>Process</dt>
+            <dd class="mono">{tm.runtime.process}</dd>
+            <dt>Scheduling</dt>
+            <dd class="mono">{tm.runtime.sched}</dd>
+            <dt>Scenario</dt>
+            <dd>{tm.runtime.scenario || '—'}</dd>
+            <dt>Data source</dt>
+            <dd>{tm.source}</dd>
+            <dt>Control cycles</dt>
+            <dd class="num">{tm.cycle}</dd>
+          </dl>
+        </section>
+        <section class="section">
+          <h2 class="section-title">
+            <span>Channel validation counters</span>
+          </h2>
+          <table class="grid">
+            <thead>
+              <tr>
+                <th>Channel</th>
+                <th>Health</th>
+                <th class="r">Accepted</th>
+                <th class="r">Spike</th>
+                <th class="r">Range</th>
+                <th class="r">Invalid</th>
+              </tr>
+            </thead>
+            <tbody>
+              {tm.channels.map((c) => (
+                <tr key={c.id}>
+                  <td>{CHANNEL_LABEL[c.id] ?? c.id}</td>
+                  <td>
+                    <StatusLabel status={c.health === 'ok' ? 'ok' : c.health === 'missing' ? 'muted' : c.health === 'suspect' ? 'warn' : c.health === 'stale' ? 'serious' : 'crit'}>{c.health}</StatusLabel>
+                  </td>
+                  <td class="r num">{c.accepted}</td>
+                  <td class="r num">{c.rejected_spike}</td>
+                  <td class="r num">{c.rejected_range}</td>
+                  <td class="r num">{c.invalid}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+        <section class="section">
+          <h2 class="section-title">
+            <span>Link counters</span>
+          </h2>
+          <dl class="kv">
+            <dt>Frames OK</dt>
+            <dd class="num">{tm.link.frames_ok}</dd>
+            <dt>CRC errors</dt>
+            <dd class="num">{tm.link.crc_errors}</dd>
+            <dt>Framing errors</dt>
+            <dd class="num">{tm.link.framing_errors}</dd>
+            <dt>Sequence gaps</dt>
+            <dd class="num">{tm.link.seq_gaps}</dd>
+            <dt>Losses</dt>
+            <dd class="num">{tm.link.losses}</dd>
+            <dt>Last loss detected after</dt>
+            <dd class="num">{tm.link.last_loss_detect_ms ? `${tm.link.last_loss_detect_ms} ms` : '—'}</dd>
+          </dl>
+          {tm.source !== 'replay' && (
+            <div class="btn-row">
+              <button class="btn" onClick={() => store.send({ cmd: tm.source === 'simulation' ? 'fault' : 'inject_link_drop', target: 'link', kind: 'disconnect', duration_s: 2 })}>
+                Drop link for 2 s
+              </button>
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
