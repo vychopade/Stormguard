@@ -153,6 +153,13 @@ std::size_t encode_sensor(const SensorFrame& f, std::uint8_t* out, std::size_t c
   w.u16(f.cmd_seq_echo);
   w.u16(f.cmd_age_us);
   w.u16(f.motor_current_mA);
+  w.u16(f.flags2);
+  w.i16(f.wheel_r_drpm);
+  w.i32(f.encoder_count_r);
+  w.i16(f.pwm_applied_r);
+  for (std::size_t i = 0; i < kLineChannels; ++i) w.u16(f.line_raw[i]);
+  w.u16(f.tof_mm);
+  w.u16(f.vbat_mV);
   if (!w.ok()) return 0;
   return finish_frame(raw, w.size(), out, cap);
 }
@@ -168,6 +175,7 @@ std::size_t encode_command(const CommandFrame& f, std::uint8_t* out, std::size_t
   w.i16(f.pwm);
   w.u8(f.lamp);
   w.u8(f.reserved);
+  w.i16(f.pwm_r);
   if (!w.ok()) return 0;
   return finish_frame(raw, w.size(), out, cap);
 }
@@ -230,6 +238,13 @@ Decoded decode_frame(const std::uint8_t* cobs, std::size_t len) {
       s.cmd_seq_echo = r.u16();
       s.cmd_age_us = r.u16();
       s.motor_current_mA = r.u16();
+      s.flags2 = r.u16();
+      s.wheel_r_drpm = r.i16();
+      s.encoder_count_r = r.i32();
+      s.pwm_applied_r = r.i16();
+      for (std::size_t i = 0; i < kLineChannels; ++i) s.line_raw[i] = r.u16();
+      s.tof_mm = r.u16();
+      s.vbat_mV = r.u16();
       break;
     }
     case MsgType::Command: {
@@ -245,6 +260,7 @@ Decoded decode_frame(const std::uint8_t* cobs, std::size_t len) {
       c.pwm = r.i16();
       c.lamp = r.u8();
       c.reserved = r.u8();
+      c.pwm_r = r.i16();
       break;
     }
     default:

@@ -17,6 +17,7 @@
 #include "stormguard/stats.hpp"
 #include "stormguard/supervisor.hpp"
 #include "stormguard/types.hpp"
+#include "stormguard/vehicle.hpp"
 
 namespace sg {
 
@@ -52,6 +53,32 @@ struct LinkStatus {
   Micros last_loss_detect_ms = 0;  ///< detection delay of the last loss (ms)
 };
 
+/// Roadside Weather Unit stream (V2I road-weather data over the network).
+struct RwuStatus {
+  bool alive = false;
+  Micros last_frame = 0;
+  std::uint32_t frames = 0;
+  std::uint32_t seq_gaps = 0;
+  std::uint32_t losses = 0;
+};
+
+/// Car state for telemetry (vehicle profile only).
+struct CarState {
+  bool enabled = false;
+  LineReading line{};
+  Guidance guidance{};
+  WheelPwm wheels{};
+  float left_rpm = 0.0f, right_rpm = 0.0f;
+  float speed_mps = 0.0f;
+  double odometer_m = 0.0;
+  double range_m = -1.0;           ///< < 0: not usable
+  std::int16_t pwm_applied_l = 0, pwm_applied_r = 0;
+  bool motor_no_power = false;
+  bool motor_timeout = false;
+  double vbat_v = -1.0;
+  RwuStatus rwu{};
+};
+
 struct Snapshot {
   Micros t = 0;
   DataSource source = DataSource::Simulation;
@@ -72,6 +99,7 @@ struct Snapshot {
   double motor_current_a = -1.0;  ///< < 0: not measured
   bool envelope_enabled = false;
   Envelope envelope{};
+  CarState car{};
   Forecast forecast{};
   LinkStatus link{};
   TimingSummary timing{};
@@ -83,6 +111,8 @@ class ControlCore {
   ControlCore(const CoreConfig& cfg, DataSource source);
 
   void on_sensor_frame(const proto::SensorFrame& f, Micros rx);
+  /// A Roadside Weather Unit frame (forwarded over the network).
+  void on_rwu_frame(const proto::SensorFrame& f, Micros rx);
   void on_decode_stats(const proto::StreamDecoder::Stats& s);
   void on_forecast(const Forecast& f) { forecast_ = f; }
   void set_demand_rpm(float rpm) { demand_rpm_ = rpm; }
@@ -105,9 +135,12 @@ class ControlCore {
   Mode mode() const { return sup_.mode(); }
   const Assessment& assessment() const { return hazard_.last(); }
   const Envelope& envelope() const { return env_; }
+  const Guidance& guidance() const { return guidance_; }
+  const RwuStatus& rwu() const { return rwu_; }
 
  private:
   void track_health_events(Micros now);
+  void track_vehicle_events(Micros now);
 
   const CoreConfig& cfg_;
   DataSource source_;
@@ -120,6 +153,17 @@ class ControlCore {
   float demand_rpm_ = 0.0f;
   ControlOutput last_out_{};
   Envelope env_{};
+  // car
+  VehicleGuidance guide_;
+  DifferentialLoop diff_;
+  LineReading line_{};
+  Guidance guidance_{};
+  WheelPwm wheels_{};
+  double odometer_m_ = 0.0;
+  RwuStatus rwu_{};
+  bool have_rwu_ = false;
+  std::uint16_t last_rwu_seq_ = 0;
+  bool prev_line_lost_ = false, prev_hold_ = false, prev_range_fb_ = false, prev_motor_timeout_ = false;
   std::uint16_t cmd_seq_ = 0;
   std::uint64_t cycle_ = 0;
   Micros last_tick_ = 0;

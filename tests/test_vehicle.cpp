@@ -1,0 +1,153 @@
+// SPDX-License-Identifier: Apache-2.0
+#include "stormguard/vehicle.hpp"
+
+#include <cmath>
+
+#include "stormguard/control_core.hpp"
+#include "test.hpp"
+
+using namespace sg;
+
+namespace {
+std::uint16_t lvl(float darkness, const LineCalibration& c, std::size_t i) {
+  return static_cast<std::uint16_t>(c.white[i] + darkness * (c.black[i] - c.white[i]));
+}
+LineReading line_at(float l, float m, float r) {
+  CoreConfig cfg;
+  const auto& c = cfg.vehicle.line;
+  const std::uint16_t raw[3] = {lvl(l, c, 0), lvl(m, c, 1), lvl(r, c, 2)};
+  return read_line(raw, c, cfg.vehicle.line_seen);
+}
+GuidanceInputs drive(Micros now, LineReading line, float range_m = 3.0f, float speed = 80.0f) {
+  GuidanceInputs in;
+  in.now = now;
+  in.driving = true;
+  in.demand_rpm = 90.0f;
+  in.line = line;
+  in.range_usable = true;
+  in.range_m = range_m;
+  in.speed_rpm = speed;
+  in.accel_rpm_s = 400.0f;
+  return in;
+}
+}  // namespace
+
+TEST("vehicle: line position is the darkness centroid, signed left -1 / right +1") {
+  CHECK_NEAR(line_at(0, 1, 0).position, 0.0, 1e-3);
+  CHECK_NEAR(line_at(1, 0, 0).position, -1.0, 1e-3);
+  CHECK_NEAR(line_at(0, 0, 1).position, 1.0, 1e-3);
+  CHECK_NEAR(line_at(0, 0.5f, 0.5f).position, 0.5, 2e-3);
+  CHECK(line_at(0, 1, 0).seen);
+  CHECK(!line_at(0.1f, 0.2f, 0.1f).seen);  // all white-ish: no line
+}
+
+TEST("vehicle: stopping distance and its inverse agree; zero free distance gives zero speed") {
+  const float a = 1.2f, t = 0.12f;
+  for (float v : {0.05f, 0.2f, 0.46f}) {
+    const float d = stopping_distance_m(v, a, t);
+    CHECK_NEAR(max_speed_for_distance(d, a, t), v, 1e-4);
+  }
+  CHECK_EQ(max_speed_for_distance(0.0f, a, t), 0.0f);
+  CHECK_EQ(max_speed_for_distance(-0.1f, a, t), 0.0f);
+  // Lower assumed deceleration (icy road) -> longer stop for the same speed.
+  CHECK(stopping_distance_m(0.4f, 0.2f, t) > stopping_distance_m(0.4f, 1.6f, t));
+}
+
+TEST("vehicle: steering turns toward the line and slows in curves") {
+  CoreConfig cfg;
+  VehicleGuidance g(cfg.vehicle);
+  const Guidance straight = g.update(drive(from_ms(20), line_at(0, 1, 0)));
+  CHECK_NEAR(straight.steer_rpm, 0.0, 1e-3);
+  CHECK_NEAR(straight.forward_demand_rpm, 90.0, 1e-3);
+  const Guidance right = g.update(drive(from_ms(40), line_at(0, 0.5f, 0.5f)));
+  CHECK(right.steer_rpm > 0.0f);  // line to the right -> left wheel faster
+  CHECK(right.forward_demand_rpm < straight.forward_demand_rpm);
+  CHECK(std::string(right.limiter) == "curve");
+}
+
+TEST("vehicle: line lost only after the timeout, and recovers when seen") {
+  CoreConfig cfg;
+  VehicleGuidance g(cfg.vehicle);
+  g.update(drive(from_ms(20), line_at(0, 1, 0)));
+  const LineReading none = line_at(0, 0, 0);
+  CHECK(!g.update(drive(from_ms(200), none)).line_lost);
+  CHECK(g.update(drive(from_ms(400), none)).line_lost);
+  CHECK(!g.update(drive(from_ms(420), line_at(0, 1, 0))).line_lost);
+}
+
+TEST("vehicle: obstacle governor caps speed to the stopping distance, holds, then resumes") {
+  CoreConfig cfg;
+  VehicleGuidance g(cfg.vehicle);
+  const LineReading on = line_at(0, 1, 0);
+  // Far: no constraint below the demand.
+  CHECK_NEAR(g.update(drive(from_ms(20), on, 3.0f)).forward_demand_rpm, 90.0, 1e-3);
+  // Close: cap equals the speed that stops inside (range - margin).
+  const Guidance near = g.update(drive(from_ms(40), on, 0.20f));
+  const float a = rpm_to_mps(400.0f, cfg.vehicle.wheel_diameter_m);
+  const float vmax = max_speed_for_distance(0.20f - cfg.vehicle.obstacle_margin_m, a, cfg.vehicle.obstacle_latency_s);
+  CHECK_NEAR(near.forward_demand_rpm, mps_to_rpm(vmax, cfg.vehicle.wheel_diameter_m), 1e-2);
+  CHECK(std::string(near.limiter) == "obstacle");
+  // Inside the margin: hold.
+  CHECK(g.update(drive(from_ms(60), on, 0.10f)).obstacle_hold);
+  // Cleared but not yet for the hold time: still holding.
+  CHECK(g.update(drive(from_ms(80), on, 1.0f)).obstacle_hold);
+  CHECK(g.update(drive(from_ms(900), on, 1.0f)).obstacle_hold);
+  CHECK(!g.update(drive(from_ms(1100), on, 1.0f)).obstacle_hold);
+}
+
+TEST("vehicle: a lower envelope deceleration makes the obstacle cap stricter") {
+  CoreConfig cfg;
+  VehicleGuidance dry(cfg.vehicle), ice(cfg.vehicle);
+  auto in = drive(from_ms(20), line_at(0, 1, 0), 0.5f);
+  const float dry_cap = dry.update(in).obstacle_cap_rpm;
+  in.accel_rpm_s = 50.0f;
+  const float ice_cap = ice.update(in).obstacle_cap_rpm;
+  CHECK(ice_cap < dry_cap);
+}
+
+TEST("vehicle: unusable range sensor falls back to a fixed low cap") {
+  CoreConfig cfg;
+  VehicleGuidance g(cfg.vehicle);
+  auto in = drive(from_ms(20), line_at(0, 1, 0));
+  in.range_usable = false;
+  const Guidance o = g.update(in);
+  CHECK(o.range_fallback);
+  CHECK_NEAR(o.forward_demand_rpm, cfg.vehicle.range_fail_cap_rpm, 1e-3);
+}
+
+TEST("vehicle: differential loop splits forward PWM symmetrically and corrects a speed difference") {
+  CoreConfig cfg;
+  DifferentialLoop d(cfg.vehicle, cfg.control);
+  const WheelPwm s = d.step(500.0f, 0.0f, 80.0f, 80.0f, true, 0.02f, true);
+  CHECK_NEAR(s.left, 500.0, 1e-3);
+  CHECK_NEAR(s.right, 500.0, 1e-3);
+  // Right wheel slower than left with no steer request -> right gets more PWM.
+  const WheelPwm c = d.step(500.0f, 0.0f, 85.0f, 75.0f, true, 0.02f, true);
+  CHECK(c.right > c.left);
+  // Disabled: both wheels get the forward value, integral cleared.
+  const WheelPwm off = d.step(0.0f, 20.0f, 0.0f, 0.0f, true, 0.02f, false);
+  CHECK_EQ(off.left, 0.0f);
+  CHECK_EQ(off.right, 0.0f);
+}
+
+TEST("vehicle: RWU frames feed weather channels only; car frames never overwrite weather") {
+  CoreConfig cfg;
+  apply_vehicle_profile(cfg);
+  ControlCore core(cfg, DataSource::Simulation);
+  proto::SensorFrame rwu;
+  rwu.flags2 = proto::kF2Rwu;
+  rwu.flags = proto::kFlagIrValid | proto::kFlagFreshIr;
+  rwu.surface_ir_cC = -150;
+  core.on_sensor_frame(rwu, from_ms(10));  // routed by the kF2Rwu flag
+  proto::SensorFrame car;
+  car.flags2 = proto::kF2Vehicle | proto::kF2EncoderRValid;
+  car.flags = proto::kFlagEncoderValid | proto::kFlagMotorPowerPresent;
+  car.surface_ir_cC = 2500;  // garbage in a car frame: not fresh, must be ignored
+  core.on_sensor_frame(car, from_ms(20));
+  core.tick(from_ms(30));
+  Snapshot s;
+  core.fill_snapshot(s);
+  CHECK_NEAR(s.channels[static_cast<std::size_t>(Channel::SurfaceIr)].value, -1.5, 1e-3);
+  CHECK_EQ(s.car.rwu.frames, 1u);
+  CHECK(s.link.alive);
+}

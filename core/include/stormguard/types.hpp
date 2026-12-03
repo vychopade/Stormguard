@@ -27,7 +27,9 @@ enum class Channel : std::uint8_t {
   SurfaceIr,        ///< degC, MLX90614 object temperature (non-contact)
   SurfaceContact,   ///< degC, DS18B20 bonded to the road tile
   Wetness,          ///< 0..1 normalised conductive surface-water sensor
-  WheelSpeed,       ///< rpm at wheel, quadrature encoder
+  WheelSpeed,       ///< rpm at wheel, quadrature encoder (left wheel on the car)
+  WheelSpeedR,      ///< rpm, right wheel (car only)
+  Range,            ///< m, forward time-of-flight distance (car only)
   Count
 };
 constexpr std::size_t kChannelCount = static_cast<std::size_t>(Channel::Count);

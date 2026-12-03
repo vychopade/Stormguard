@@ -12,6 +12,8 @@ const char* channel_name(Channel c) {
     case Channel::SurfaceContact: return "surface_contact";
     case Channel::Wetness: return "wetness";
     case Channel::WheelSpeed: return "wheel_speed";
+    case Channel::WheelSpeedR: return "wheel_speed_r";
+    case Channel::Range: return "range";
     case Channel::Count: break;
   }
   return "?";
@@ -25,7 +27,9 @@ const char* channel_unit(Channel c) {
     case Channel::Humidity: return "%RH";
     case Channel::Pressure: return "hPa";
     case Channel::Wetness: return "index";
-    case Channel::WheelSpeed: return "rpm";
+    case Channel::WheelSpeed:
+    case Channel::WheelSpeedR: return "rpm";
+    case Channel::Range: return "m";
     case Channel::Count: break;
   }
   return "";

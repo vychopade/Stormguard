@@ -119,6 +119,37 @@ struct EnvelopeConfig {
   bool reactive_baseline = false;      ///< true: run the reactive baseline policy (for A/B comparison)
 };
 
+/// Per-channel reflectance calibration for the 3-channel line sensor
+/// (12-bit ADC; higher = darker). Measured on the real track surface.
+struct LineCalibration {
+  std::array<float, 3> white{{350.0f, 350.0f, 350.0f}};
+  std::array<float, 3> black{{3300.0f, 3300.0f, 3300.0f}};
+};
+
+/// The two-wheel car (docs/VEHICLE.md). Disabled for the single-wheel bench
+/// configuration, which all bench scenarios use.
+struct VehicleConfig {
+  bool enabled = false;
+  float wheel_diameter_m = 0.080f;   ///< Pololu #3690
+  float track_width_m = 0.17f;       ///< planned; measure after assembly
+  // Line following.
+  LineCalibration line{};
+  float line_seen = 0.45f;           ///< normalised darkness on any channel that counts as "line seen"
+  float steer_kp_rpm = 30.0f;        ///< wheel-speed difference (rpm, each side) per unit of line position
+  float steer_kd_rpm_s = 1.5f;       ///< per unit of position change per second
+  float steer_max_rpm = 45.0f;
+  float steer_ki = 3.0f;             ///< differential-loop PI gains (pwm per rpm, per rpm*s)
+  float steer_kp = 2.0f;
+  float curve_slowdown = 0.45f;      ///< forward speed scale at |position| = 1 is 1 - this
+  Micros line_lost_timeout = from_ms(300);
+  // Obstacle governor.
+  float obstacle_margin_m = 0.12f;   ///< stop this far short of the object
+  float obstacle_latency_s = 0.12f;  ///< sensing + control + actuation, used in the stopping distance
+  float obstacle_resume_m = 0.10f;   ///< extra clearance needed before driving off again
+  Micros obstacle_clear_hold = from_seconds(1);
+  float range_fail_cap_rpm = 40.0f;  ///< speed cap while the range sensor is unusable
+};
+
 struct WetCalibration {
   float dry_raw = 300.0f;   ///< ADC counts with the plate dry
   float wet_raw = 2600.0f;  ///< ADC counts with a continuous water film
@@ -133,14 +164,27 @@ struct CoreConfig {
       {-40.0f, 60.0f, 2.0f, from_seconds(3)},     // SurfaceContact (DS18B20 ~1 Hz)
       {0.0f, 1.2f, 0.0f, from_ms(600)},           // Wetness (~10 Hz)
       {-400.0f, 400.0f, 0.0f, from_ms(150)},      // WheelSpeed (every frame)
+      {-400.0f, 400.0f, 0.0f, from_ms(150)},      // WheelSpeedR (car, every frame)
+      {0.0f, 4.5f, 0.0f, from_ms(500)},           // Range (VL53L1X ~20-50 Hz; 4 m max)
   }};
   HazardConfig hazard{};
   EnvelopeConfig envelope{};
   SupervisorConfig supervisor{};
   ControlConfig control{};
+  VehicleConfig vehicle{};
   WetCalibration wet{};
   Micros control_period = from_ms(20);  ///< 50 Hz
   Micros control_deadline = from_ms(5); ///< release -> command written
 };
+
+/// Turns a bench config into the car config: vehicle on, network-fed weather
+/// channels get a 2 s freshness budget (RWU frames arrive at 10 Hz over
+/// Wi-Fi), and the speed range suits a table-top track.
+inline void apply_vehicle_profile(CoreConfig& c) {
+  c.vehicle.enabled = true;
+  for (Channel ch : {Channel::SurfaceIr, Channel::Wetness})
+    c.channels[static_cast<std::size_t>(ch)].stale_after = from_seconds(2);
+  c.control.max_rpm = 110.0f;  // 0.46 m/s with 80 mm wheels
+}
 
 }  // namespace sg

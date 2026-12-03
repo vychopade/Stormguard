@@ -4,6 +4,7 @@ add_executable(sg_tests
   test_signal_estimator.cpp
   test_hazard.cpp
   test_envelope.cpp
+  test_vehicle.cpp
   test_control.cpp
   test_system.cpp
   test_spsc.cpp
