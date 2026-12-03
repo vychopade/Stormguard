@@ -1,0 +1,111 @@
+# Decision record
+
+Each entry gives the decision, the alternatives considered, and the reason.
+The date is when the decision was made (2026-12-03 unless noted).
+
+### D1. A stationary road-tile bench, not a moving RC car
+* **Alternatives:** an RC car chassis, or a pure simulation.
+* **Why:** the hazard is a property of the road surface. A tile can be
+  chilled outdoors (Edmonton in December), wetted and warmed on camera, with
+  every sensor pointed at a known surface. A moving car makes the surface
+  sensors meaningless and the demo fragile. The wheel shows the vehicle
+  response (speed limiting, safe stop) without that.
+
+### D2. QNX on a Raspberry Pi 5, with a Pico 2 as the I/O and safety MCU
+* **Alternatives:**
+  * Pi only, with sensors on the Pi's GPIO under QNX;
+  * QEMU only;
+  * an ESP32 in place of the Pico.
+* **Why:**
+  * Two independent processors give a real safety architecture. The MCU
+    enforces a command watchdog and limits on its own if QNX stops.
+  * Sensor drivers stay on a microcontroller, where they cannot disturb QNX
+    timing. QNX then owns what it is good at: deterministic scheduling,
+    message passing and isolation.
+  * The Pico 2 costs $8.95 and its RP2350 has two cores: one for safety, one
+    for slow buses.
+
+### D3. UART + COBS + CRC-16, 50 Hz in both directions
+* **Alternatives:** USB CDC, I2C or SPI between the boards, or CAN.
+* **Why:**
+  * It is a simple, inspectable link that the Pi 5's QNX serial driver
+    supports.
+  * COBS resynchronises after any error, and the CRC catches corruption.
+  * The command stream doubles as the heartbeat.
+  * At 115200 baud a sensor frame (about 40 bytes on the wire) takes about
+    3.5 ms, which leaves room
+    in a 20 ms period.
+  * CAN would be more automotive but needs transceivers on both sides,
+    adding cost and parts for no gain in the demo.
+
+### D4. The safety logic is one portable C++17 core
+* **Why:** the same `core/` code runs in unit tests, the simulator, replay
+  and QNX. The firmware compiles the protocol and MCU-safety source files
+  directly. Behaviour tested on a laptop is therefore the behaviour on the
+  device. The core has no heap allocation in the cycle path, no exceptions
+  on the hot path, and fixed-size, trivially copyable structs that can cross
+  QNX IPC.
+
+### D5. Explainable rules with additive factors, not a learned model
+* **Alternatives:** an ML classifier on sensor features; a single fused
+  "risk" threshold.
+* **Why:**
+  * There is no labelled data, and inventing some would be fabrication.
+  * Rules can be stated, tested at their boundaries and explained on screen.
+    The risk index is shown as a sum of named factors, and modes come from
+    class rules, so a judge can see why the system acted.
+  * The "AI creativity" angle is in prediction (trend extrapolation to the
+    freeze point), redundancy reasoning and honest confidence, not in a
+    black box.
+
+### D6. No ice or friction claims
+* **Why:** none of the sensors measures friction or the phase of water. The
+  classes describe the conditions for ice. The top class is "Icing likely".
+  Limitations are documented in `HAZARD_MODEL.md`.
+
+### D7. Weather is advisory and outside the control loop
+* **Alternatives:** fetch the forecast on QNX.
+* **Why:**
+  * Network I/O and TLS do not belong in the safety process.
+  * The bridge acts like a telematics unit: it fetches Open-Meteo, caches to
+    disk, and pushes a small forecast record that QNX accepts as advisory.
+  * The forecast can raise caution but never lower it, and it expires
+    after 3 h. With no network, the system runs on sensors alone and says so.
+* **Deferred:** Environment Canada (ECCC) alerts. Their API schema could not
+  be verified from this environment.
+
+### D8. Two surface temperature sensors of different kinds
+* **Why:** IR is fast but can be fooled by its mount, the lens or emissivity.
+  A contact probe is slow but direct. The fusion uses their agreement as a
+  health check. When they disagree, it takes the colder value and lowers
+  confidence.
+
+### D9. Pololu 25D 47:1 gearmotor with encoder
+* **Why:**
+  * It is in stock at PiShop with an encoder ($29.95), so closed-loop speed
+    control is real.
+  * 160 rpm is a visible speed for a video.
+  * Its 2.1 A stall exceeds the TB6612 rating. That is covered in firmware
+    by slew limiting and stall cut-off, and documented.
+
+### D10. MLX90632 as the purchasable IR sensor, MLX90614 kept as an option
+* **Why:** the MLX90614 is the better-known part, but no Canadian in-stock
+  listing could be verified (Elmwood Electronics has closed). The Adafruit
+  MLX90632 is in stock at PiShop. Both are supported by build flag.
+
+### D11. The dashboard is Preact + uPlot behind a Node bridge
+* **Why:**
+  * The bundle is small (99 kB JS) and uPlot handles 10 Hz streaming
+    without dropping frames.
+  * The bridge separates network concerns from QNX, serves the built
+    files, holds 5 minutes of history for late-joining browsers, and
+    allowlists commands.
+
+### D12. Benchmarks are reported as distributions from per-cycle logs
+* **Why:** the brief requires median, p95, p99 and max. Every cycle is
+  logged with release, wake, decision and transmit times, and quantiles use
+  nearest rank. No outliers are removed: the max is the max.
+
+### D13. Apache-2.0 licence
+* **Why:** it is OSI-approved, as the hackathon requires, and includes a
+  patent grant, which suits automotive-adjacent code.

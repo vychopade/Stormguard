@@ -7,3 +7,4 @@ dashboard/dist/
 .DS_Store
 .pio/
 .vendor/
+dashboard/bridge/.cache/

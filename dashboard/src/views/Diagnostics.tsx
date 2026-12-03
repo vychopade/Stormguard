@@ -141,7 +141,7 @@ export function Diagnostics({ tm }: { tm: Telemetry }) {
           </dl>
           {tm.source !== 'replay' && (
             <div class="btn-row">
-              <button class="btn" onClick={() => store.send({ cmd: tm.source === 'simulation' ? 'fault' : 'inject_link_drop', target: 'link', kind: 'disconnect', duration_s: 2 })}>
+              <button class="btn" onClick={() => store.send(tm.source === 'simulation' ? { cmd: 'fault', target: 'link', kind: 'disconnect', duration_s: 2 } : { cmd: 'inject_link_drop', duration_ms: 2000 })}>
                 Drop link for 2 s
               </button>
             </div>
