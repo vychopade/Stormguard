@@ -173,6 +173,7 @@ bool SimRunner::step() {
     apply_step(sc_.steps[next_step_++]);
   }
   world_.step(now_);
+  metrics_.update(world_.truth(), world_.truth().wheel_rpm, 0.001, cfg_);
 
   std::uint8_t buf[256];
   std::size_t n;

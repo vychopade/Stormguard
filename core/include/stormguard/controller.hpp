@@ -5,6 +5,7 @@
 #pragma once
 
 #include "stormguard/config.hpp"
+#include "stormguard/envelope.hpp"
 #include "stormguard/types.hpp"
 
 namespace sg {
@@ -24,8 +25,11 @@ class SpeedController {
 
   /// `dt_s` is the measured time since the previous call (not the nominal
   /// period) so that jitter does not distort the integral or the slew limit.
+  /// With `env`, driving modes (Normal..Severe) use the envelope's speed and
+  /// acceleration limits instead of the fixed per-mode table; SafeStop and
+  /// EStop are unchanged.
   ControlOutput step(Mode mode, float demand_rpm, float measured_rpm, bool measured_valid,
-                     float dt_s);
+                     float dt_s, const Envelope* env = nullptr);
   void reset();
   float setpoint() const { return setpoint_; }
 

@@ -10,6 +10,7 @@
 
 #include "stormguard/config.hpp"
 #include "stormguard/controller.hpp"
+#include "stormguard/envelope.hpp"
 #include "stormguard/estimator.hpp"
 #include "stormguard/hazard.hpp"
 #include "stormguard/protocol.hpp"
@@ -69,6 +70,8 @@ struct Snapshot {
   bool mcu_failsafe = false;
   bool driver_fault = false;
   double motor_current_a = -1.0;  ///< < 0: not measured
+  bool envelope_enabled = false;
+  Envelope envelope{};
   Forecast forecast{};
   LinkStatus link{};
   TimingSummary timing{};
@@ -101,6 +104,7 @@ class ControlCore {
   const CoreConfig& config() const { return cfg_; }
   Mode mode() const { return sup_.mode(); }
   const Assessment& assessment() const { return hazard_.last(); }
+  const Envelope& envelope() const { return env_; }
 
  private:
   void track_health_events(Micros now);
@@ -115,6 +119,7 @@ class ControlCore {
   Forecast forecast_{};
   float demand_rpm_ = 0.0f;
   ControlOutput last_out_{};
+  Envelope env_{};
   std::uint16_t cmd_seq_ = 0;
   std::uint64_t cycle_ = 0;
   Micros last_tick_ = 0;

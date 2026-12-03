@@ -159,6 +159,15 @@ std::string snapshot_json(const Snapshot& s, const RuntimeInfo& info) {
   j.key("motor_current_a"); s.motor_current_a >= 0 ? j.num(s.motor_current_a, 3) : j.null();
   j.end_obj();
 
+  j.key("envelope").begin_obj();
+  j.kvb("enabled", s.envelope_enabled).kv("policy", envelope_policy_name(s.envelope.policy));
+  j.kv("mu_assumed", s.envelope.mu_assumed, 3).kv("mu_now", s.envelope.mu_now, 3);
+  j.kv("speed_scale", s.envelope.speed_scale, 3).kv("accel_scale", s.envelope.accel_scale, 3);
+  j.kv("cap_rpm", s.envelope.cap_rpm, 1).kv("accel_rpm_s", s.envelope.accel_rpm_s, 1);
+  j.kv("lookahead_penalty", s.envelope.lookahead_penalty, 3).kv("uncertainty_penalty", s.envelope.uncertainty_penalty, 3);
+  j.kv("driver", s.envelope.driver);
+  j.end_obj();
+
   j.key("forecast").begin_obj();
   j.kvb("valid", s.forecast.valid);
   if (s.forecast.valid) {

@@ -103,6 +103,22 @@ struct ControlConfig {
   }};
 };
 
+/// Adaptive safety envelope (see envelope.hpp). The mu values are assumed
+/// class values within published ranges for asphalt (dry ~0.7-0.9, wet
+/// ~0.4-0.6, ice ~0.05-0.15), not measurements.
+struct EnvelopeConfig {
+  float mu_dry = 0.8f;
+  float mu_wet = 0.5f;
+  float mu_ice = 0.1f;
+  float film_evidence_full = 0.6f;     ///< moisture evidence treated as a full film (wet itself always is)
+  float lookahead_s = 600.0f;          ///< same horizon as the icing prediction
+  float uncertainty_weight = 0.6f;     ///< 0 ignores confidence, 1 = full lean to worst case at zero confidence
+  float nominal_accel_rpm_s = 400.0f;  ///< dry-road acceleration limit
+  float min_accel_rpm_s = 40.0f;
+  bool enabled = true;                 ///< false: fixed per-mode caps only (the original behaviour)
+  bool reactive_baseline = false;      ///< true: run the reactive baseline policy (for A/B comparison)
+};
+
 struct WetCalibration {
   float dry_raw = 300.0f;   ///< ADC counts with the plate dry
   float wet_raw = 2600.0f;  ///< ADC counts with a continuous water film
@@ -119,6 +135,7 @@ struct CoreConfig {
       {-400.0f, 400.0f, 0.0f, from_ms(150)},      // WheelSpeed (every frame)
   }};
   HazardConfig hazard{};
+  EnvelopeConfig envelope{};
   SupervisorConfig supervisor{};
   ControlConfig control{};
   WetCalibration wet{};

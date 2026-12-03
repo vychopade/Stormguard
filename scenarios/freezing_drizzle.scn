@@ -15,7 +15,8 @@ duration: 240
 90   expect predicted=true mode>=restricted
 110  expect hazard>=icing_possible
 140  expect hazard=icing_likely mode=severe
-150  expect wheel_rpm<=40
+# Envelope: assumed mu 0.1 on ice vs 0.8 dry -> speed x sqrt(0.125) = 0.35 of 150 rpm, less with low confidence.
+150  expect wheel_rpm<=55
 170  ramp surface_temp=4.0 over=30
 170  ramp wetness=0.05 over=20
 215  expect mode=normal hazard=clear

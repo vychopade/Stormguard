@@ -8,6 +8,7 @@ add_library(sg_core STATIC
   src/hazard.cpp
   src/supervisor.cpp
   src/controller.cpp
+  src/envelope.cpp
   src/mcu_safety.cpp
   src/stats.cpp
   src/control_core.cpp

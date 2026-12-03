@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "scenario.hpp"
+#include "safety_metrics.hpp"
 #include "sim_world.hpp"
 #include "stormguard/config.hpp"
 #include "stormguard/control_core.hpp"
@@ -44,6 +45,7 @@ class SimRunner {
   SimWorld& world() { return world_; }
   const std::vector<ExpectResult>& results() const { return results_; }
   bool all_passed() const;
+  const SafetyMetrics& metrics() const { return metrics_; }
 
   /// Called every 100 ms of simulated time with a fresh snapshot.
   std::function<void(const Snapshot&)> on_telemetry;
@@ -63,6 +65,7 @@ class SimRunner {
   Scenario sc_;
   const CoreConfig& cfg_;
   SimWorld world_;
+  SafetyMetrics metrics_;
   std::unique_ptr<ControlCore> core_;  // large (histograms): keep off the stack
   proto::StreamDecoder dec_;
   Micros now_ = 0;

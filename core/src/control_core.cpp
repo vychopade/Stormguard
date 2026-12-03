@@ -142,7 +142,11 @@ proto::CommandFrame ControlCore::tick(Micros now) {
 
   // 4. Control.
   const auto& ws = est_.channel(Channel::WheelSpeed);
-  last_out_ = ctl_.step(mode, demand_rpm_, ws.value, est_.usable(Channel::WheelSpeed), dt);
+  const auto& ec = cfg_.envelope;
+  env_ = compute_envelope(a, ec, cfg_.control,
+                          ec.reactive_baseline ? EnvelopePolicy::Reactive : EnvelopePolicy::Predictive);
+  last_out_ = ctl_.step(mode, demand_rpm_, ws.value, est_.usable(Channel::WheelSpeed), dt,
+                        ec.enabled ? &env_ : nullptr);
 
   proto::CommandFrame c;
   c.seq = ++cmd_seq_;
@@ -197,6 +201,8 @@ void ControlCore::fill_snapshot(Snapshot& s) const {
   s.mcu_failsafe = est_.mcu_failsafe();
   s.driver_fault = est_.driver_fault();
   s.motor_current_a = est_.motor_current_a();
+  s.envelope_enabled = cfg_.envelope.enabled;
+  s.envelope = env_;
   s.forecast = forecast_;
   s.link = link_;
   s.timing.period_error = period_err_.summary();
