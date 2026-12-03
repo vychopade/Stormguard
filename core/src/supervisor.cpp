@@ -22,6 +22,7 @@ const char* mode_reason_name(ModeReason r) {
     case ModeReason::LinkLoss: return "link_loss";
     case ModeReason::EStop: return "estop";
     case ModeReason::Startup: return "startup";
+    case ModeReason::DriverFault: return "driver_fault";
   }
   return "?";
 }
@@ -57,6 +58,10 @@ Mode Supervisor::update(const SupervisorInputs& in, Micros now, EventLog& log) {
   if (!in.link_alive || in.mcu_failsafe) {
     target = Mode::SafeStop;
     why = ModeReason::LinkLoss;
+  }
+  if (in.driver_fault) {
+    target = Mode::SafeStop;
+    why = ModeReason::DriverFault;
   }
   if (in.estop) {
     target = Mode::EStop;

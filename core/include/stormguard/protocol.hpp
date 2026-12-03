@@ -15,7 +15,7 @@
 
 namespace sg::proto {
 
-constexpr std::uint8_t kVersion = 1;
+constexpr std::uint8_t kVersion = 2;  // v2: motor_current_mA + kFlagDriverFault
 constexpr std::size_t kMaxFrame = 64;        // decoded bytes, including CRC
 constexpr std::size_t kMaxEncoded = kMaxFrame + kMaxFrame / 254 + 2;
 
@@ -38,6 +38,8 @@ enum SensorFlag : std::uint16_t {
   kFlagFreshIr = 1u << 9,
   kFlagFreshContact = 1u << 10,
   kFlagFreshWet = 1u << 11,
+  kFlagDriverFault = 1u << 12,       ///< motor driver FAULT output asserted (DRV8874 nFAULT low)
+  kFlagCurrentValid = 1u << 13,      ///< motor_current_mA holds a real CS measurement
 };
 
 /// MCU -> host. All temperatures in centi-degC, humidity in centi-%RH,
@@ -57,8 +59,9 @@ struct SensorFrame {
   std::int16_t pwm_applied = 0;       ///< -1000..1000 after MCU limits
   std::uint16_t cmd_seq_echo = 0;     ///< seq of the last valid command applied
   std::uint16_t cmd_age_us = 0;       ///< time since that command arrived (saturates)
+  std::uint16_t motor_current_mA = 0; ///< driver current-sense reading (magnitude; see kFlagCurrentValid)
 };
-constexpr std::size_t kSensorBodySize = 2 + 4 + 2 + 2 + 2 + 2 + 2 + 2 + 2 + 2 + 4 + 2 + 2 + 2;
+constexpr std::size_t kSensorBodySize = 2 + 4 + 2 + 2 + 2 + 2 + 2 + 2 + 2 + 2 + 4 + 2 + 2 + 2 + 2;
 
 /// Lamp pattern requested by the host; rendered on the MCU's indicator LEDs.
 enum class Lamp : std::uint8_t { Off = 0, Green, Amber, AmberFlash, Red, RedFlash };

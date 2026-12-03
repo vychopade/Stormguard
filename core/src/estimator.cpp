@@ -74,6 +74,9 @@ void Estimator::ingest(const proto::SensorFrame& f, Micros rx) {
   motor_power_ = has(kFlagMotorPowerPresent);
   estop_sense_ = has(kFlagEStopSense);
   mcu_failsafe_ = has(kFlagMcuFailsafe);
+  driver_fault_ = has(kFlagDriverFault);
+  current_valid_ = has(kFlagCurrentValid);
+  motor_current_mA_ = f.motor_current_mA;
   pwm_applied_ = f.pwm_applied;
   encoder_count_ = f.encoder_count;
 }

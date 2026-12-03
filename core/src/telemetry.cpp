@@ -119,6 +119,9 @@ std::string snapshot_json(const Snapshot& s, const RuntimeInfo& info) {
   j.key("trend_c_per_min"); a.trend_valid ? j.num(a.trend_c_per_min, 3) : j.null();
   j.key("time_to_freeze_s"); a.time_to_freeze_s >= 0 ? j.num(a.time_to_freeze_s, 0) : j.null();
   j.kv("moisture", a.moisture, 2).kv("cold", a.cold, 2);
+  j.kv("ir_correction_c", a.ir_correction_c, 2);
+  j.kvb("freeze_observed", a.freeze_observed).kvb("freeze_plateau", a.freeze_plateau);
+  j.kv("conductivity_drop", a.conductivity_drop, 2);
   j.kv("explanation", a.explanation);
   j.key("factors").begin_arr();
   for (std::uint8_t i = 0; i < a.n_factors; ++i) {
@@ -152,7 +155,8 @@ std::string snapshot_json(const Snapshot& s, const RuntimeInfo& info) {
   j.kv("setpoint_rpm", s.control.setpoint_rpm, 1).kv("measured_rpm", s.control.measured_rpm, 1);
   j.kv("pwm_cmd", s.control.pwm, 0).kvi("pwm_applied", s.pwm_applied);
   j.kvb("motor_enable", s.control.motor_enable).kvb("motor_power", s.motor_power);
-  j.kvb("estop", s.estop).kvb("mcu_failsafe", s.mcu_failsafe);
+  j.kvb("estop", s.estop).kvb("mcu_failsafe", s.mcu_failsafe).kvb("driver_fault", s.driver_fault);
+  j.key("motor_current_a"); s.motor_current_a >= 0 ? j.num(s.motor_current_a, 3) : j.null();
   j.end_obj();
 
   j.key("forecast").begin_obj();

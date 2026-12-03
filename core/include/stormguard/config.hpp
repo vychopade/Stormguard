@@ -36,6 +36,28 @@ struct HazardConfig {
   float surface_agreement_c = 2.5f;
   float ir_weight = 0.65f;            ///< IR sees the skin; contact probe lags
 
+  // IR emissivity correction. The MLX90614 reports a blackbody-equivalent
+  // temperature (factory emissivity 1.0, left unchanged in EEPROM). Water,
+  // ice and glazed/stone tile are 0.90-0.97, so the sensor also sees a share
+  // of radiation reflected from the surroundings; at 0 C under 20 C room air
+  // that reads about +1 C warm, i.e. it hides ice. Corrected in software with
+  // the air temperature as the reflected (background) temperature, so the
+  // value is set once here and verified against an ice-water bath.
+  float ir_emissivity = 0.95f;        ///< 1.0 disables the correction
+
+  // Phase-change (film freeze) detection. A conductive wetness sensor reads
+  // a frozen film as nearly dry, so a threshold-only model would *relax* at
+  // the moment the water turns to ice. A freeze is inferred when a film that
+  // was wet loses most of its conductivity while the surface is at or below
+  // freeze_detect_max_c. Latched until the surface is clearly above
+  // freezing for melt_clear_hold.
+  float freeze_detect_max_c = 0.5f;
+  float freeze_conductivity_drop = 0.5f;  ///< fraction of the wet peak that must be lost
+  Micros freeze_lookback = from_seconds(180);
+  float melt_clear_c = 1.5f;
+  Micros melt_clear_hold = from_seconds(15);  ///< bench value, like recover_hold
+  float plateau_max_slope_c_per_min = 0.15f;  ///< latent-heat plateau: |trend| below this near 0 C
+
   // Trend prediction.
   Micros trend_window = from_seconds(45);
   Micros trend_min_span = from_seconds(15);

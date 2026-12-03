@@ -140,6 +140,9 @@ void SimRunner::evaluate(const ScenarioStep& st) {
     } else if (k == "mcu_failsafe") {
       r.actual = world_.mcu().failsafe() ? "true" : "false";
       r.pass = r.actual == want;
+    } else if (k == "freeze") {
+      r.actual = a.freeze_observed ? "true" : "false";
+      r.pass = r.actual == want;
     } else if (k == "degraded") {
       r.actual = a.awareness_degraded ? "true" : "false";
       r.pass = r.actual == want;

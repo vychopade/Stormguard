@@ -26,6 +26,11 @@ void HazardEngine::reset() {
   wet_state_ = false;
   trend_.reset();
   prev_hazard_ = Hazard::Clear;
+  wet_peak_ = 0.0f;
+  wet_seen_ = -1;
+  freeze_state_ = false;
+  freeze_plateau_ = false;
+  warm_since_ = 0;
   pred_state_ = false;
   pred_absent_since_ = 0;
   a_ = Assessment{};
@@ -38,6 +43,7 @@ const char* factor_code(FactorId f) {
     case FactorId::DewMargin: return "dew_margin";
     case FactorId::SurfaceTrend: return "surface_trend";
     case FactorId::ForecastPrecip: return "forecast_precip";
+    case FactorId::FilmFreeze: return "film_freeze";
   }
   return "?";
 }
@@ -49,6 +55,7 @@ const char* factor_label(FactorId f) {
     case FactorId::DewMargin: return "Surface minus dew point";
     case FactorId::SurfaceTrend: return "Surface temperature trend";
     case FactorId::ForecastPrecip: return "Forecast precipitation (1 h)";
+    case FactorId::FilmFreeze: return "Film conductivity loss below 0.5 C";
   }
   return "?";
 }
@@ -60,8 +67,17 @@ const char* factor_unit(FactorId f) {
     case FactorId::DewMargin: return "degC";
     case FactorId::SurfaceTrend: return "degC/min";
     case FactorId::ForecastPrecip: return "%";
+    case FactorId::FilmFreeze: return "fraction";
   }
   return "";
+}
+
+float ir_emissivity_correct(float t_read_c, float t_refl_c, float eps) {
+  if (!(eps > 0.0f) || eps >= 1.0f) return t_read_c;
+  const double r = t_read_c + 273.15, b = t_refl_c + 273.15;
+  const double s4 = (r * r * r * r - (1.0 - eps) * b * b * b * b) / eps;
+  if (s4 <= 0.0) return t_read_c;
+  return static_cast<float>(std::sqrt(std::sqrt(s4)) - 273.15);
 }
 
 void HazardEngine::add_factor(FactorId id, float value, float contribution, Provenance p) {
@@ -78,7 +94,12 @@ const Assessment& HazardEngine::update(const Estimator& est, const Forecast& fc,
   // ---- 1. Surface temperature: fuse redundant IR + contact sensors --------
   const bool ir_ok = est.usable(Channel::SurfaceIr);
   const bool ct_ok = est.usable(Channel::SurfaceContact);
-  const float ir = est.channel(Channel::SurfaceIr).value;
+  float ir = est.channel(Channel::SurfaceIr).value;
+  if (ir_ok && hc.ir_emissivity < 1.0f && est.usable(Channel::AirTemp)) {
+    const float corrected = ir_emissivity_correct(ir, est.channel(Channel::AirTemp).value, hc.ir_emissivity);
+    a_.ir_correction_c = corrected - ir;
+    ir = corrected;
+  }
   const float ct = est.channel(Channel::SurfaceContact).value;
   float conf_surface = 0.0f;
   if (ir_ok && ct_ok) {
@@ -125,6 +146,44 @@ const Assessment& HazardEngine::update(const Estimator& est, const Forecast& fc,
     // Keep the last wet decision (conservative) rather than assuming dry.
   }
   a_.wet = wet_state_;
+
+  // ---- 3b. Film-freeze (phase change) signature -------------------------------
+  // Liquid water conducts; ice barely does. If a film that was wet loses most
+  // of its conductivity while the surface sits at or below freezing, the
+  // likeliest explanation is that it froze, not that it dried.
+  if (wet_ok) {
+    if (wet_state_) {
+      wet_peak_ = std::max(wet_peak_, a_.wetness);
+      wet_seen_ = now;
+    } else if ((wet_seen_ >= 0 && now - wet_seen_ > hc.freeze_lookback) ||
+               (a_.surface_valid && a_.surface_c > hc.melt_clear_c)) {
+      // Too long ago, or the film went away on a surface well above freezing
+      // (it dried or drained): no longer evidence of anything.
+      wet_peak_ = 0.0f;
+      wet_seen_ = -1;
+    }
+    if (wet_peak_ > 0.0f) a_.conductivity_drop = clampf(1.0f - a_.wetness / wet_peak_, 0.0f, 1.0f);
+    const bool cold_surface = a_.surface_valid && a_.surface_c <= hc.freeze_detect_max_c;
+    if (!freeze_state_ && wet_seen_ >= 0 && wet_peak_ >= hc.wet_on && cold_surface &&
+        a_.conductivity_drop >= hc.freeze_conductivity_drop) {
+      freeze_state_ = true;
+      warm_since_ = 0;
+    }
+  }
+  if (freeze_state_) {
+    if (a_.surface_valid && a_.surface_c >= hc.melt_clear_c) {
+      if (warm_since_ == 0) warm_since_ = now;
+      if (now - warm_since_ >= hc.melt_clear_hold) {
+        freeze_state_ = false;
+        freeze_plateau_ = false;
+        wet_peak_ = 0.0f;
+        wet_seen_ = -1;
+      }
+    } else {
+      warm_since_ = 0;
+    }
+  }
+  a_.freeze_observed = freeze_state_;
   const float conf_wet = wet_ok ? 1.0f : 0.4f;
 
   // ---- 4. Forecast usability -------------------------------------------------
@@ -146,6 +205,13 @@ const Assessment& HazardEngine::update(const Estimator& est, const Forecast& fc,
   } else {
     trend_.reset();
   }
+  // Latent-heat plateau: a freezing film holds near 0 C while it releases
+  // heat. Supporting evidence only (it can be brief); shown in the explanation.
+  if (freeze_state_ && a_.trend_valid && std::fabs(a_.trend_c_per_min) <= hc.plateau_max_slope_c_per_min &&
+      a_.surface_c >= -1.0f && a_.surface_c <= hc.freeze_detect_max_c) {
+    freeze_plateau_ = true;
+  }
+  a_.freeze_plateau = freeze_plateau_;
 
   // ---- 6. Moisture and cold evidence ------------------------------------------
   const bool condensing =
@@ -182,7 +248,7 @@ const Assessment& HazardEngine::update(const Estimator& est, const Forecast& fc,
 
   Hazard h = Hazard::Clear;
   if (a_.surface_valid) {
-    if (a_.wet && a_.surface_c <= ice_th) {
+    if ((a_.wet && a_.surface_c <= ice_th) || (freeze_state_ && a_.surface_c <= hc.melt_clear_c)) {
       h = Hazard::IcingLikely;
     } else if ((a_.wet || fc_precip) && a_.surface_c <= margin_th) {
       h = Hazard::IcingPossible;
@@ -191,6 +257,8 @@ const Assessment& HazardEngine::update(const Estimator& est, const Forecast& fc,
     } else if (a_.wet) {
       h = Hazard::Wet;
     }
+  } else if (freeze_state_) {
+    h = Hazard::IcingLikely;  // surface reading lost after a freeze: keep the conservative class
   } else if (a_.wet) {
     h = Hazard::Wet;
   }
@@ -204,12 +272,19 @@ const Assessment& HazardEngine::update(const Estimator& est, const Forecast& fc,
   }
 
   // ---- 8. Risk score: additive named factors ---------------------------------
+  if (freeze_state_) a_.moisture = std::max(a_.moisture, 0.8f);  // frozen film is still a film
   if (a_.surface_valid) {
     add_factor(FactorId::SurfaceTemp, a_.surface_c, 55.0f * a_.cold * a_.moisture, Provenance::Measured);
   }
   if (wet_ok || a_.wet) {
     add_factor(FactorId::SurfaceWater, a_.wetness,
                a_.wet ? 30.0f * std::max(a_.wetness, hc.wet_on) : 0.0f, Provenance::Measured);
+  }
+  if (freeze_state_ || a_.conductivity_drop > 0.0f) {
+    // Replaces the water contribution the frozen film no longer produces.
+    add_factor(FactorId::FilmFreeze, a_.conductivity_drop, freeze_state_ ? 30.0f : 0.0f,
+               Provenance::Derived);
+    if (freeze_state_) a_.moisture = std::max(a_.moisture, hc.wet_on);
   }
   if (a_.dew_valid && a_.surface_valid) {
     add_factor(FactorId::DewMargin, a_.surface_c - a_.dew_point_c,
@@ -276,15 +351,23 @@ void HazardEngine::explain(const Forecast& fc, bool fc_ok) {
                         cfg_.hazard.freeze_margin_c);
       break;
     case Hazard::IcingLikely:
-      n = std::snprintf(out, cap,
-                        "Water film (index %.2f) on a surface at %.1f C: ice formation likely.",
-                        a_.wetness, a_.surface_c);
+      if (a_.freeze_observed && !a_.wet) {
+        n = std::snprintf(out, cap,
+                          "Film conductivity fell %.0f%% with the surface at %.1f C: water film "
+                          "likely frozen, not dried.",
+                          a_.conductivity_drop * 100.0f, a_.surface_c);
+      } else {
+        n = std::snprintf(out, cap,
+                          "Water film (index %.2f) on a surface at %.1f C: ice formation likely.",
+                          a_.wetness, a_.surface_c);
+      }
       break;
     case Hazard::Count: break;
   }
   if (n < 0) n = 0;
   if (a_.icing_predicted) appendf(out, cap, n, " Trend %.2f C/min reaches 0 C in ~%.0f s.", a_.trend_c_per_min,
                                  a_.time_to_freeze_s);
+  if (a_.freeze_plateau) appendf(out, cap, n, " Latent-heat plateau seen near 0 C.");
   if (a_.surface_disagree) appendf(out, cap, n, " Surface sensors disagree; using colder reading.");
   if (!a_.surface_valid) appendf(out, cap, n, " Surface temperature unavailable.");
   if (fc_ok && fc.freezing_precip) appendf(out, cap, n, " Forecast: freezing precipitation.");

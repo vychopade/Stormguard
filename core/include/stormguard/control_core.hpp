@@ -67,6 +67,8 @@ struct Snapshot {
   bool motor_power = false;
   bool estop = false;
   bool mcu_failsafe = false;
+  bool driver_fault = false;
+  double motor_current_a = -1.0;  ///< < 0: not measured
   Forecast forecast{};
   LinkStatus link{};
   TimingSummary timing{};

@@ -42,6 +42,9 @@ class Estimator {
   bool motor_power_present() const { return motor_power_; }
   bool estop_sense() const { return estop_sense_; }
   bool mcu_failsafe() const { return mcu_failsafe_; }
+  bool driver_fault() const { return driver_fault_; }
+  /// Motor current in A from the driver's current-sense output; negative if not measured.
+  double motor_current_a() const { return current_valid_ ? motor_current_mA_ / 1000.0 : -1.0; }
   std::int16_t pwm_applied() const { return pwm_applied_; }
   std::int32_t encoder_count() const { return encoder_count_; }
 
@@ -57,6 +60,9 @@ class Estimator {
   bool motor_power_ = false;
   bool estop_sense_ = false;
   bool mcu_failsafe_ = false;
+  bool driver_fault_ = false;
+  bool current_valid_ = false;
+  std::uint16_t motor_current_mA_ = 0;
   std::int16_t pwm_applied_ = 0;
   std::int32_t encoder_count_ = 0;
 };

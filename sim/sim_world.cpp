@@ -54,6 +54,8 @@ double* SimWorld::field(const std::string& key) {
   if (key == "pressure") return &truth_.pressure_hpa;
   if (key == "surface_temp") return &truth_.surface_c;
   if (key == "wetness") return &truth_.wetness;
+  if (key == "emissivity") return &truth_.emissivity;
+  if (key == "freeze_model") return &truth_.freeze_model;
   return nullptr;
 }
 
@@ -79,7 +81,7 @@ bool SimWorld::set(const std::string& key, double value) {
   double* f = field(key);
   if (!f) return false;
   *f = value;
-  ramp_for(key)->active = false;
+  if (Ramp* r = ramp_for(key)) r->active = false;  // emissivity/freeze_model are set-only
   if (key == "surface_temp") contact_c_ = value;  // a "set" means already equilibrated
   return true;
 }
@@ -170,8 +172,21 @@ void SimWorld::apply_ramps(Micros now) {
 
 void SimWorld::physics(double dt) {
   // Contact probe: first-order lag behind the surface (thermal mass + tape).
+  // Film phase change (opt-in): freezing holds the skin at the freezing
+  // point until the film is solid; melting likewise on the way up.
+  truth_.skin_c = truth_.surface_c;
+  if (truth_.freeze_model > 0.5 && truth_.wetness > 0.15) {
+    constexpr double kFreezeS = 40.0, kMeltS = 25.0, kPlateauC = -0.1;
+    if (truth_.surface_c < 0.0) truth_.ice_fraction = std::min(1.0, truth_.ice_fraction + dt / kFreezeS);
+    else if (truth_.surface_c > 0.3) truth_.ice_fraction = std::max(0.0, truth_.ice_fraction - dt / kMeltS);
+    if (truth_.ice_fraction > 0.0 && truth_.ice_fraction < 1.0) {
+      truth_.skin_c = truth_.surface_c < 0.0 ? std::max(truth_.surface_c, kPlateauC) : std::min(truth_.surface_c, 0.1);
+    }
+  } else if (truth_.wetness <= 0.15) {
+    truth_.ice_fraction = 0.0;
+  }
   constexpr double kProbeTau = 12.0;
-  contact_c_ += (truth_.surface_c - contact_c_) * (1.0 - std::exp(-dt / kProbeTau));
+  contact_c_ += (truth_.skin_c - contact_c_) * (1.0 - std::exp(-dt / kProbeTau));
 
   // Wheel drive: first-order response to applied PWM; coasts when power is cut.
   const bool powered = !truth_.estop_pressed;
@@ -241,7 +256,11 @@ void SimWorld::emit_frame(Micros now) {
   }
   if (now >= next_ir_) {
     next_ir_ = now + from_ms(100);
-    if (sample_channel(f_ir_, truth_.surface_c, 0.08, v, valid, now)) {
+    // Blackbody-equivalent reading: eps*T_s^4 + (1-eps)*T_air^4 (kelvin).
+    const double ts = truth_.skin_c + 273.15, tb = truth_.air_temp_c + 273.15;
+    const double e = std::clamp(truth_.emissivity, 0.5, 1.0);
+    const double read_c = std::sqrt(std::sqrt(e * ts * ts * ts * ts + (1.0 - e) * tb * tb * tb * tb)) - 273.15;
+    if (sample_channel(f_ir_, read_c, 0.08, v, valid, now)) {
       cur_.surface_ir_cC = to_i16(v * 100);
       set_flag(kFlagIrValid, valid);
       set_flag(kFlagFreshIr, true);
@@ -258,7 +277,9 @@ void SimWorld::emit_frame(Micros now) {
   }
   if (now >= next_wet_) {
     next_wet_ = now + from_ms(100);
-    if (sample_channel(f_wet_, 300.0 + 2300.0 * truth_.wetness, 25.0, v, valid, now)) {
+    // Ice conducts far less than liquid water: a frozen film reads nearly dry.
+    const double conductive = truth_.wetness * (1.0 - 0.85 * truth_.ice_fraction);
+    if (sample_channel(f_wet_, 300.0 + 2300.0 * conductive, 25.0, v, valid, now)) {
       cur_.wet_raw = to_u16(std::clamp(v, 0.0, 4095.0));
       set_flag(kFlagWetValid, valid);
       set_flag(kFlagFreshWet, true);
@@ -286,6 +307,18 @@ void SimWorld::emit_frame(Micros now) {
   cur_.cmd_seq_echo = safety_.last_seq();
   const std::uint32_t age = safety_.command_age_us(mcu_now);
   cur_.cmd_age_us = static_cast<std::uint16_t>(std::min<std::uint32_t>(age, 0xFFFF));
+  // Armature model for the Pololu #4865 (12 V, 1.8 A stall, 0.10 A / 170 rpm
+  // no-load): I = (V*duty - Ke*w) / R, clamped at the DRV8874 current limit
+  // set on the bench (about 1.47 A). Deterministic: no noise term, so the
+  // seeded scenarios and their exact replays are unaffected.
+  {
+    constexpr double kR = 12.0 / 1.8, kKe = (12.0 - 0.10 * kR) / 170.0, kLimit = 1.47;
+    const double volts = std::abs(safety_.applied()) / 1000.0 * 12.0;
+    double i = truth_.estop_pressed ? 0.0 : std::max(0.0, (volts - kKe * std::abs(motor_rpm_)) / kR);
+    if (volts > 0 && !truth_.estop_pressed) i = std::max(i, 0.10 * volts / 12.0);
+    cur_.motor_current_mA = static_cast<std::uint16_t>(std::lround(std::min(i, kLimit) * 1000.0));
+    set_flag(kFlagCurrentValid, true);
+  }
 
   std::uint8_t buf[kMaxEncoded + 1];
   const std::size_t n = encode_sensor(cur_, buf, sizeof buf);

@@ -24,6 +24,7 @@ SensorFrame sample_sensor() {
   f.pwm_applied = -1000;
   f.cmd_seq_echo = 65535;
   f.cmd_age_us = 1234;
+  f.motor_current_mA = 1470;
   return f;
 }
 bool same(const SensorFrame& a, const SensorFrame& b) {
@@ -33,7 +34,7 @@ bool same(const SensorFrame& a, const SensorFrame& b) {
          a.surface_contact_cC == b.surface_contact_cC && a.wet_raw == b.wet_raw &&
          a.wheel_drpm == b.wheel_drpm && a.encoder_count == b.encoder_count &&
          a.pwm_applied == b.pwm_applied && a.cmd_seq_echo == b.cmd_seq_echo &&
-         a.cmd_age_us == b.cmd_age_us;
+         a.cmd_age_us == b.cmd_age_us && a.motor_current_mA == b.motor_current_mA;
 }
 }  // namespace
 
@@ -150,8 +151,8 @@ TEST("protocol: overlong frame counted as overflow, decoder recovers") {
 }
 
 TEST("protocol: wrong version and wrong length rejected") {
-  // Hand-build a raw frame with version 2.
-  std::uint8_t raw[8] = {static_cast<std::uint8_t>(MsgType::Command), 2, 1, 0, 0, 0};
+  // Hand-build a raw frame with a version this build does not speak (v1, the pre-current-sense format).
+  std::uint8_t raw[8] = {static_cast<std::uint8_t>(MsgType::Command), static_cast<std::uint8_t>(kVersion - 1), 1, 0, 0, 0};
   const std::uint16_t crc = crc16_ccitt(raw, 6);
   raw[6] = static_cast<std::uint8_t>(crc & 0xFF);
   raw[7] = static_cast<std::uint8_t>(crc >> 8);

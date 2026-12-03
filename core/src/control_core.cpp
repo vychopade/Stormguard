@@ -125,6 +125,7 @@ proto::CommandFrame ControlCore::tick(Micros now) {
   in.recommended = a.recommended;
   in.link_alive = alive;
   in.estop = alive && (est_.estop_sense() || !est_.motor_power_present());
+  in.driver_fault = alive && est_.driver_fault();
   in.mcu_failsafe = false;  // MCU failsafe is a consequence of link loss; reported, not an input
   const Mode mode = sup_.update(in, now, log_);
   track_health_events(now);
@@ -184,6 +185,8 @@ void ControlCore::fill_snapshot(Snapshot& s) const {
   s.motor_power = est_.motor_power_present();
   s.estop = est_.estop_sense() || (link_.alive && !est_.motor_power_present());
   s.mcu_failsafe = est_.mcu_failsafe();
+  s.driver_fault = est_.driver_fault();
+  s.motor_current_a = est_.motor_current_a();
   s.forecast = forecast_;
   s.link = link_;
   s.timing.period_error = period_err_.summary();

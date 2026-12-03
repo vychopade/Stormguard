@@ -31,6 +31,7 @@ export interface Telemetry {
   vehicle: {
     demand_rpm: number; cap_rpm: number; setpoint_rpm: number; measured_rpm: number;
     pwm_cmd: number; pwm_applied: number; motor_enable: boolean; motor_power: boolean; estop: boolean; mcu_failsafe: boolean;
+    driver_fault?: boolean; motor_current_a?: number | null;
   };
   forecast: { valid: boolean; age_s?: number; issued_unix?: number; precip_prob_1h?: number; precip_mm_1h?: number; temp_min_3h_c?: number; freezing_precip?: boolean; alert_level?: number; from_cache?: boolean };
   link: { alive: boolean; age_ms: number | null; frames_ok: number; crc_errors: number; framing_errors: number; seq_gaps: number; losses: number; last_loss_detect_ms: number };

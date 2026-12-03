@@ -152,6 +152,7 @@ std::size_t encode_sensor(const SensorFrame& f, std::uint8_t* out, std::size_t c
   w.i16(f.pwm_applied);
   w.u16(f.cmd_seq_echo);
   w.u16(f.cmd_age_us);
+  w.u16(f.motor_current_mA);
   if (!w.ok()) return 0;
   return finish_frame(raw, w.size(), out, cap);
 }
@@ -228,6 +229,7 @@ Decoded decode_frame(const std::uint8_t* cobs, std::size_t len) {
       s.pwm_applied = r.i16();
       s.cmd_seq_echo = r.u16();
       s.cmd_age_us = r.u16();
+      s.motor_current_mA = r.u16();
       break;
     }
     case MsgType::Command: {

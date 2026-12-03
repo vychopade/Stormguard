@@ -25,6 +25,15 @@ struct Truth {
   double wetness = 0.0;      ///< 0 dry .. 1 continuous film
   double wheel_rpm = 0.0;
   bool estop_pressed = false;
+  /// Surface emissivity used to forward-model the IR reading (the sensor
+  /// reports a blackbody-equivalent temperature; air is the background).
+  double emissivity = 0.95;
+  /// Film phase-change model (opt-in per scenario with `set freeze_model=1`):
+  /// a wet film on a sub-zero substrate freezes over ~40 s, holding the skin
+  /// near 0 C (latent heat) while its conductivity collapses.
+  double freeze_model = 0.0;
+  double ice_fraction = 0.0;  ///< 0 liquid .. 1 frozen
+  double skin_c = 5.0;        ///< film/skin temperature seen by the sensors
 };
 
 enum class FaultKind { None, Stale, Invalid, Spike, Stuck, Offset, Disconnect };

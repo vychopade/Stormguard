@@ -45,9 +45,10 @@ struct SupervisorInputs {
   bool link_alive = true;
   bool estop = false;               ///< E-stop contact open or motor power absent
   bool mcu_failsafe = false;
+  bool driver_fault = false;        ///< motor driver reports a fault (overcurrent, overtemperature, UVLO)
 };
 
-enum class ModeReason : std::uint8_t { Hazard = 0, LinkLoss, EStop, Startup };
+enum class ModeReason : std::uint8_t { Hazard = 0, LinkLoss, EStop, Startup, DriverFault };
 const char* mode_reason_name(ModeReason r);
 
 class Supervisor {

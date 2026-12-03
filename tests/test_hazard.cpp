@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+#include <cmath>
 #include <cstring>
 
 #include "stormguard/hazard.hpp"
@@ -176,6 +177,7 @@ TEST("hazard: stale forecast is ignored") {
 
 TEST("hazard: cooling trend predicts icing before 0 C is reached") {
   Rig r;
+  r.cfg.hazard.ir_emissivity = 1.0f;  // inputs here are true surface temperatures
   Env e;
   e.wet = 0.8f;
   e.ir = e.contact = 4.0f;
@@ -225,4 +227,46 @@ TEST("hazard: wetness reported invalid (not zero) when channel unusable, wet dec
   r.run(e, 1);
   CHECK(!r.hz.last().wetness_valid);
   CHECK(r.hz.last().wet);  // conservative: keep last wet decision
+}
+
+TEST("hazard: IR emissivity correction (identity at 1.0, removes reflected warm bias)") {
+  CHECK_NEAR(ir_emissivity_correct(5.0f, 20.0f, 1.0f), 5.0, 1e-4);
+  CHECK_NEAR(ir_emissivity_correct(5.0f, 5.0f, 0.95f), 5.0, 1e-3);  // no contrast, no error
+  // Forward model: a 0 C surface (eps 0.95) under 20 C surroundings reads warm.
+  const double ts = 273.15, tb = 293.15;
+  const double read = std::sqrt(std::sqrt(0.95 * ts * ts * ts * ts + 0.05 * tb * tb * tb * tb)) - 273.15;
+  CHECK(read > 0.9 && read < 1.3);
+  CHECK_NEAR(ir_emissivity_correct(static_cast<float>(read), 20.0f, 0.95f), 0.0, 0.01);
+}
+
+TEST("hazard: frozen film (conductivity collapse below 0.5 C) stays icing_likely, then clears after melt") {
+  Rig r;
+  Env e;
+  e.air = 2.0f; e.rh = 70.0f; e.ir = -1.5f; e.contact = -1.5f; e.wet = 0.8f;
+  r.cfg.hazard.ir_emissivity = 1.0f;  // isolate the freeze logic
+  CHECK(r.run(e, 5).hazard == Hazard::IcingLikely);
+  e.wet = 0.1f;  // film freezes: reads nearly dry
+  const auto& a = r.run(e, 5);
+  CHECK(a.freeze_observed);
+  CHECK(a.hazard == Hazard::IcingLikely);
+  CHECK(a.recommended == Mode::Severe);
+  CHECK(std::strstr(a.explanation, "frozen") != nullptr);
+  // Melt: surface clearly above freezing, held for melt_clear_hold.
+  e.ir = 3.0f; e.contact = 3.0f; e.wet = 0.0f;
+  CHECK(r.run(e, 5).freeze_observed);
+  CHECK(!r.run(e, 15).freeze_observed);
+}
+
+TEST("hazard: a film that dries on a warm surface is not mistaken for a freeze") {
+  Rig r;
+  r.cfg.hazard.ir_emissivity = 1.0f;
+  Env e;
+  e.ir = 6.0f; e.contact = 6.0f; e.wet = 0.8f;
+  r.run(e, 5);
+  e.wet = 0.0f;
+  r.run(e, 10);  // dried while warm
+  e.ir = 0.0f; e.contact = 0.0f;  // later cools, still dry
+  const auto& a = r.run(e, 5);
+  CHECK(!a.freeze_observed);
+  CHECK(a.hazard != Hazard::IcingLikely);
 }

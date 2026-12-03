@@ -177,6 +177,12 @@ export function VehiclePanel({ tm, readOnly }: { tm: Telemetry; readOnly: boolea
         <dd class="num">
           {v.pwm_cmd} / {v.pwm_applied}
         </dd>
+        <dt>Motor current (driver CS)</dt>
+        <dd class="num">{v.motor_current_a == null ? 'not measured' : fmt(v.motor_current_a, 2, 'A')}</dd>
+        <dt>Motor driver</dt>
+        <dd>
+          <StatusLabel status={v.driver_fault ? 'crit' : 'ok'}>{v.driver_fault ? 'FAULT asserted' : 'no fault'}</StatusLabel>
+        </dd>
         <dt>Motor enable</dt>
         <dd>{v.motor_enable ? 'enabled' : 'disabled'}</dd>
         <dt>Motor supply</dt>
