@@ -1,0 +1,28 @@
+# Sensor failures on a wet, near-freezing road.
+# Demonstrates: stale/invalid detection, redundant surface sensing,
+# degraded-awareness mode, spike rejection, and recovery after faults clear.
+name: Sensor faults
+description: IR thermometer goes stale, the contact probe fails, the wet sensor spikes, then everything recovers.
+seed: 7
+duration: 150
+
+0    set air_temp=1.0 humidity=90 pressure=1009 surface_temp=1.8 wetness=0.6 demand=120
+20   expect hazard=wet mode=caution
+25   fault surface_ir kind=stale duration=20
+26   expect degraded=false
+26   note IR stale: contact probe alone still provides surface temperature
+45   expect mode=caution
+50   fault surface_ir kind=invalid
+55   fault surface_contact kind=disconnect
+57   expect degraded=true mode=degraded
+70   clear surface_contact
+70   clear surface_ir
+72   expect degraded=false mode=degraded
+76   expect mode=caution
+
+95   fault surface_ir kind=spike value=20 duration=15
+105  expect mode=caution hazard=wet
+115  fault surface_ir kind=offset value=-4 duration=20
+120  note IR reads 4 C low: disagreement with contact probe, conservative fusion
+125  expect hazard=icing_likely
+140  expect mode<=severe

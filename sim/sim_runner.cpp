@@ -1,0 +1,244 @@
+// SPDX-License-Identifier: Apache-2.0
+#include "sim_runner.hpp"
+
+#include <cstdlib>
+#include <sstream>
+
+namespace sg::sim {
+namespace {
+
+double num(const std::map<std::string, std::string>& a, const std::string& k, double fb) {
+  const auto it = a.find(k);
+  if (it == a.end()) return fb;
+  char* end = nullptr;
+  const double v = std::strtod(it->second.c_str(), &end);
+  return (end && *end == '\0') ? v : fb;
+}
+
+int mode_rank(const std::string& name) {
+  for (int i = 0; i < static_cast<int>(Mode::Count); ++i)
+    if (name == mode_name(static_cast<Mode>(i))) return i;
+  return -1;
+}
+int hazard_rank(const std::string& name) {
+  for (int i = 0; i < static_cast<int>(Hazard::Count); ++i)
+    if (name == hazard_name(static_cast<Hazard>(i))) return i;
+  return -1;
+}
+
+}  // namespace
+
+SimRunner::SimRunner(const Scenario& sc, const CoreConfig& cfg)
+    : sc_(sc), cfg_(cfg), world_(sc.seed),
+      core_(std::make_unique<ControlCore>(cfg, DataSource::Simulation)) {
+  core_->set_timing_measured(false);
+}
+
+bool SimRunner::all_passed() const {
+  for (const auto& r : results_)
+    if (!r.pass) return false;
+  return true;
+}
+
+void SimRunner::apply_step(const ScenarioStep& st) {
+  if (st.action == "set") {
+    for (const auto& [k, v] : st.args) {
+      if (k == "demand") core_->set_demand_rpm(static_cast<float>(std::strtod(v.c_str(), nullptr)));
+      else world_.set(k, std::strtod(v.c_str(), nullptr));
+    }
+  } else if (st.action == "demand") {
+    core_->set_demand_rpm(static_cast<float>(num(st.args, "rpm", 0)));
+  } else if (st.action == "ramp") {
+    const double over = num(st.args, "over", 1.0);
+    for (const auto& [k, v] : st.args) {
+      if (k == "over") continue;
+      world_.ramp(k, std::strtod(v.c_str(), nullptr), over, now_);
+    }
+  } else if (st.action == "forecast") {
+    FlatJson j(st.args.begin(), st.args.end());
+    core_->on_forecast(forecast_from_json(j, now_));
+    core_->events().push(now_, EventSeverity::Info, "forecast",
+                         "Forecast update: precip %.0f%% in 1 h%s",
+                         num(st.args, "precip_prob_1h", 0) * (num(st.args, "precip_prob_1h", 0) > 1 ? 1 : 100),
+                         j.count("freezing_precip") && j["freezing_precip"] == "true" ? ", freezing" : "");
+  } else if (st.action == "fault") {
+    const auto kind = fault_kind_from(st.args.count("kind") ? st.args.at("kind") : "");
+    world_.fault(st.positional, kind, num(st.args, "duration", 0), num(st.args, "value", 0), now_);
+    core_->events().push(now_, EventSeverity::Warning, "fault_injected", "Injected %s fault on %s",
+                         fault_kind_name(kind), st.positional.c_str());
+  } else if (st.action == "clear") {
+    world_.clear_fault(st.positional);
+    core_->events().push(now_, EventSeverity::Info, "fault_cleared", "Cleared faults on %s",
+                         st.positional.c_str());
+  } else if (st.action == "estop") {
+    world_.set_estop(st.positional == "on");
+  } else if (st.action == "note") {
+    core_->events().push(now_, EventSeverity::Info, "note", "%s", st.positional.c_str());
+  } else if (st.action == "expect") {
+    evaluate(st);
+  }
+}
+
+void SimRunner::evaluate(const ScenarioStep& st) {
+  const auto& a = core_->assessment();
+  Snapshot snap;
+  core_->fill_snapshot(snap);
+  for (const auto& [key, want] : st.args) {
+    ExpectResult r;
+    r.t = st.t;
+    r.line = st.line;
+    std::string k = key;
+    std::string op = "=";
+    if (k.size() > 2 && (k.substr(k.size() - 2) == ">=" || k.substr(k.size() - 2) == "<=")) {
+      op = k.substr(k.size() - 2);
+      k = k.substr(0, k.size() - 2);
+    }
+    r.condition = k + op + want;
+    const auto cmp = [&](double actual, double target) {
+      if (op == ">=") return actual >= target;
+      if (op == "<=") return actual <= target;
+      return actual == target;
+    };
+    if (k == "mode") {
+      r.actual = mode_name(core_->mode());
+      r.pass = mode_rank(want) >= 0 && cmp(static_cast<int>(core_->mode()), mode_rank(want));
+    } else if (k == "hazard") {
+      r.actual = hazard_name(a.hazard);
+      r.pass = hazard_rank(want) >= 0 && cmp(static_cast<int>(a.hazard), hazard_rank(want));
+    } else if (k == "predicted") {
+      r.actual = a.icing_predicted ? "true" : "false";
+      r.pass = r.actual == want;
+    } else if (k == "link") {
+      r.actual = snap.link.alive ? "alive" : "lost";
+      r.pass = r.actual == want;
+    } else if (k == "risk") {
+      r.actual = std::to_string(a.risk);
+      r.pass = cmp(a.risk, std::strtod(want.c_str(), nullptr));
+    } else if (k == "wheel_rpm") {
+      r.actual = std::to_string(world_.truth().wheel_rpm);
+      r.pass = cmp(world_.truth().wheel_rpm, std::strtod(want.c_str(), nullptr));
+    } else if (k == "mcu_failsafe") {
+      r.actual = world_.mcu().failsafe() ? "true" : "false";
+      r.pass = r.actual == want;
+    } else if (k == "degraded") {
+      r.actual = a.awareness_degraded ? "true" : "false";
+      r.pass = r.actual == want;
+    } else {
+      r.actual = "unknown key";
+      r.pass = false;
+    }
+    results_.push_back(r);
+  }
+}
+
+void SimRunner::drain_events() {
+  const EventLog& log = core_->events();
+  while (event_seq_ < log.next_seq()) {
+    if (const Event* e = log.get(event_seq_); e && on_event) on_event(*e, event_seq_);
+    ++event_seq_;
+  }
+}
+
+bool SimRunner::step() {
+  if (to_seconds(now_) > sc_.duration) return false;
+  while (next_step_ < sc_.steps.size() && sc_.steps[next_step_].t <= to_seconds(now_) + 1e-9) {
+    apply_step(sc_.steps[next_step_++]);
+  }
+  world_.step(now_);
+
+  std::uint8_t buf[256];
+  std::size_t n;
+  while ((n = world_.host_read(buf, sizeof buf, now_)) > 0) {
+    if (on_host_rx) on_host_rx(now_, buf, n);
+    for (std::size_t i = 0; i < n; ++i) {
+      proto::Decoded d;
+      if (dec_.push(buf[i], d) && d.type == proto::MsgType::Sensor) core_->on_sensor_frame(d.sensor, now_);
+    }
+    core_->on_decode_stats(dec_.stats());
+  }
+
+  if (now_ >= next_control_) {
+    const Micros release = next_control_;
+    next_control_ += cfg_.control_period;
+    const proto::CommandFrame cmd = core_->tick(now_);
+    std::uint8_t out[proto::kMaxEncoded + 1];
+    const std::size_t len = proto::encode_command(cmd, out, sizeof out);
+    world_.host_write(out, len, now_);
+    core_->note_sent(cmd.seq, now_);
+    // Simulated time: these are model values, flagged as not measured.
+    core_->record_timing(CycleTiming{release, now_, now_, now_});
+  }
+
+  drain_events();
+  if (now_ >= next_telemetry_) {
+    next_telemetry_ += from_ms(100);
+    if (on_telemetry) {
+      Snapshot s;
+      core_->fill_snapshot(s);
+      on_telemetry(s);
+    }
+  }
+  now_ += kMicrosPerMs;
+  return true;
+}
+
+void SimRunner::run_to_end() {
+  while (step()) {
+  }
+}
+
+std::string SimRunner::handle_command(const FlatJson& cmd) {
+  const std::string c = json_string(cmd, "cmd");
+  if (on_command_line) {
+    std::ostringstream o;
+    o << '{';
+    bool first = true;
+    for (const auto& [k, v] : cmd) {
+      o << (first ? "" : ",") << '"' << k << "\":\"" << v << '"';
+      first = false;
+    }
+    o << '}';
+    on_command_line(now_, o.str());
+  }
+  if (c == "set_demand") {
+    core_->set_demand_rpm(static_cast<float>(json_number(cmd, "rpm", 0)));
+    return "";
+  }
+  if (c == "forecast") {
+    core_->on_forecast(forecast_from_json(cmd, now_));
+    return "";
+  }
+  if (c == "sim_set") {
+    const std::string key = json_string(cmd, "key");
+    const double v = json_number(cmd, "value", 0);
+    const double over = json_number(cmd, "ramp_s", 0);
+    const bool ok = over > 0 ? world_.ramp(key, v, over, now_) : world_.set(key, v);
+    return ok ? "" : "unknown key " + key;
+  }
+  if (c == "fault") {
+    const std::string target = json_string(cmd, "target");
+    const auto kind = fault_kind_from(json_string(cmd, "kind"));
+    if (!world_.fault(target, kind, json_number(cmd, "duration_s", 0), json_number(cmd, "value", 0), now_))
+      return "invalid fault";
+    core_->events().push(now_, EventSeverity::Warning, "fault_injected", "Injected %s fault on %s",
+                         fault_kind_name(kind), target.c_str());
+    return "";
+  }
+  if (c == "clear_fault") {
+    world_.clear_fault(json_string(cmd, "target", "all"));
+    core_->events().push(now_, EventSeverity::Info, "fault_cleared", "Cleared faults on %s",
+                         json_string(cmd, "target", "all").c_str());
+    return "";
+  }
+  if (c == "estop") {
+    world_.set_estop(json_bool(cmd, "on", false));
+    return "";
+  }
+  if (c == "reset_timing") {
+    core_->reset_timing();
+    return "";
+  }
+  return "unknown command '" + c + "'";
+}
+
+}  // namespace sg::sim

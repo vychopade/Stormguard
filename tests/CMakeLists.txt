@@ -1,0 +1,18 @@
+add_executable(sg_tests
+  test_main.cpp
+  test_protocol.cpp
+  test_signal_estimator.cpp
+  test_hazard.cpp
+  test_control.cpp
+  test_system.cpp
+)
+target_link_libraries(sg_tests PRIVATE sg_core sg_sim sg_runtime)
+target_compile_options(sg_tests PRIVATE ${SG_WARNINGS})
+add_test(NAME unit COMMAND sg_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+# Every scenario in scenarios/ must meet its own `expect` lines.
+file(GLOB SG_SCENARIOS ${CMAKE_SOURCE_DIR}/scenarios/*.scn)
+foreach(scn ${SG_SCENARIOS})
+  get_filename_component(stem ${scn} NAME_WE)
+  add_test(NAME scenario_${stem} COMMAND sg-sim ${scn} --fast --quiet)
+endforeach()
