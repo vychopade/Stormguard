@@ -162,3 +162,37 @@ The date is when the decision was made (2026-12-03 unless noted).
   the 32-bit microsecond counter wraps.
 * Only core 1 uses the ADC; `analogRead` is not safe from two cores.
 * The 500 ms hardware watchdog is fed only by core 0's 1 kHz loop.
+
+### D19. A line-following car with a ToF sensor; no SLAM, LiDAR, camera or ROS 2
+* **Why:** the judged qualities are QNX real-time behaviour, safety
+  architecture and measured results. A reflectance array and one ToF
+  sensor give deterministic, microsecond-cost perception that is easy to
+  explain and to fault-inject. A camera or LiDAR stack would consume most
+  of the 12 days and add perception uncertainty that has nothing to do
+  with weather adaptation. ROS 2 would put a middleware between the
+  design and QNX's own primitives, which are the point of the entry.
+* **Revisit if:** the vehicle, envelope and timing work are all done and
+  verified on hardware with days to spare.
+
+### D20. Weather sensing on a stationary Roadside Weather Unit
+* **Why:** water, spray and a freezer-cold tile must stay away from the
+  car's electronics (owner requirement). Road-weather stations reporting
+  to vehicles is also how this works in practice (V2I), so the split is
+  realistic rather than a compromise. The car treats RWU data as remote and
+  fallible: each channel has an age, and stale data drives the envelope's
+  uncertainty penalty to the conservative side.
+
+### D21. Motoron M2T256 instead of DRV8874 carriers
+* **Why:** solderless (headers fitted), two channels on one I2C address,
+  and its own command timeout gives a watchdog layer that is independent
+  of the Pico and the Pi. Its "no power" flag is a second, independent
+  E-stop sense.
+* **Cost:** no hardware current limit or current sensing. Stall is
+  detected from the encoders and cut within 0.5 s; a 3 A fuse protects
+  the wiring.
+
+### D22. Obstacle stopping uses the envelope's deceleration
+* **Why:** the same assumed friction that limits speed also limits how
+  hard the car may brake, so the stopping distance used for the obstacle
+  governor grows on a wet or icy road. One model explains both
+  behaviours, and the ToF log lets the stopping margin be measured.
