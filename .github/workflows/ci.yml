@@ -1,0 +1,76 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    name: core + sim (${{ matrix.name }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: release
+            flags: -DCMAKE_BUILD_TYPE=Release
+          - name: asan-ubsan
+            flags: -DCMAKE_BUILD_TYPE=Debug -DSG_SANITIZE=ON
+          - name: clang
+            flags: -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_C_COMPILER=clang
+    steps:
+      - uses: actions/checkout@v4
+      - name: configure
+        run: cmake -S . -B build ${{ matrix.flags }}
+      - name: build
+        run: cmake --build build -j4
+      - name: unit tests and scenarios
+        run: ctest --test-dir build --output-on-failure
+
+  qnx-stub-check:
+    name: QNX sources type-check (stub headers, not a QNX build)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/check_qnx_syntax.sh
+
+  dashboard:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: dashboard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  bench-tools:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/bench/test_report.py
+
+  firmware:
+    name: Pico 2 firmware (${{ matrix.env }})
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        env: [pico2, pico2_mlx90632]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install platformio==6.1.16
+      - name: build
+        working-directory: firmware/pico
+        run: pio run -e ${{ matrix.env }}

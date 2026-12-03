@@ -1,0 +1,21 @@
+# Freezing drizzle onset on a cooling road surface.
+# Demonstrates: wet detection, predictive icing warning before 0 C,
+# escalation to Severe, and held recovery when the surface warms.
+name: Freezing drizzle onset
+description: Light drizzle starts on a road at +3.5 C that is cooling toward freezing.
+seed: 42
+duration: 240
+
+0    set air_temp=2.0 humidity=88 pressure=1006 surface_temp=3.5 wetness=0.0 demand=120
+0    note Dry road, +3.5 C surface, operator demand 120 rpm
+10   ramp wetness=0.75 over=6
+30   expect mode=caution hazard=wet
+30   forecast precip_prob_1h=0.85 precip_mm_1h=0.8 temp_min_3h_c=-3.0 freezing_precip=true alert_level=2
+40   ramp surface_temp=-1.2 over=110
+90   expect predicted=true mode>=restricted
+110  expect hazard>=icing_possible
+140  expect hazard=icing_likely mode=severe
+150  expect wheel_rpm<=40
+170  ramp surface_temp=4.0 over=30
+170  ramp wetness=0.05 over=20
+215  expect mode=normal hazard=clear

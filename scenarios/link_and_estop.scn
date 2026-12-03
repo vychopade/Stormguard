@@ -1,0 +1,25 @@
+# Communication loss and emergency stop.
+# Demonstrates: host-side link watchdog (SafeStop), MCU-side command watchdog
+# (independent failsafe), corrupted-frame rejection, E-stop, held recovery.
+name: Link loss and E-stop
+description: UART link drops, then corrupts, then the physical E-stop is pressed and released.
+seed: 11
+duration: 120
+
+0    set air_temp=8.0 humidity=60 pressure=1015 surface_temp=9.0 wetness=0 demand=140
+15   expect mode=normal wheel_rpm>=120
+20   fault link kind=disconnect duration=2
+20.3 expect link=lost mode=safe_stop
+20.4 expect mcu_failsafe=true
+21.5 expect wheel_rpm<=30
+30   expect link=alive mode=normal
+40   fault link kind=spike value=0.001 duration=10
+40   note 0.1% of bytes corrupted: bad CRCs are rejected, link stays up
+50   expect mode=normal
+60   estop on
+60.1 expect mode=estop
+62   expect wheel_rpm<=5
+70   estop off
+71   expect mode=estop
+75   expect mode=normal
+90   expect wheel_rpm>=120

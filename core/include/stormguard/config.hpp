@@ -1,0 +1,107 @@
+// SPDX-License-Identifier: Apache-2.0
+// All tunable thresholds in one place. Defaults are chosen for the bench
+// prototype (a road tile observed over minutes), not for a production vehicle;
+// see docs/HAZARD_MODEL.md for the reasoning behind each value.
+#pragma once
+
+#include <array>
+#include <cstdint>
+
+#include "stormguard/types.hpp"
+
+namespace sg {
+
+struct ChannelLimits {
+  float min = 0.0f;        ///< physically plausible range (inclusive)
+  float max = 0.0f;
+  float max_step = 0.0f;   ///< largest believable change between samples (spike gate), 0 = off
+  Micros stale_after = 0;  ///< freshness budget
+};
+
+struct HazardConfig {
+  // Surface temperature thresholds (degC).
+  float freeze_margin_c = 1.0f;       ///< IcingPossible when surface <= this
+  float ice_c = 0.0f;                 ///< IcingLikely when wet and surface <= this
+  float clear_above_c = 3.0f;         ///< cold factor reaches 0 above this
+
+  // Wetness: normalised 0..1, with hysteresis.
+  float wet_on = 0.35f;
+  float wet_off = 0.20f;
+  float wet_ema_alpha = 0.15f;        ///< per sample at 50 Hz ~ 0.13 s time constant
+
+  // Dew point proximity for frost risk (surface - dewpoint <= this).
+  float dew_margin_c = 0.5f;
+
+  // Redundant surface sensors must agree within this (degC).
+  float surface_agreement_c = 2.5f;
+  float ir_weight = 0.65f;            ///< IR sees the skin; contact probe lags
+
+  // Trend prediction.
+  Micros trend_window = from_seconds(45);
+  Micros trend_min_span = from_seconds(15);
+  float prediction_horizon_s = 600.0f; ///< warn if 0 C crossing predicted within this
+  float trend_min_slope_c_per_min = 0.05f;
+  Micros prediction_clear_hold = from_seconds(10);
+
+  // Forecast.
+  Micros forecast_max_age = from_seconds(3 * 3600);
+  float forecast_precip_prob_on = 0.5f;
+
+  // Confidence below this forces Degraded.
+  float min_confidence = 0.5f;
+};
+
+struct SupervisorConfig {
+  Micros escalate_debounce = from_ms(200);
+  Micros recover_hold = from_seconds(5);      ///< bench value; production would be minutes
+  Micros estop_recover_hold = from_seconds(2);
+  Micros link_timeout = from_ms(150);         ///< ~7 missed 50 Hz frames
+};
+
+struct ModeLimits {
+  float speed_cap = 1.0f;     ///< fraction of operator demand
+  float accel_rpm_s = 400.0f; ///< setpoint slew limit
+};
+
+struct ControlConfig {
+  float max_rpm = 150.0f;         ///< wheel rpm at full demand (47:1 25D motor: 160 rpm no-load @12 V)
+  float kp = 2.0f;                ///< pwm per rpm error
+  float ki = 6.0f;                ///< pwm per rpm*s
+  float kff = 6.2f;               ///< feed-forward pwm per rpm
+  float pwm_limit = 1000.0f;
+  float safe_stop_decel_rpm_s = 120.0f;
+  std::array<ModeLimits, static_cast<std::size_t>(Mode::Count)> limits{{
+      {1.00f, 400.0f},  // Normal
+      {0.70f, 200.0f},  // Caution
+      {0.45f, 120.0f},  // Restricted
+      {0.35f, 100.0f},  // Degraded
+      {0.25f, 80.0f},   // Severe
+      {0.00f, 120.0f},  // SafeStop
+      {0.00f, 1000.0f}, // EStop (motor power is physically removed)
+  }};
+};
+
+struct WetCalibration {
+  float dry_raw = 300.0f;   ///< ADC counts with the plate dry
+  float wet_raw = 2600.0f;  ///< ADC counts with a continuous water film
+};
+
+struct CoreConfig {
+  std::array<ChannelLimits, kChannelCount> channels{{
+      {-40.0f, 60.0f, 3.0f, from_seconds(3)},     // AirTemp (BME280 updated ~1 Hz)
+      {0.0f, 100.0f, 15.0f, from_seconds(3)},     // Humidity
+      {800.0f, 1100.0f, 5.0f, from_seconds(3)},   // Pressure
+      {-40.0f, 60.0f, 4.0f, from_ms(600)},        // SurfaceIr (~10 Hz)
+      {-40.0f, 60.0f, 2.0f, from_seconds(3)},     // SurfaceContact (DS18B20 ~1 Hz)
+      {0.0f, 1.2f, 0.0f, from_ms(600)},           // Wetness (~10 Hz)
+      {-400.0f, 400.0f, 0.0f, from_ms(150)},      // WheelSpeed (every frame)
+  }};
+  HazardConfig hazard{};
+  SupervisorConfig supervisor{};
+  ControlConfig control{};
+  WetCalibration wet{};
+  Micros control_period = from_ms(20);  ///< 50 Hz
+  Micros control_deadline = from_ms(5); ///< release -> command written
+};
+
+}  // namespace sg

@@ -1,0 +1,17 @@
+# Full demonstration timeline used for the video rehearsal in simulation.
+name: Demo timeline
+description: Dry -> wet -> forecast -> predictive restriction -> icing -> IR fault -> link loss -> E-stop -> recovery.
+seed: 2026
+duration: 300
+
+0    set air_temp=1.0 humidity=85 pressure=1004 surface_temp=4.0 wetness=0 demand=130
+15   ramp wetness=0.8 over=5
+25   forecast precip_prob_1h=0.9 precip_mm_1h=1.2 temp_min_3h_c=-4 freezing_precip=true alert_level=2
+30   ramp surface_temp=-1.0 over=90
+140  fault surface_ir kind=stale duration=15
+170  fault link kind=disconnect duration=2
+190  estop on
+196  estop off
+205  ramp surface_temp=5.0 over=30
+205  ramp wetness=0.0 over=25
+290  expect mode=normal

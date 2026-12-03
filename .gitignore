@@ -1,0 +1,10 @@
+build*/
+node_modules/
+dashboard/dist/
+*.sglog
+*.ndjson
+!benchmarks/results/**/*.ndjson
+.DS_Store
+.pio/
+.vendor/
+dashboard/bridge/.cache/

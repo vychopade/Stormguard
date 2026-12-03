@@ -1,0 +1,26 @@
+{
+  "name": "stormguard-dashboard",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "StormGuard engineering dashboard and telemetry bridge",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "bridge": "node bridge/server.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test bridge/*.test.mjs"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "5.1.1",
+    "@fontsource/ibm-plex-sans": "5.1.1",
+    "preact": "10.25.4",
+    "uplot": "1.6.31",
+    "ws": "8.18.0"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "2.9.4",
+    "typescript": "5.7.3",
+    "vite": "6.0.11"
+  }
+}

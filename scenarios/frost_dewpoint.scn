@@ -1,0 +1,13 @@
+# Radiative frost: clear night, dry road, surface cools below the dew point.
+# Demonstrates: frost risk inferred from humidity + surface temperature without
+# any liquid water detected (the conductive sensor cannot see frost).
+name: Radiative frost
+description: Humid still air over a road cooling below the frost point; no rain.
+seed: 3
+duration: 200
+
+0    set air_temp=1.5 humidity=92 pressure=1020 surface_temp=2.5 wetness=0 demand=120
+20   expect hazard=clear mode=normal
+25   ramp surface_temp=-1.5 over=120
+120  expect hazard=frost_risk mode=restricted
+180  expect hazard=frost_risk
