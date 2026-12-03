@@ -9,7 +9,7 @@ critical path.
 | # | Milestone | Target date | Depends on | Exit criterion |
 |---|---|---|---|---|
 | M0 | Software complete in simulation | 2026-12-03 ✓ | — | Tests, scenarios, replay and dashboard all pass. Done |
-| M1 | Hardware ordered | **2026-12-04** | Owner approval of `hardware/PURCHASING_GUIDE.md` | Order placed, E-stop and hub sourced |
+| M1 | Hardware ordered | **2026-12-04** | List approved by owner 2026-12-03; owner places the order | Order placed, E-stop and hub sourced |
 | M2 | QNX toolchain + Pi image | 2026-12-05 | QNX Everywhere account, Pi, microSD | `scripts/build_qnx.sh` builds; `sg_tests` passes **on the Pi** |
 | M3 | UART link Pi ⇄ Pico | 2026-12-07 | M1 parts (Pico 2), M2 | `sg-controld` shows link alive, CRC errors 0 for 10 min |
 | M4 | Sensors and motor on the bench | 2026-12-09 | M1 all parts | All channels `ok`; closed-loop speed; E-stop and watchdog verified (`hardware/ASSEMBLY.md` bring-up) |
