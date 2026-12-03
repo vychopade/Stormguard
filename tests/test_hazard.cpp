@@ -270,3 +270,16 @@ TEST("hazard: a film that dries on a warm surface is not mistaken for a freeze")
   CHECK(!a.freeze_observed);
   CHECK(a.hazard != Hazard::IcingLikely);
 }
+
+TEST("hazard: baseline without the freeze detector relaxes when the film freezes (the gap it closes)") {
+  Rig r;
+  r.cfg.hazard.ir_emissivity = 1.0f;
+  r.cfg.hazard.freeze_conductivity_drop = 2.0f;  // detector can never fire
+  Env e;
+  e.ir = -1.5f; e.contact = -1.5f; e.wet = 0.8f;
+  CHECK(r.run(e, 5).hazard == Hazard::IcingLikely);
+  e.wet = 0.1f;  // the film freezes and reads nearly dry
+  const auto& a = r.run(e, 5);
+  CHECK(a.hazard != Hazard::IcingLikely);  // threshold-only logic downgrades on frozen ice
+  CHECK(!a.freeze_observed);
+}

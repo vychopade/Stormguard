@@ -1,7 +1,7 @@
 // Side-column panels of the live view. Each renders only what the runtime
 // reported; missing values show an em dash, never a placeholder number.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { EventT, Gateway, Telemetry } from '../types';
+import type { EventT, Gateway, Mode, Telemetry } from '../types';
 import {
   CHANNEL_LABEL, DASH, HAZARD_LABEL, HAZARD_STATUS, HEALTH_STATUS, MODE_LABEL, MODE_STATUS, UNIT_LABEL,
   fmt, fmtAgo, fmtClock, fmtDuration, fmtSigned, type Status,
@@ -35,6 +35,24 @@ function Meter({ value, max, status }: { value: number; max: number; status: Sta
 
 const riskStatus = (r: number): Status => (r >= 70 ? 'crit' : r >= 45 ? 'serious' : r >= 20 ? 'warn' : 'ok');
 
+// Supervisor state ladder, least to most restrictive. Degraded sits beside
+// Restricted (same speed cap, different cause), E-stop is the hardware state.
+const LADDER: Mode[] = ['normal', 'caution', 'restricted', 'degraded', 'severe', 'safe_stop', 'estop'];
+const LADDER_SHORT: Record<Mode, string> = {
+  normal: 'NORM', caution: 'CAUT', restricted: 'RSTR', degraded: 'DEGR', severe: 'SEVR', safe_stop: 'SAFE', estop: 'E-STOP',
+};
+function ModeLadder({ active }: { active: Mode }) {
+  return (
+    <ol class="ladder" aria-label="Supervisor modes">
+      {LADDER.map((x) => (
+        <li key={x} class={x === active ? `on bg-${MODE_STATUS[x]}` : ''} aria-current={x === active ? 'step' : undefined} title={MODE_LABEL[x]}>
+          {LADDER_SHORT[x]}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 // ------------------------------------------------------------------ state
 export function StatePanel({ tm }: { tm: Telemetry }) {
   const m = tm.mode;
@@ -52,8 +70,9 @@ export function StatePanel({ tm }: { tm: Telemetry }) {
               <StatusIcon status={ms} size={16} />
               {MODE_LABEL[m.active]}
             </div>
+            <ModeLadder active={m.active} />
             <div class="mode-sub">
-              Reason: {m.reason || DASH}
+              Reason: {(m.reason || DASH).replace(/_/g, ' ')}
               {pending && <> · pending {MODE_LABEL[m.pending]}</>}
               {m.recovery_remaining_s > 0 && <> · recovery in {m.recovery_remaining_s.toFixed(1)} s</>}
             </div>
@@ -106,6 +125,16 @@ export function StatePanel({ tm }: { tm: Telemetry }) {
           <dd class="num">
             {fmt(h.wetness, 2)} {h.wet ? '(wet)' : '(dry)'}
           </dd>
+          <dt title="Inferred from the conductivity collapse at or below 0.5 °C; a plateau near 0 °C is supporting evidence">Film state (inferred)</dt>
+          <dd>
+            {h.freeze_observed ? (
+              <StatusLabel status="crit">
+                frozen (−{fmt((h.conductivity_drop ?? 0) * 100, 0)}%{h.freeze_plateau ? ', plateau' : ''})
+              </StatusLabel>
+            ) : h.wet ? 'liquid' : 'none detected'}
+          </dd>
+          <dt>IR emissivity correction</dt>
+          <dd class="num">{h.ir_correction_c == null ? DASH : `${fmtSigned(h.ir_correction_c, 2)} °C`}</dd>
         </dl>
       </Section>
       <Section title="Contributing factors" aside="additive points">

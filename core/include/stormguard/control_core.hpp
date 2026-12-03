@@ -134,6 +134,7 @@ class ControlCore {
   std::array<Health, kChannelCount> prev_health_{};
   Hazard prev_hazard_ = Hazard::Clear;
   bool prev_predicted_ = false;
+  bool prev_freeze_ = false;
 
   // timing
   bool timing_measured_ = false;

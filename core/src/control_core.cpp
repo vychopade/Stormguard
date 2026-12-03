@@ -93,6 +93,16 @@ void ControlCore::track_health_events(Micros now) {
     }
     prev_predicted_ = a.icing_predicted;
   }
+  if (a.freeze_observed != prev_freeze_) {
+    if (a.freeze_observed) {
+      log_.push(now, EventSeverity::Warning, "freeze",
+                "Film conductivity fell %.0f%% at %.1f C: film likely frozen", a.conductivity_drop * 100.0f,
+                a.surface_c);
+    } else {
+      log_.push(now, EventSeverity::Info, "freeze", "Film-freeze latch cleared: surface held above melt threshold");
+    }
+    prev_freeze_ = a.freeze_observed;
+  }
 }
 
 proto::CommandFrame ControlCore::tick(Micros now) {

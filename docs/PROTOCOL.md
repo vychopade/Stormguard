@@ -13,7 +13,7 @@ COBS( type:u8 | version:u8 | body … | crc16:u16le )  0x00
 * **COBS** framing: 0x00 appears only as the frame delimiter, so the
   receiver resynchronises at the next delimiter after any error.
 * **CRC-16/CCITT-FALSE** (poly 0x1021, init 0xFFFF) over type..body.
-* Version 1. Frames with an unknown version or type are counted as
+* Version 2 (v2 added `motor_current_mA` and flag bits 12–13). Frames with an unknown version or type are counted as
   framing errors and dropped.
 * Little-endian fields. Maximum 64 decoded bytes.
 
@@ -35,6 +35,7 @@ COBS( type:u8 | version:u8 | body … | crc16:u16le )  0x00
 | pwm_applied | i16 | −1000..1000 after MCU limits |
 | cmd_seq_echo | u16 | seq of the last applied command |
 | cmd_age_us | u16 | µs since that command arrived (saturates) |
+| motor_current_mA | u16 | DRV8874 current-sense reading, mA (valid when bit 13 is set) |
 
 Flags:
 
@@ -45,6 +46,8 @@ Flags:
 | 6 | MCU failsafe |
 | 7 | E-stop sense |
 | 8–11 | the BME, IR, contact or wet sample in this frame is **new** |
+| 12 | motor driver FAULT asserted (overcurrent, overtemperature, undervoltage) → host SafeStop |
+| 13 | `motor_current_mA` is a real measurement |
 
 The "new" bits let the host tell a repeated value from a fresh one, which
 is how staleness is detected.
@@ -64,7 +67,7 @@ The command stream is also the **heartbeat**. `McuSafety`
 (`core/src/mcu_safety.cpp`) runs on the Pico at 1 kHz.
 
 * **Watchdog.** No valid command for 200 ms trips failsafe. The drive ramps
-  to zero at 4 PWM/ms, then STBY goes low.
+  to zero at 4 PWM/ms, and the driver's SLEEP line goes low (bridge off).
 * **Re-arm.** Failsafe clears only after 5 consecutive fresh commands.
 * **Normal slew** is 8 PWM/ms, and PWM is clamped to ±1000.
 * **Stall protection** cuts the drive when |PWM| > 650 but the wheel stays
@@ -73,7 +76,7 @@ The command stream is also the **heartbeat**. `McuSafety`
 
 These rules are unit-tested on the host (`tests/test_control.cpp`). The
 firmware compiles the same source file. A 500 ms RP2350 hardware watchdog
-resets the Pico if its firmware hangs, which leaves STBY low.
+resets the Pico if its firmware hangs, which leaves SLEEP low (the carrier pulls it low).
 
 ## Error accounting
 

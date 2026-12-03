@@ -25,9 +25,11 @@ critical path.
 | Parts arrive late from Ontario | Medium | Order on day 1. The demo can use the simulator with an honest SIMULATION label, but this loses points: "running on its device" is required |
 | QNX Pi 5 UART bring-up differs from notes | Medium | USB CDC fallback (`devc-serusb`); Pi 4 path; check the QSTI startup scripts |
 | QNX build issues (stub headers hid something) | Medium | Fix on day M2; the code is small and isolated in `qnx/` |
-| TB6612 overheats at motor stall | Low | Firmware stall cut-off; keep the wheel unloaded; DRV8871 alternative |
+| Motor stall | Low | DRV8874 hardware current limit (~1.46 A, below stall) plus firmware stall cut-off; FAULT reported to QNX |
 | No sub-zero weather on test day | Low (Edmonton, Dec) | Freezer-chilled tile |
-| MLX90632 behaviour on wet, sub-zero tile | Medium | Contact probe cross-check; record and show disagreement honestly |
+| IR accuracy on a wet, sub-zero tile | Medium | Industrial-range MLX90614ESF-BCC; emissivity correction; ice-bath calibration; contact-probe cross-check |
+| Film-freeze signature weaker on real hardware than in sim | Medium | Characterise on day M3 (`docs/CALIBRATION.md` §5); tune the threshold from the measured drop |
+| Cross-border parcel (Pololu) delayed in customs | Low–Medium | Courier service; RobotShop Canada as the alternative source |
 
 ## Backlog (after the must-haves)
 

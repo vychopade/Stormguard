@@ -95,8 +95,9 @@ static bool motor_power_present() { return digitalRead(PIN_MOTOR_PWR) == LOW; } 
 static bool driver_fault() { return digitalRead(PIN_DRV_FAULT) == LOW; }
 
 /// DRV8874 PH/EN: EN low brakes (both low-side FETs on), so pwm 0 actively
-/// stops the wheel. SLEEP is held high only while the MCU is armed and motor
-/// power is present; in failsafe or with power cut the bridge is off (Hi-Z).
+/// stops the wheel. SLEEP is held high only while the MCU is armed (or still
+/// ramping down after a failsafe trip) and motor power is present; otherwise
+/// the bridge is off (Hi-Z).
 /// SLEEP also sets VREF (carrier 10k pull-up plus our 10k to GND = SLEEP/2),
 /// so the hardware current limit exists only while the driver is awake.
 static void motor_apply(int16_t pwm, bool armed, bool power_present) {
@@ -228,7 +229,8 @@ void loop() {
     last_tick_us = now;
     const bool power = motor_power_present();
     const int16_t pwm = g_safety.tick(now, !power, g_wheel_drpm);
-    motor_apply(pwm, !g_safety.failsafe(), power);
+    // In failsafe McuSafety ramps the duty down first; the bridge sleeps once it reaches zero.
+    motor_apply(pwm, !g_safety.failsafe() || pwm != 0, power);
     lamps(now / 1000);
     rp2040.wdt_reset();
   }

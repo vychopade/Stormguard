@@ -1,102 +1,202 @@
-# StormGuard purchasing guide
+# StormGuard purchasing guide (revision 2)
 
-Everything needed to build the physical prototype: a stationary "road tile"
-test bench. A Raspberry Pi running QNX 8.0 makes the safety decisions. A
-Raspberry Pi Pico 2 reads the sensors, drives a wheel motor and enforces
-independent limits. A hardware E-stop cuts motor power directly.
+Everything needed for the physical prototype: a stationary road-tile test
+bench. A Raspberry Pi 5 running QNX 8.0 makes the safety decisions, a
+Raspberry Pi Pico 2 reads the sensors and drives the wheel, and a latching
+E-stop cuts motor power in hardware.
 
-> **Nothing has been ordered.** The project owner approves and places every
-> order. Prices marked **verified** were read from the PiShop.ca product or
-> category pages on **2026-12-03**, in CAD before tax. Re-check them before
-> ordering. Prices marked **estimate** were not verified from a live listing.
+> **Nothing has been ordered.** The owner approves and places every order.
+> Revision 1 (approved 2026-12-03) is **superseded** by this list after the
+> design review: new motor driver, IR sensor, wheel/bracket, E-stop and
+> protection parts.
+>
+> **How prices are marked.** *verified* = read from the seller's live page
+> on 2026-12-03. *estimate* = not read from a live page. Digi-Key product
+> pages do not show price or stock to automated readers, so every Digi-Key
+> price below is an estimate: **check price and stock in the cart before
+> paying.** The part numbers and links are exact.
 
-## 1. Shopping list
+## 1. What changed from revision 1, and why
 
-### Essential parts, all from PiShop.ca (one order)
+| Item | Rev 1 | Rev 2 | Reason |
+|---|---|---|---|
+| Motor driver | Adafruit TB6612 (1.2 A cont.) | **Pololu #4035 DRV8874 carrier** | The motor stalls at 1.8 A (2.1 A for PiShop's older version). The TB6612 is rated 1.2 A continuous and has no current regulation. The DRV8874 is rated 2.1 A continuous, regulates current in hardware (set to ~1.46 A, below stall), has overcurrent/overtemperature/undervoltage protection, a FAULT output and a current-sense output the firmware reports. |
+| Motor | PiShop "25Dx52L" (Pololu item number not shown) | **Pololu #4865** 47:1 25Dx67L MP 12V, 48 CPR encoder | Exact Pololu model with published specs. Same gear ratio and encoder, so the firmware constants are unchanged. |
+| Wheel | Pololu 80×10 mm for **3 mm** shafts + an unknown hub | **Pololu #3690** Multi-Hub Wheel 80×10 mm | Includes a **4 mm D** collet that Pololu states fits its 25D gearmotor shafts. No adapters. |
+| Motor mount | none | **Pololu #2676** 25D bracket pair | Designed for 25D gearmotors; includes the motor screws. |
+| IR sensor | Adafruit MLX90632 (medical) | **Melexis MLX90614ESF-BCC-000-TU** | The MLX90632 is specified for an ambient of −20 °C up and its accuracy is characterised around body temperature; it needs isothermal conditions. The MLX90614**E**SF is industrial range (ambient −40..85 °C, object −70..380 °C), the **B** = 3 V version, **CC** = 35° field of view with thermal-gradient compensation, important with a cold tile next to warm electronics. |
+| E-stop | "any latching mushroom" | **IDEC FB1W-HW1B-V402R** enclosed station | 40 mm push-lock, turn-reset, 2 NC contacts, in its own box. No panel work. |
+| 12 V protection | none | fuse, TVS, bulk capacitor, optocoupler | See `hardware/WIRING.md`. |
+| Mechanics | tile only | plywood base, M3 hardware, wire, lever connectors | A stable, repeatable bench. |
 
-| # | Part | Maker / model | Qty | Price (CAD) | Why this part |
+## 2. Shopping list (recommended set)
+
+### A. PiShop.ca, one order (Canadian, ships from Ontario)
+
+Prices verified on PiShop product pages on 2026-12-03.
+
+| # | Part | Maker / model | Qty | CAD | Link |
 |---|---|---|---:|---:|---|
-| 1 | Raspberry Pi Pico 2 with header | Raspberry Pi (RP2350) | 1 | 8.95 verified | I/O + safety MCU. Dual core: core 0 runs the 1 kHz safety loop, core 1 talks to slow sensors. Pre-soldered header for breadboarding. [link](https://www.pishop.ca/product/raspberry-pi-pico-2-with-header/) |
-| 2 | BME280 breakout | Adafruit 2652 | 1 | 23.95 verified | Air temperature, humidity and pressure → dew point. Default I2C address 0x77 matches the firmware. [link](https://www.pishop.ca/product/adafruit-bme280-i2c-or-spi-temperature-humidity-pressure-sensor/) |
-| 3 | MLX90632 IR thermometer | Adafruit (Melexis MLX90632 sensor) | 1 | 25.75 verified | Non-contact surface temperature (the fast sensor). Build the firmware with `pio run -e pico2_mlx90632`. [link](https://www.pishop.ca/product/adafruit-mlx90632-fir-remote-thermal-temperature-sensor-medical-grade-stemma-qt-qwiic/) |
-| 4 | Waterproof DS18B20 + extras | DS18B20 probe with 4.7 kΩ resistor | 1 | 9.95 verified | Contact surface temperature (slow, independent cross-check of the IR value). [link](https://www.pishop.ca/product/waterproof-ds18b20-digital-temperature-sensor-extras/) |
-| 5 | YL-69 conductivity probe + comparator board | generic, PiShop SKU 32-1 | 1 | 4.95 verified | Surface water detection. Lay the fork flat on the tile. The firmware powers it only while sampling, which reduces corrosion. [link](https://www.pishop.ca/product/yl-69-soil-hygrometer-humidity-detection-module-soil-moisture-water-sensor-for-arduino/) |
-| 6 | TB6612FNG motor driver | Adafruit 2448 | 1 | 10.95 verified | 3.3 V logic H-bridge for the wheel motor. [link](https://www.pishop.ca/product/adafruit-tb6612-1-2a-dcstepper-motor-driver-breakout-board/) |
-| 7 | 47:1 gearmotor, 12 V, 48 CPR encoder | Pololu 25D, medium power, 12 V | 1 | 29.95 verified | Wheel with closed-loop speed. About 160 rpm unloaded, encoder gives 2,249 counts per wheel revolution. [link](https://www.pishop.ca/product/471-metal-gearmotor-25dx52l-mm-mp-12v-with-48-cpr-encoder/) |
-| 8 | Wheel 80 × 10 mm (pair) | Pololu | 1 | 7.95 verified | Visible wheel for the demo. **Needs a hub, see row 13.** [link](https://www.pishop.ca/product/pololu-wheel-80x10mm-pair-black/) |
-| 9 | 12 V 2 A power supply, 5.5 × 2.1 mm | PiShop listing "for CM4" | 1 | 13.95 verified | Motor supply. [link](https://www.pishop.ca/product/12v-2a-power-supply-5-5x2-1mm-dc-jack-for-cm4/) |
-| 10 | DC jack to screw terminal | Adafruit | 1 | 2.95 verified | Brings the 12 V supply onto wires that go through the E-stop. [link](https://www.pishop.ca/product/female-dc-power-adapter-2-1mm-jack-to-screw-terminal-block/) |
-| | **PiShop subtotal** | | | **139.30** | |
+| A1 | Raspberry Pi Pico 2 **with header** | Raspberry Pi (RP2350) | 1 | 8.95 | [pishop](https://www.pishop.ca/product/raspberry-pi-pico-2-with-header/) |
+| A2 | BME280 breakout | Adafruit 2652 | 1 | 23.95 | [pishop](https://www.pishop.ca/product/adafruit-bme280-i2c-or-spi-temperature-humidity-pressure-sensor/) |
+| A3 | Waterproof DS18B20 + 4.7 kΩ | DS18B20 probe | 1 | 9.95 | [pishop](https://www.pishop.ca/product/waterproof-ds18b20-digital-temperature-sensor-extras/) |
+| A4 | Conductivity probe + comparator board | YL-69, PiShop SKU 32-1 | 1 | 4.95 | [pishop](https://www.pishop.ca/product/yl-69-soil-hygrometer-humidity-detection-module-soil-moisture-water-sensor-for-arduino/) |
+| A5 | 12 V 2 A power supply, 5.5 × 2.1 mm | PiShop "for CM4" | 1 | 13.95 | [pishop](https://www.pishop.ca/product/12v-2a-power-supply-5-5x2-1mm-dc-jack-for-cm4/) |
+| A6 | DC jack to screw terminal | Adafruit | 1 | 2.95 | [pishop](https://www.pishop.ca/product/female-dc-power-adapter-2-1mm-jack-to-screw-terminal-block/) |
+| | **Subtotal** | | | **64.70** | shipping shown at checkout |
 
-### Essential parts from elsewhere
+### B. Pololu.com, one order (ships from Las Vegas)
 
-| # | Part | Spec to look for | Qty | Price (CAD) | Where |
+Prices verified on pololu.com on 2026-12-03, in **USD**. Stock counts are
+not shown on the pages; the motor page says backorders are allowed. Pololu
+ships orders received by 2 PM Pacific (3 PM Edmonton) the same business day.
+UPS Worldwide Expedited is listed as "2 business days to Canada", FedEx
+International Connect Plus as "3 business days" (neither guaranteed).
+**Canadian GST and the courier's brokerage fee are charged on delivery**
+and are not in Pololu's shipping price.
+
+| # | Part | Pololu item | Qty | USD | Link |
 |---|---|---|---:|---:|---|
-| 11 | Emergency stop switch | **Latching** mushroom-head, twist or pull release, **1 NC contact** rated ≥ 3 A at 12 V DC, 22 mm panel mount, ideally in a small box | 1 | 12–25 estimate | Amazon.ca, Princess Auto (Edmonton stores), or Digi-Key.ca. A momentary pushbutton is **not** a substitute: the contact must stay open after release. |
-| 12 | Breadboard, jumper wires, resistors, LEDs | Full-size breadboard; M-M and M-F jumpers; resistors 330 Ω ×3, 4.7 kΩ ×1 (one comes with row 4), 10 kΩ ×2, 20 kΩ ×2, 22 kΩ ×1, 6.8 kΩ ×1; 5 mm LEDs green, amber, red | 1 set | 15–25 estimate | Any electronics store (Canada Computers, Amazon.ca, PiShop). |
-| 13 | 4 mm shaft hub for the wheel | Pololu Universal Aluminum Mounting Hub for **4 mm** shaft, M3 holes (pair), or a 3D-printed 4 mm D-bore adapter | 1 | 10–15 estimate | RobotShop.ca carries Pololu hubs. Alternatively, skip the Pololu wheel and bolt a printed or plywood disc to the hub. |
-| 14 | Road tile | Any ceramic or porcelain floor tile, about 30 × 30 cm, matte | 1 | 2–6 estimate | Home Depot, Rona or Lowe's in Edmonton. |
+| B1 | 47:1 Metal Gearmotor 25Dx67L mm MP 12V with 48 CPR Encoder | #4865 | 1 | 53.95 | [pololu](https://www.pololu.com/product/4865) |
+| B2 | DRV8874 Single Brushed DC Motor Driver Carrier | #4035 | 1 | 11.94 | [pololu](https://www.pololu.com/product/4035) |
+| B3 | Multi-Hub Wheel w/Inserts for 3mm and 4mm Shafts, 80×10mm, black, 2-pack | #3690 | 1 | 11.95 | [pololu](https://www.pololu.com/product/3690) |
+| B4 | 25D mm Metal Gearmotor Bracket Pair | #2676 | 1 | 10.95 | [pololu](https://www.pololu.com/product/2676) |
+| | **Subtotal** | | | **88.79 USD** | ≈ CAD 120–125 before shipping (exchange rate estimate) |
 
-### Probably already owned (not in the budget)
+Canadian alternatives for the same items: RobotShop Canada lists the
+DRV8874 #4035 at **$17.06, 10 in stock** (verified,
+[link](https://ca.robotshop.com/products/pololu-drv8874-single-brushed-dc-motor-driver-carrier)),
+and Pololu lists RobotShop as a Canadian distributor of #4865, #4035 and
+#2676. Canada Robotix listed the #3690 wheel at $10.59 in stock earlier
+today. If RobotShop has all four in stock at checkout, one Canadian order
+avoids brokerage; prices for #4865, #3690 and #2676 there were not verified.
 
-| Part | Note |
+### C. Digi-Key Canada, one order (ships from Minnesota, CAD billing)
+
+Part numbers and links are exact. **Prices are estimates;** confirm in cart.
+
+| # | Part | Manufacturer part | Qty | CAD (est.) | Link |
+|---|---|---|---:|---:|---|
+| C1 | IR thermometer, 3 V, 35° FOV, gradient compensated, TO-39 | Melexis MLX90614ESF-BCC-000-TU | 1 | 25–35 | [digikey](https://www.digikey.ca/en/products/detail/melexis-technologies-nv/MLX90614ESF-BCC-000-TU/3641019) |
+| C2 | Enclosed E-stop station: 40 mm push-lock turn-reset, 2 NC | IDEC FB1W-HW1B-V402R | 1 | 100–130 | [digikey](https://www.digikey.ca/en/products/detail/idec/FB1W-HW1B-V402R/19191810) |
+| C3 | Optocoupler, 4-DIP | Sharp PC817X2NSZ9F | 2 | 1–2 | [digikey](https://www.digikey.ca/en/products/detail/sharp-socle-technology/PC817X2NSZ9F/7942022) |
+| C4 | TVS diode 600 W, 13.6 V standoff, DO-15 | Vishay P6KE16A-E3/54 (HE3 variant listed) | 2 | 1–2 | [digikey](https://www.digikey.ca/en/products/detail/vishay-general-semiconductor-diodes-division/P6KE16AHE3-54/2145163) |
+| C5 | In-line fuse holder, 5×20 mm | Littelfuse 01500274Z | 1 | 5–8 | [digikey](https://www.digikey.ca/en/products/detail/littelfuse-inc/01500274Z/29453) |
+| C6 | Fuse 2 A time-lag 5×20 mm (any 218/219-series 2 A slow-blow) | Littelfuse 0218002.MXP | 2 | 2–4 | search "0218002.MXP" on digikey.ca |
+| C7 | Electrolytic 100 µF 35 V radial | any 105 °C, e.g. Panasonic EEU-FR1V101 | 2 | 1–2 | search the part number on digikey.ca |
+| C8 | Resistor kit or singles: 330 Ω ×3, 2.2 kΩ ×1, 10 kΩ ×5, 15 kΩ ×2, 4.7 kΩ ×1 (1/4 W) | any | 1 | 3–6 | |
+| C9 | 1N4148 signal diode | any | 2 | 1 | |
+| C10 | Ceramic capacitor 100 nF (MLX90614 decoupling) | any 50 V X7R, through hole | 2 | 1 | |
+| | **Subtotal (estimate)** | | | **~140–190** | |
+
+### D. Local in Edmonton (Home Depot, Rona, Lowe's, Princess Auto, Canada Computers)
+
+| # | Part | Spec | Qty | CAD (est.) |
+|---|---|---|---:|---:|
+| D1 | Bench base | 18–19 mm (¾") plywood or MDF, about 60 × 30 cm | 1 | 10–15 |
+| D2 | Road tile | Matte ceramic/porcelain floor tile, about 30 × 30 cm | 1 | 2–6 |
+| D3 | Bracket to base | M3 × 16 mm pan-head machine screws, M3 nuts and washers, through 3.5 mm holes in the base (bracket slots take M3 or #4) | 4 + 4 | 3–5 |
+| D4 | Standoffs for the Pi and breadboard | M2.5 nylon standoff kit (Pi 5), or self-adhesive feet | 1 kit | 8–12 |
+| D5 | 12 V wire | 20 AWG stranded hookup wire, red and black, 3 m each | 2 | 8–12 |
+| D6 | Lever connectors | Wago 221-412 (2-port) or 221-413 (3-port) | 5 | 5–8 |
+| D7 | IR sensor bracket | 1" aluminium angle offcut or a 3D-printed clip, plus M3 screws | 1 | 3–5 |
+| D8 | Breadboard + jumpers | Full-size breadboard, M-M and M-F jumpers | 1 | 10–15 (skip if owned) |
+| D9 | LEDs | 5 mm green, amber, red | 3 | 1–3 |
+| D10 | Ice-bath calibration | Insulated cup, crushed ice, distilled water | 1 | 0 (household) |
+| | **Subtotal (estimate)** | | | **~50–80** |
+
+### Already owned (not in the budget)
+
+Raspberry Pi 5 (4 or 8 GB) with its 27 W USB-C supply, a 32 GB+ microSD
+card, a USB micro-B cable for the Pico 2, and the laptop.
+
+## 3. Cost
+
+| Group | Cost |
 |---|---|
-| Raspberry Pi 5 (4 GB or 8 GB) **or** Raspberry Pi 4 | Runs QNX 8.0 via the QNX Everywhere quick start image (QSTI). QNX's QSTI notes recommend 8 GB. If you need one, PiShop lists Pi 5 4 GB at $156.85 and 8 GB at $249.50 (verified category page, 2026-12-03). |
-| Raspberry Pi 27 W USB-C power supply (Pi 5) | $16.95 verified at PiShop if needed. |
-| microSD card, 32 GB or more, A1/A2 | For the QNX image. |
-| USB cable for the Pico 2 (micro-B) | For flashing and power. |
-| Laptop | Runs the dashboard bridge and browser. |
+| A. PiShop | 64.70 CAD verified + shipping |
+| B. Pololu | 88.79 USD verified ≈ 120–125 CAD + shipping (est. 25–45) + GST and brokerage on delivery (est. 10–25) |
+| C. Digi-Key | ~140–190 CAD estimate (E-stop station is ~110 of it) |
+| D. Local | ~50–80 CAD estimate |
+| **Total, recommended set** | **about 400–480 CAD before GST** |
 
-## 2. Total cost
+This is **above the ~$100–200 budget**. The overage comes from three choices
+the review asked for: an exact-model motor from the US (+~60 over PiShop's
+$29.95 motor plus cross-border fees), an enclosed industrial E-stop (+~90
+over a bare button), and the industrial IR sensor. The budget set below
+keeps every safety and compatibility property and is about half the cost.
 
-| Configuration | Parts | Cost before tax (CAD) |
-|---|---|---:|
-| **Recommended minimum** (rows 1–14) | everything for the full demo | 139.30 verified + 39–71 estimate = **about $178–210** |
-| + 5% GST (Alberta) | | about $187–221 |
-| Lean variant: drop the wheel (row 8) and hub (row 13); fit a printed flag to the motor shaft | encoder speed control still visible | about $160–190 |
+### Budget set (all Canadian sellers, about 230–290 CAD)
 
-PiShop shipping cost was not checked. Local pickup or a combined order keeps
-the total near $200. If you already own a breadboard kit, resistors and LEDs,
-row 12 is free and the total is about $160–185.
-
-## 3. Alternatives and substitutions
-
-| Instead of | You can use | Effect |
+| Change | Saves | Trade-off |
 |---|---|---|
-| MLX90632 (row 3) | **MLX90614** module (GY-906, 3.3 V version, address 0x5A) | Firmware default (`pio run -e pico2`). Widely sold online, but no Canadian in-stock listing was verified. Elmwood Electronics, which used to stock it, has closed. Get the **3 V** version, or one with an on-board regulator. |
-| Adafruit BME280 | Pimoroni BME280 ($20.95 at PiShop, verified) | Its default address is 0x76. Change `ADDR_BME280` in `firmware/pico/src/main.cpp` or bridge the address pad. |
-| YL-69 probe | YL-83 / FC-37 rain plate | A flat plate that is better for a tile surface. It uses the same comparator board and wiring. Not listed at PiShop. |
-| Pico 2 | Pico (RP2040) | Will probably work: the core is the same Arduino-Pico. Not built or tested. |
-| TB6612 | DRV8871 or similar 3.6 A driver | More stall headroom. Needs a firmware pin change, and this substitute is not tested. |
-| Pi 5 | Pi 4 | QSTI supports both. UART setup differs; see `docs/QNX.md`. |
-| Pi + QNX hardware | QNX in QEMU (x86_64) | Allowed by the hackathon. You lose the "running on its device" demo strength. The Pico 2 would then connect over USB serial. |
+| Motor: PiShop SKU 1165 "47:1 25Dx52L MP 12V with 48 CPR encoder", **29.95 verified, in stock** ([link](https://www.pishop.ca/product/471-metal-gearmotor-25dx52l-mm-mp-12v-with-48-cpr-encoder/)) | ~70 | PiShop does not show the Pololu item number; its listing gives 2.1 A stall, 160 rpm, 4 mm D-shaft extending 12.5 mm, 2248.86 counts/rev. Mechanically the same 25D gearbox face and shaft as #4865, and the 1.46 A driver limit covers either stall current. |
+| Driver from RobotShop Canada (17.06 verified, 10 in stock), wheel #3690 from Canada Robotix (10.59), bracket #2676 from RobotShop or Canada Robotix | brokerage | Bracket was sold out at Canada Robotix earlier today. |
+| E-stop: Omron A22E-M-01 (40 mm, 1 NC, twist release; [digikey](https://www.digikey.ca/en/products/detail/omron-automation-and-safety/A22E-M-01/456041)) in a 22 mm hole drilled in a small ABS box or a 1–6 mm aluminium plate on the base | ~60–80 | Needs one 22 mm hole (step drill). |
 
-## 4. Compatibility notes (checked against datasheets and listings)
+## 4. Compatibility matrix (whole system)
 
-* **Logic levels.** All sensors and the TB6612 logic run at 3.3 V from the Pico 2. The Pi 5 UART is 3.3 V, so it connects directly to the Pico UART0 (GP0/GP1).
-* **Encoder supply.** The Pololu encoder needs 3.5–20 V, so it is powered from 5 V (Pico VBUS). Its A/B outputs then swing to 5 V and go through **10 kΩ / 20 kΩ dividers** into GP10/GP11. Never connect them directly to the Pico.
-* **Motor current.** The motor's 2.1 A stall current is above the TB6612's 1.2 A continuous rating (3.2 A peak). The firmware limits PWM to ±1000 with slew limiting. It also has stall protection: commanded PWM with zero encoder motion cuts the drive. Keep the wheel unloaded. Do not hold it stalled.
-* **Motor-power sense.** The 12 V after the E-stop goes through a **22 kΩ / 6.8 kΩ divider** (12 V → 2.83 V) into GP20, so the MCU and QNX can tell that the E-stop is open.
-* **Shaft fit.** The gearmotor has a **4 mm D-shaft**. The Pololu 80 mm wheels press-fit onto 3 mm D-shafts, hence row 13.
-* **MLX90632 range.** The firmware uses the sensor in its default ("medical") measurement mode. Accuracy below 0 °C on a wet tile has **not** been characterised. The design treats IR as the fast signal and cross-checks it against the DS18B20 contact probe. A sustained disagreement above 2.5 °C is flagged, and the colder value is used.
-* **Rain module.** The comparator board's analog output falls as the probe gets wetter. The firmware inverts it so higher means wetter. Calibrate dry and wet readings on the bench (see `hardware/ASSEMBLY.md`).
+| Interface | Parts | Check | Status |
+|---|---|---|---|
+| Motor shaft → wheel | #4865 4 mm D-shaft, 12.5 mm long → #3690 4 mm D collet | Pololu: the collet fits "the 4mm D-shafts on our … 25D metal gearmotors"; needs ≥ 7.5 mm of shaft | OK (verified on Pololu pages) |
+| Motor → bracket | #4865 → #2676 | Pololu: "specifically designed for the Pololu 25D mm metal gearmotors"; 4 M3 motor screws included | OK |
+| Bracket → base | #2676 slots (M3/#4) → plywood | M3 screws + T-nuts, or #4 wood screws | OK |
+| Motor stall vs driver | 1.8 A stall at 12 V (2.1 A budget motor) vs DRV8874 2.1 A continuous; limit set to ~1.46 A | VREF = 1.65 V (10 k added to GND), CS ≈ 1.13 V/A | OK, measured on the bench (`WIRING.md`) |
+| Driver logic | DRV8874 logic 1.8–5.5 V ← Pico 3.3 V | | OK |
+| Driver supply | 4.5–37 V ← 12 V; TVS clamp 22.5 V max | | OK |
+| Encoder | Hall encoder needs ≥ 3.5 V → 5 V VBUS; outputs → 10 k/15 k divider → 3.0 V into GP10/11 | Bench check in `WIRING.md` | OK (verify on the bench) |
+| Motor-power sense | 12 V → 2.2 kΩ → PC817 LED (~5 mA); transistor → GP20 (digital, pull-up) | GP20 is a digital-only pin and is read with `digitalRead` | OK |
+| IR sensor | MLX90614ESF-BCC: VDD 2.6–3.6 V, SMBus ≤ 100 kHz, address 0x5A | Firmware env `pico2` (default), PEC checked | OK (firmware builds) |
+| BME280 | Adafruit 2652, 3.3 V, address 0x77 | Same I2C bus, provides pull-ups | OK |
+| DS18B20 | 3.3 V, 4.7 kΩ pull-up on GP22 | | OK |
+| E-stop | IDEC HW 2 NC contacts, 10 A rated; motor path < 2 A | Wire the 2 NC in series for redundancy | OK |
+| Fuse | 2 A time-lag vs ~1.5 A driver-limited peak, 20 AWG wire | | OK |
+| Pi 5 ↔ Pico 2 | UART 3.3 V both sides, common ground | | OK |
+| Pico 3.3 V budget | BME280 + MLX90614 + DS18B20 + DRV logic + LEDs ≈ 30–40 mA | < 300 mA | OK |
+| QNX | Pi 5 QSTI exists (QNX Jan 2026 release); Pi 4 QSTI documented | Native build pending, see `docs/QNX.md` | Open |
 
-## 5. Buying locally in Edmonton
+## 5. Delivery to Edmonton (deadline Dec 15, 2026, noon MT)
 
-These were not checked against live stock. Call ahead.
+| Seller | Ships from | Expected | Basis |
+|---|---|---|---|
+| Pololu | Las Vegas | 2–3 business days by UPS Expedited / FedEx Connect Plus, plus customs | Pololu ordering page (not guaranteed) |
+| Digi-Key | Thief River Falls, MN | usually 2–4 business days by courier | estimate; Digi-Key's delivery page did not render for automated reading |
+| PiShop | Ontario | 3–6 business days | estimate |
+| RobotShop | Mirabel, QC | 3–6 business days | estimate |
 
-* **PiShop.ca** is the main online source. Shipping from Ontario takes several days, so order early.
-* **Princess Auto** stores carry latching mushroom E-stop switches in some locations.
-* **Home Depot / Rona / Lowe's** for the tile, and optionally a scrap of plywood for the bench base.
-* **Canada Computers** for jumper wires, breadboards and microSD cards.
-* **Solarbotics** (Calgary) is in-store only, so it is not useful for mail order.
+Ordering on **Friday Dec 4** puts every option on track for **Wednesday
+Dec 9–Friday Dec 11**, leaving the weekend of Dec 12–13 for integration.
+The project plan assumes parts on the bench by Dec 10. Anything later moves
+the hardware demo to the backup plan (simulation on QNX, with the real
+Pico 2 and sensors if they have arrived).
 
-## 6. Order of purchase
+## 6. IR sensor notes (why MLX90614ESF-BCC, and its limits)
 
-1. Place the PiShop order (rows 1–10), plus the Pi 27 W supply if needed.
-2. Buy the E-stop (row 11) and the hub (row 13). These are the two parts most
-   likely to be out of stock.
-3. Get the tile and breadboard supplies locally.
+* **Emissivity.** The sensor reports a blackbody-equivalent temperature
+  (factory emissivity 1.0, left unchanged). Water ≈ 0.96, ice ≈ 0.97, glazed
+  tile ≈ 0.9–0.94. With the surroundings warmer than the tile, the reading
+  is too warm by about 1 °C at 0 °C under 20 °C room air, which would hide
+  ice. The QNX core corrects it with the BME280 air temperature as the
+  background (`ir_emissivity_correct`, unit-tested).
+* **Wet surfaces.** A water film is opaque in the sensor's band, so the IR
+  reads the film's top surface, which is what freezes first. Evaporating
+  water reads slightly colder than the tile under it, which errs safe.
+* **Thermal gradients.** The "CC" option compensates for gradients across
+  the sensor can. Keep it on its bracket away from the motor and the Pi.
+* **Calibration.** An ice-water slurry is exactly 0.0 °C. Dip the DS18B20 in
+  it, and aim the IR at the slurry surface from the mounting height. The
+  procedure in `docs/CALIBRATION.md` sets `ir_emissivity` from the
+  measured error and records the residual offsets.
+* **Field of view.** 35° gives a spot about 0.63 × the height: 5 cm at
+  8 cm above the tile.
+
+## 7. Order of purchase
+
+1. Pololu order (B1–B4) or the RobotShop equivalent, early on Dec 4 to make
+   the same-day ship cut-off (3 PM Edmonton).
+2. Digi-Key order (C1–C10).
+3. PiShop order (A1–A6).
+4. Local items (D1–D10) while waiting.
 
 The software runs today without any hardware: `sg-sim` stands in for the
-Pico 2 and the sensors, and the dashboard labels that data as SIMULATION.
+Pico 2 and sensors, and the console labels that data SIMULATION.

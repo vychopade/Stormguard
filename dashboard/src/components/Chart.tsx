@@ -116,8 +116,9 @@ export function Chart(p: Props) {
       width: Math.max(el.clientWidth, 100),
       height: Math.max(el.clientHeight, 60),
       legend: { show: false },
-      padding: [6, 14, 0, 0],
-      cursor: { drag: { x: false, y: false }, points: { size: 6 } },
+      padding: [6, 28, 0, 0],
+      // Shared cursor: hovering one chart shows the same instant on all four.
+      cursor: { drag: { x: false, y: false }, points: { size: 6 }, sync: { key: 'sg-live' } },
       scales: { x: { time: false }, y: { range: yRange } },
       axes: [
         {

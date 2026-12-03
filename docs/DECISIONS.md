@@ -80,7 +80,7 @@ The date is when the decision was made (2026-12-03 unless noted).
   health check. When they disagree, it takes the colder value and lowers
   confidence.
 
-### D9. Pololu 25D 47:1 gearmotor with encoder
+### D9. Pololu 25D 47:1 gearmotor with encoder *(revised by D14)*
 * **Why:**
   * It is in stock at PiShop with an encoder ($29.95), so closed-loop speed
     control is real.
@@ -88,7 +88,7 @@ The date is when the decision was made (2026-12-03 unless noted).
   * Its 2.1 A stall exceeds the TB6612 rating. That is covered in firmware
     by slew limiting and stall cut-off, and documented.
 
-### D10. MLX90632 as the purchasable IR sensor, MLX90614 kept as an option
+### D10. MLX90632 as the purchasable IR sensor, MLX90614 kept as an option *(superseded by D15)*
 * **Why:** the MLX90614 is the better-known part, but no Canadian in-stock
   listing could be verified (Elmwood Electronics has closed). The Adafruit
   MLX90632 is in stock at PiShop. Both are supported by build flag.
@@ -109,3 +109,56 @@ The date is when the decision was made (2026-12-03 unless noted).
 ### D13. Apache-2.0 licence
 * **Why:** it is OSI-approved, as the hackathon requires, and includes a
   patent grant, which suits automotive-adjacent code.
+
+## Revision 2 (design review, 2026-12-03)
+
+### D14. DRV8874 carrier with a hardware current limit, Pololu #4865 motor
+* **Why:**
+  * The motor stalls at 1.8 A (2.1 A for the older PiShop version). The
+    TB6612 is rated 1.2 A continuous and only protected by firmware.
+  * The Pololu #4035 DRV8874 carrier is rated 2.1 A continuous, regulates
+    current in hardware (VREF divider → ~1.46 A, below stall), and has
+    overcurrent, overtemperature and undervoltage protection with a FAULT
+    output. Its current-sense output is reported to QNX (protocol v2).
+  * #4865 is the exact current Pololu model with published specs; it has
+    the same gear ratio and encoder, so no firmware constants change.
+* **Rejected:** DRV8871 (no current-sense output to report, and needs a
+  sense resistor to set the limit), keeping TB6612 with firmware-only stall
+  protection.
+
+### D15. MLX90614ESF-BCC IR sensor, with emissivity correction in the core
+* **Why:** industrial range (ambient −40..85 °C, object −70..380 °C), 3 V,
+  35° FOV with thermal-gradient compensation. The MLX90632 is a medical
+  part characterised around body temperature, needs isothermal conditions,
+  and is specified only from −20 °C ambient.
+* The sensor stays at factory emissivity 1.0 (no EEPROM writes); the core
+  corrects for ε and the reflected background in software, so the value is
+  one tested function and one config number set by an ice-bath check.
+
+### D16. Optocoupler for motor-power sense; fuse, TVS and bulk capacitor
+* **Why:** a divider from 12 V gave 2.83 V nominal but no protection: a
+  supply transient above ~14 V would exceed the GPIO's limit. A PC817
+  isolates the 12 V side completely, and GP20 (a digital-only pin) is read
+  as a clean logic level. The fuse protects wiring; the TVS and capacitor
+  at the driver absorb the inductive kick when the E-stop opens under load.
+
+### D17. Film-freeze detection (phase change), not only thresholds
+* **Why:** a conductivity probe reads a frozen film as dry, so a threshold
+  model would relax at the onset of icing. Tracking the film's conductivity
+  collapse at ≤ 0.5 °C, with the latent-heat plateau as supporting
+  evidence, turns the sensor's known blind spot into a detection. It is a
+  physical signature, explainable in one sentence, and testable on the
+  bench with a chilled tile and a spray bottle.
+* **Status:** demonstrated in simulation (`film_freeze.scn`); to be
+  validated on hardware (`docs/CALIBRATION.md` §5).
+
+### D18. Dual-core firmware rules
+* Core 0 (safety) never blocks on core 1: it try-locks the sensor snapshot
+  and otherwise reuses the previous one.
+* Core 1 publishes a heartbeat; if it stalls for 1 s every sensor is
+  reported invalid, so QNX degrades rather than trusting frozen values.
+* Both sides of the heartbeat use `millis()`. Comparing `micros()/1000`
+  with `millis()` would have declared core 1 dead after 71.6 minutes, when
+  the 32-bit microsecond counter wraps.
+* Only core 1 uses the ADC; `analogRead` is not safe from two cores.
+* The 500 ms hardware watchdog is fed only by core 0's 1 kHz loop.

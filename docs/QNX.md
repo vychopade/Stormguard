@@ -65,7 +65,31 @@ the firmware switched to `Serial` (USB). On a **Pi 4**, UART0 uses
 `devc-serpl011` at `0xfe201000`. Check the exact options against the QSTI
 image's own startup scripts before relying on them.
 
-## Build
+## Build (native QNX toolchain)
+
+**Status: not yet run.** The cloud workspace used so far has no QNX SDP, so
+only a stub-header type-check (`scripts/check_qnx_syntax.sh`) has run. That
+is not a QNX build. The steps below are what the first real build uses.
+
+**1. Host.** QNX lists Ubuntu 22.04/20.04 or RHEL 9 (x86_64) for SDP 8.0.
+`scripts/qnx/Dockerfile` gives an Ubuntu 22.04 build container if the
+machine runs something else; the SDP is mounted into it, never baked in.
+
+**2. SDP 8.0, unattended.** With a myQNX account and the free
+non-commercial licence from <https://www.qnx.com/getqnx> deployed in it:
+
+```sh
+export MYQNX_USER=… MYQNX_PASSWORD=… QSC_INSTALLER_URL=…   # installer URL copied from qnx.com
+scripts/qnx/install_sdp.sh          # QSC -> ~/qnxinstall, SDP 8.0 (com.qnx.qnx800) -> ~/qnx800
+```
+
+This follows QNX's headless-install guide: curl login, the
+`qnx-setup-lin.run … agree-to-license-terms` installer, then
+`qnxsoftwarecenter_clt` to activate the licence, mirror and
+`-installBaseline`. Credentials go through an options file because the CLI
+logs command-line passwords in cleartext.
+
+**3. Cross-compile.**
 
 ```sh
 source ~/qnx800/qnxsdp-env.sh
@@ -73,12 +97,26 @@ scripts/build_qnx.sh
 # build-qnx/qnx/sg-controld, sg-telemetryd, sg-load, and build-qnx/tests/sg_tests
 ```
 
-Copy them to the target (for example `scp` to `/data/stormguard/bin`).
+**4. Target image.** QNX's January 2026 release added a pre-built quick
+start image (QSTI) for the **Pi 5**; the install page documents the Pi 4
+package (`com.qnx.qnx800.quickstart.rpi4`). Find the Pi 5 package in QSC,
+flash it with Raspberry Pi Imager (custom image, no OS customisation), and
+set Wi-Fi in `wpa_supplicant.conf` on the boot partition.
+
+**5. Deploy and run the unit tests on QNX.**
+
+```sh
+scripts/qnx/deploy_pi.sh <pi-ip>     # scp to qnxuser@pi:~/stormguard/bin, runs sg_tests,
+                                     # saves benchmarks/results/qnx-tests-<date>.txt
+```
+
+To start the runtime at boot, add the launch lines below to
+`/system/etc/post_startup.sh` (as root).
 
 ## Run on the target
 
 ```sh
-cd /data/stormguard
+cd ~/stormguard
 bin/sg_tests                                   # unit tests, natively on QNX
 bin/sg-controld -d /dev/ser1 --record runs/$(date +%H%M).sglog &
 bin/sg-telemetryd --port 7600 &

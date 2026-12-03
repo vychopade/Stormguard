@@ -31,7 +31,7 @@ See `PROGRESS.md` for detail and `PROJECT_PLAN.md` for the plan.
 ```
   sensors ──► Pico 2 (RP2350) ──UART/COBS/CRC──► Raspberry Pi 5, QNX 8.0 ──TCP──► bridge ──WS──► console
   BME280      1 kHz safety loop                  sg-controld: FIFO 40 control  (laptop)          (browser)
-  MLX90632    command watchdog                     timer pulses, PI-mutex     weather gateway
+  MLX90614    command watchdog                     timer pulses, PI-mutex     weather gateway
   DS18B20     slew / clamp / stall                 hazard + supervisor        (Open-Meteo, cached)
   water probe motor + encoder ◄── 12 V ◄── E-STOP (hardware)
 ```
@@ -97,8 +97,8 @@ Deploying, the UART setup and running on the target are covered in
 
 ```sh
 cd firmware/pico
-pio run -e pico2_mlx90632 -t upload      # MLX90632 IR sensor (recommended)
-pio run -e pico2 -t upload               # MLX90614 IR sensor
+pio run -e pico2 -t upload               # MLX90614ESF-BCC IR sensor (recommended)
+pio run -e pico2_mlx90632 -t upload      # MLX90632 IR sensor (option)
 ```
 
 Wiring: [`hardware/WIRING.md`](hardware/WIRING.md). Parts and prices:

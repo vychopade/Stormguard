@@ -82,7 +82,7 @@ bool SimWorld::set(const std::string& key, double value) {
   if (!f) return false;
   *f = value;
   if (Ramp* r = ramp_for(key)) r->active = false;  // emissivity/freeze_model are set-only
-  if (key == "surface_temp") contact_c_ = value;  // a "set" means already equilibrated
+  if (key == "surface_temp") contact_c_ = truth_.skin_c = value;  // a "set" means already equilibrated
   return true;
 }
 
@@ -174,16 +174,23 @@ void SimWorld::physics(double dt) {
   // Contact probe: first-order lag behind the surface (thermal mass + tape).
   // Film phase change (opt-in): freezing holds the skin at the freezing
   // point until the film is solid; melting likewise on the way up.
-  truth_.skin_c = truth_.surface_c;
+  double skin_target = truth_.surface_c;
   if (truth_.freeze_model > 0.5 && truth_.wetness > 0.15) {
     constexpr double kFreezeS = 40.0, kMeltS = 25.0, kPlateauC = -0.1;
     if (truth_.surface_c < 0.0) truth_.ice_fraction = std::min(1.0, truth_.ice_fraction + dt / kFreezeS);
     else if (truth_.surface_c > 0.3) truth_.ice_fraction = std::max(0.0, truth_.ice_fraction - dt / kMeltS);
     if (truth_.ice_fraction > 0.0 && truth_.ice_fraction < 1.0) {
-      truth_.skin_c = truth_.surface_c < 0.0 ? std::max(truth_.surface_c, kPlateauC) : std::min(truth_.surface_c, 0.1);
+      skin_target = truth_.surface_c < 0.0 ? std::max(truth_.surface_c, kPlateauC) : std::min(truth_.surface_c, 0.1);
     }
   } else if (truth_.wetness <= 0.15) {
     truth_.ice_fraction = 0.0;
+  }
+  if (truth_.freeze_model > 0.5) {
+    // The film's skin relaxes toward the substrate once the latent heat is
+    // spent, rather than jumping (film + tile thermal mass, ~8 s).
+    truth_.skin_c += (skin_target - truth_.skin_c) * (1.0 - std::exp(-dt / 8.0));
+  } else {
+    truth_.skin_c = truth_.surface_c;
   }
   constexpr double kProbeTau = 12.0;
   contact_c_ += (truth_.skin_c - contact_c_) * (1.0 - std::exp(-dt / kProbeTau));
