@@ -1,0 +1,494 @@
+// SPDX-License-Identifier: Apache-2.0
+// sg-controld: StormGuard real-time control process for QNX 8.0.
+//
+// Threads (priorities are defaults; all configurable for the scheduling
+// experiments in benchmarks/):
+//
+//   rx       SCHED_FIFO 42  blocking read() on the MCU UART, decodes frames,
+//                           timestamps them, hands them to the core.
+//   control  SCHED_FIFO 40  released every 20 ms by a timer pulse
+//                           (timer_create + SIGEV_PULSE on a private channel),
+//                           runs one ControlCore cycle, writes the command.
+//   server   inherits       name_attach("stormguard/control") server; answers
+//                           snapshot/event/command messages. QNX runs it at the
+//                           priority of the client that sent each message.
+//   recorder SCHED_OTHER    drains an SPSC ring of raw link bytes to disk.
+//
+// The ControlCore is shared under a priority-inheritance mutex; critical
+// sections are a few microseconds (frame ingest, one control cycle, snapshot
+// copy).
+//
+// NOTE: written against the QNX SDP 8.0 C library documentation. It has not
+// yet been compiled with qcc or run on target; see PROGRESS.md.
+
+#include <atomic>
+#include <cerrno>
+#include <csignal>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <fcntl.h>
+#include <memory>
+#include <pthread.h>
+#include <sched.h>
+#include <string>
+#include <sys/dispatch.h>
+#include <sys/neutrino.h>
+#include <sys/trace.h>
+#include <termios.h>
+#include <time.h>
+#include <unistd.h>
+#include <vector>
+
+#include "../common/sg_ipc.hpp"
+#include "../common/spsc_ring.hpp"
+#include "recorder.hpp"
+#include "stormguard/telemetry.hpp"
+
+using namespace sg;
+
+namespace {
+
+// ------------------------------------------------------------------ options
+
+struct Options {
+  std::string device = "/dev/ser1";
+  int baud = 115200;
+  int control_prio = 40;
+  int rx_prio = 42;
+  int control_policy = SCHED_FIFO;
+  int period_ms = 20;
+  std::string record_path;
+  std::string cycle_csv;
+  bool trace = false;
+  float demand_rpm = 0.0f;
+};
+
+int parse_policy(const char* s) {
+  if (std::strcmp(s, "fifo") == 0) return SCHED_FIFO;
+  if (std::strcmp(s, "rr") == 0) return SCHED_RR;
+  if (std::strcmp(s, "other") == 0) return SCHED_OTHER;
+  return -1;
+}
+const char* policy_name(int p) {
+  return p == SCHED_FIFO ? "fifo" : p == SCHED_RR ? "rr" : p == SCHED_OTHER ? "other" : "?";
+}
+
+void usage() {
+  std::fprintf(stderr,
+               "usage: sg-controld [-d /dev/ser1] [-b 115200] [--prio 40] [--rx-prio 42]\n"
+               "                   [--policy fifo|rr|other] [--period-ms 20] [--demand RPM]\n"
+               "                   [--record run.sglog] [--cycle-csv cycles.csv] [--trace]\n");
+}
+
+// ------------------------------------------------------------------ time
+
+Micros now_us() {
+  timespec ts{};
+  clock_gettime(CLOCK_MONOTONIC, &ts);
+  return static_cast<Micros>(ts.tv_sec) * 1000000 + ts.tv_nsec / 1000;
+}
+std::int64_t now_ns() {
+  timespec ts{};
+  clock_gettime(CLOCK_MONOTONIC, &ts);
+  return static_cast<std::int64_t>(ts.tv_sec) * 1000000000LL + ts.tv_nsec;
+}
+
+// ------------------------------------------------------------------ state
+
+struct Shared {
+  CoreConfig cfg;
+  std::unique_ptr<ControlCore> core;
+  pthread_mutex_t mtx;
+  proto::StreamDecoder decoder;
+  int fd = -1;
+  std::atomic<bool> stop{false};
+  // software fault injection (operator-triggered, logged as such)
+  std::atomic<std::int64_t> drop_rx_until_us{0};
+  // recording
+  SpscRing<std::uint8_t, 1 << 16> rec_ring;
+  std::atomic<std::uint64_t> rec_overflow{0};
+  // per-cycle log for benchmarks (preallocated; written on exit)
+  std::vector<ipc::CycleRecord> cycles;
+  std::atomic<std::size_t> cycle_count{0};
+  Options opt;
+};
+
+Shared* g = nullptr;
+
+class Lock {
+ public:
+  explicit Lock(pthread_mutex_t& m) : m_(m) { pthread_mutex_lock(&m_); }
+  ~Lock() { pthread_mutex_unlock(&m_); }
+  Lock(const Lock&) = delete;
+  Lock& operator=(const Lock&) = delete;
+ private:
+  pthread_mutex_t& m_;
+};
+
+bool set_self_sched(int policy, int prio) {
+  sched_param sp{};
+  sp.sched_priority = prio;
+  const int rc = pthread_setschedparam(pthread_self(), policy, &sp);
+  if (rc != 0) {
+    std::fprintf(stderr, "sg-controld: pthread_setschedparam(%s,%d): %s\n", policy_name(policy), prio,
+                 std::strerror(rc));
+    return false;
+  }
+  return true;
+}
+
+// ------------------------------------------------------------------ serial
+
+speed_t baud_const(int b) {
+  switch (b) {
+    case 115200: return B115200;
+    case 230400: return B230400;
+    case 460800: return B460800;
+    default: return B115200;
+  }
+}
+
+int open_serial(const std::string& dev, int baud) {
+  const int fd = open(dev.c_str(), O_RDWR | O_NOCTTY);
+  if (fd < 0) return -1;
+  termios t{};
+  if (tcgetattr(fd, &t) != 0) {
+    close(fd);
+    return -1;
+  }
+  cfmakeraw(&t);
+  t.c_cflag |= (CLOCAL | CREAD);
+  t.c_cflag &= ~(CSTOPB | PARENB | IHFLOW | OHFLOW);  // 8N1, no hardware flow control
+  t.c_cc[VMIN] = 1;
+  t.c_cc[VTIME] = 0;
+  cfsetispeed(&t, baud_const(baud));
+  cfsetospeed(&t, baud_const(baud));
+  if (tcsetattr(fd, TCSANOW, &t) != 0) {
+    close(fd);
+    return -1;
+  }
+  tcflush(fd, TCIOFLUSH);
+  return fd;
+}
+
+// ------------------------------------------------------------------ threads
+
+void* rx_thread(void*) {
+  set_self_sched(SCHED_FIFO, g->opt.rx_prio);
+  pthread_setname_np(pthread_self(), "sg-rx");
+  std::uint8_t buf[128];
+  while (!g->stop.load(std::memory_order_relaxed)) {
+    const ssize_t n = read(g->fd, buf, sizeof buf);
+    if (n <= 0) {
+      if (n < 0 && errno == EINTR) continue;
+      continue;
+    }
+    const Micros t = now_us();
+    if (t < g->drop_rx_until_us.load(std::memory_order_relaxed)) continue;  // injected link loss
+    if (!g->opt.record_path.empty()) {
+      // Record timestamp + bytes without blocking; overflow is counted.
+      if (!g->rec_ring.push_block(reinterpret_cast<const std::uint8_t*>(&t), sizeof t,
+                                  static_cast<std::uint8_t>(n), buf)) {
+        g->rec_overflow.fetch_add(1, std::memory_order_relaxed);
+      }
+    }
+    Lock l(g->mtx);
+    for (ssize_t i = 0; i < n; ++i) {
+      proto::Decoded d;
+      if (g->decoder.push(buf[i], d) && d.type == proto::MsgType::Sensor) {
+        g->core->on_sensor_frame(d.sensor, t);
+      }
+    }
+    g->core->on_decode_stats(g->decoder.stats());
+  }
+  return nullptr;
+}
+
+void* control_thread(void*) {
+  set_self_sched(g->opt.control_policy, g->opt.control_prio);
+  pthread_setname_np(pthread_self(), "sg-control");
+
+  // Private channel that only receives our timer pulses.
+  const int chid = ChannelCreate(_NTO_CHF_PRIVATE);
+  const int coid = ConnectAttach(0, 0, chid, _NTO_SIDE_CHANNEL, 0);
+  if (chid < 0 || coid < 0) {
+    std::perror("sg-controld: channel");
+    g->stop = true;
+    return nullptr;
+  }
+  sigevent ev{};
+  SIGEV_PULSE_INIT(&ev, coid, g->opt.control_prio, ipc::kPulseTimer, 0);
+  timer_t timer{};
+  if (timer_create(CLOCK_MONOTONIC, &ev, &timer) != 0) {
+    std::perror("sg-controld: timer_create");
+    g->stop = true;
+    return nullptr;
+  }
+  const std::int64_t period_ns = static_cast<std::int64_t>(g->opt.period_ms) * 1000000LL;
+  // Absolute, aligned start so release times form an exact grid.
+  std::int64_t first = (now_ns() / period_ns + 2) * period_ns;
+  itimerspec its{};
+  its.it_value.tv_sec = first / 1000000000LL;
+  its.it_value.tv_nsec = first % 1000000000LL;
+  its.it_interval.tv_sec = period_ns / 1000000000LL;
+  its.it_interval.tv_nsec = period_ns % 1000000000LL;
+  timer_settime(timer, TIMER_ABSTIME, &its, nullptr);
+
+  std::int64_t release = first;
+  std::uint8_t out[proto::kMaxEncoded + 1];
+  while (!g->stop.load(std::memory_order_relaxed)) {
+    _pulse pulse{};
+    if (MsgReceivePulse(chid, &pulse, sizeof pulse, nullptr) < 0) continue;
+    if (pulse.code == ipc::kPulseStop) break;
+    if (pulse.code != ipc::kPulseTimer) continue;
+
+    const std::int64_t wake_ns = now_ns();
+    // If we overran by whole periods, skip to the current slot (counted as misses).
+    while (wake_ns - release >= period_ns) release += period_ns;
+    if (g->opt.trace) TraceEvent(_NTO_TRACE_INSERTUSRSTREVENT, 100, "cycle-start");
+
+    proto::CommandFrame cmd;
+    std::int64_t decided_ns;
+    {
+      Lock l(g->mtx);
+      cmd = g->core->tick(wake_ns / 1000);
+      decided_ns = now_ns();
+    }
+    const std::size_t len = proto::encode_command(cmd, out, sizeof out);
+    // write() is a message to the serial driver; QNX runs the driver's handling
+    // at our priority, so transmission is not delayed by lower-priority work.
+    const ssize_t w = write(g->fd, out, len);
+    const std::int64_t sent_ns = now_ns();
+    {
+      Lock l(g->mtx);
+      g->core->note_sent(cmd.seq, sent_ns / 1000);
+      g->core->record_timing(CycleTiming{release / 1000, wake_ns / 1000, decided_ns / 1000, sent_ns / 1000});
+    }
+    if (g->opt.trace) TraceEvent(_NTO_TRACE_INSERTUSRSTREVENT, 101, "cycle-end");
+
+    const std::size_t i = g->cycle_count.load(std::memory_order_relaxed);
+    if (i < g->cycles.size()) {
+      auto& r = g->cycles[i];
+      r.release_ns = release;
+      r.wake_latency_ns = static_cast<std::int32_t>(wake_ns - release);
+      r.exec_ns = static_cast<std::int32_t>(decided_ns - wake_ns);
+      r.tx_ns = static_cast<std::int32_t>(sent_ns - decided_ns);
+      r.mode = cmd.mode;
+      r.deadline_miss = (sent_ns - release) > g->cfg.control_deadline * 1000 ? 1 : 0;
+      g->cycle_count.store(i + 1, std::memory_order_release);
+    }
+    (void)w;
+    release += period_ns;
+  }
+  timer_delete(timer);
+  return nullptr;
+}
+
+std::string handle_command(const char* json) {
+  auto j = parse_flat_json(json);
+  if (!j) return "malformed json";
+  const std::string c = json_string(*j, "cmd");
+  Lock l(g->mtx);
+  if (c == "set_demand") {
+    g->core->set_demand_rpm(static_cast<float>(json_number(*j, "rpm", 0)));
+  } else if (c == "forecast") {
+    g->core->on_forecast(forecast_from_json(*j, now_us()));
+  } else if (c == "reset_timing") {
+    g->core->reset_timing();
+  } else if (c == "inject_link_drop") {
+    // Software-injected fault: ignore received bytes for duration_ms. Logged as
+    // injected so it is never confused with a real failure.
+    const double ms = json_number(*j, "duration_ms", 1000);
+    g->drop_rx_until_us = now_us() + static_cast<Micros>(ms * 1000);
+    g->core->events().push(now_us(), EventSeverity::Warning, "fault_injected",
+                           "Operator-injected link drop for %.0f ms", ms);
+  } else {
+    return "unknown command";
+  }
+  return "";
+}
+
+void* server_thread(void*) {
+  pthread_setname_np(pthread_self(), "sg-server");
+  name_attach_t* att = name_attach(nullptr, ipc::kServiceName, 0);
+  if (!att) {
+    std::perror("sg-controld: name_attach");
+    return nullptr;
+  }
+  union {
+    ipc::Header hdr;
+    ipc::GetEventsRequest events;
+    ipc::CommandRequest command;
+    _pulse pulse;
+  } msg;
+  static ipc::GetSnapshotReply snap_reply;  // large: keep off the stack
+  static ipc::GetEventsReply ev_reply;
+  while (!g->stop.load(std::memory_order_relaxed)) {
+    const int rcvid = MsgReceive(att->chid, &msg, sizeof msg, nullptr);
+    if (rcvid < 0) continue;
+    if (rcvid == 0) {  // pulse (e.g. client disconnect)
+      if (msg.pulse.code == _PULSE_CODE_DISCONNECT) ConnectDetach(msg.pulse.scoid);
+      continue;
+    }
+    if (msg.hdr.type == _IO_CONNECT) {  // name_open() handshake
+      MsgReply(rcvid, EOK, nullptr, 0);
+      continue;
+    }
+    switch (static_cast<ipc::MsgType>(msg.hdr.type)) {
+      case ipc::MsgType::GetSnapshot: {
+        {
+          Lock l(g->mtx);
+          g->core->fill_snapshot(snap_reply.snapshot);
+        }
+        snap_reply.status = 0;
+        MsgReply(rcvid, EOK, &snap_reply, sizeof snap_reply);
+        break;
+      }
+      case ipc::MsgType::GetEvents: {
+        ev_reply = ipc::GetEventsReply{};
+        {
+          Lock l(g->mtx);
+          const EventLog& log = g->core->events();
+          std::uint64_t seq = msg.events.from_seq;
+          if (log.next_seq() > EventLog::kCapacity && seq < log.next_seq() - EventLog::kCapacity)
+            seq = log.next_seq() - EventLog::kCapacity;
+          ev_reply.first_seq = seq;
+          while (seq < log.next_seq() && ev_reply.count < ipc::kMaxEventsPerReply) {
+            if (const Event* e = log.get(seq)) ev_reply.events[ev_reply.count++] = *e;
+            ++seq;
+          }
+          ev_reply.next_seq = seq;
+        }
+        MsgReply(rcvid, EOK, &ev_reply, sizeof ev_reply);
+        break;
+      }
+      case ipc::MsgType::Command: {
+        msg.command.json[sizeof msg.command.json - 1] = '\0';
+        ipc::CommandReply r{};
+        const std::string err = handle_command(msg.command.json);
+        r.status = err.empty() ? 0 : EINVAL;
+        std::snprintf(r.error, sizeof r.error, "%s", err.c_str());
+        MsgReply(rcvid, EOK, &r, sizeof r);
+        break;
+      }
+      default:
+        MsgError(rcvid, ENOSYS);
+    }
+  }
+  name_detach(att, 0);
+  return nullptr;
+}
+
+void* recorder_thread(void*) {
+  pthread_setname_np(pthread_self(), "sg-recorder");
+  rt::Recorder rec;
+  std::string err;
+  if (!rec.open(g->opt.record_path, "hardware", "sg-controld", err)) {
+    std::fprintf(stderr, "sg-controld: record: %s\n", err.c_str());
+    return nullptr;
+  }
+  std::uint8_t ts[sizeof(Micros)];
+  std::uint8_t data[256];
+  std::uint8_t n = 0;
+  while (!g->stop.load(std::memory_order_relaxed)) {
+    if (g->rec_ring.pop_block(ts, sizeof ts, n, data)) {
+      Micros t;
+      std::memcpy(&t, ts, sizeof t);
+      rec.rx(t, data, n);
+    } else {
+      usleep(5000);
+    }
+  }
+  return nullptr;
+}
+
+void on_signal(int) {
+  if (g) g->stop = true;
+}
+
+void write_cycle_csv() {
+  if (g->opt.cycle_csv.empty()) return;
+  FILE* f = std::fopen(g->opt.cycle_csv.c_str(), "w");
+  if (!f) return;
+  std::fprintf(f, "release_ns,wake_latency_ns,exec_ns,tx_ns,mode,deadline_miss\n");
+  const std::size_t n = g->cycle_count.load(std::memory_order_acquire);
+  for (std::size_t i = 0; i < n; ++i) {
+    const auto& r = g->cycles[i];
+    std::fprintf(f, "%lld,%d,%d,%d,%s,%d\n", static_cast<long long>(r.release_ns), r.wake_latency_ns,
+                 r.exec_ns, r.tx_ns, mode_name(static_cast<Mode>(r.mode)), r.deadline_miss);
+  }
+  std::fclose(f);
+  std::fprintf(stderr, "sg-controld: wrote %zu cycles to %s\n", n, g->opt.cycle_csv.c_str());
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+  static Shared shared;
+  g = &shared;
+  Options& o = shared.opt;
+  for (int i = 1; i < argc; ++i) {
+    const std::string a = argv[i];
+    const bool more = i + 1 < argc;
+    if ((a == "-d" || a == "--device") && more) o.device = argv[++i];
+    else if ((a == "-b" || a == "--baud") && more) o.baud = std::atoi(argv[++i]);
+    else if (a == "--prio" && more) o.control_prio = std::atoi(argv[++i]);
+    else if (a == "--rx-prio" && more) o.rx_prio = std::atoi(argv[++i]);
+    else if (a == "--policy" && more) o.control_policy = parse_policy(argv[++i]);
+    else if (a == "--period-ms" && more) o.period_ms = std::atoi(argv[++i]);
+    else if (a == "--record" && more) o.record_path = argv[++i];
+    else if (a == "--cycle-csv" && more) o.cycle_csv = argv[++i];
+    else if (a == "--demand" && more) o.demand_rpm = static_cast<float>(std::atof(argv[++i]));
+    else if (a == "--trace") o.trace = true;
+    else { usage(); return 2; }
+  }
+  if (o.control_policy < 0 || o.period_ms <= 0) {
+    usage();
+    return 2;
+  }
+
+  shared.cfg.control_period = from_ms(o.period_ms);
+  shared.core = std::make_unique<ControlCore>(shared.cfg, DataSource::Hardware);
+  shared.core->set_timing_measured(true);
+  shared.core->set_demand_rpm(o.demand_rpm);
+  shared.cycles.resize(o.cycle_csv.empty() ? 0 : 200000);  // ~66 min at 50 Hz
+
+  pthread_mutexattr_t ma;
+  pthread_mutexattr_init(&ma);
+  pthread_mutexattr_setprotocol(&ma, PTHREAD_PRIO_INHERIT);  // QNX default; explicit for clarity
+  pthread_mutex_init(&shared.mtx, &ma);
+
+  shared.fd = open_serial(o.device, o.baud);
+  if (shared.fd < 0) {
+    std::fprintf(stderr, "sg-controld: cannot open %s: %s\n", o.device.c_str(), std::strerror(errno));
+    return 1;
+  }
+  std::signal(SIGINT, on_signal);
+  std::signal(SIGTERM, on_signal);
+
+  std::fprintf(stderr, "sg-controld: %s @%d, control %s/%d every %d ms, rx fifo/%d\n", o.device.c_str(),
+               o.baud, policy_name(o.control_policy), o.control_prio, o.period_ms, o.rx_prio);
+
+  pthread_t rx, ctl, srv, rec;
+  pthread_create(&rx, nullptr, rx_thread, nullptr);
+  pthread_create(&ctl, nullptr, control_thread, nullptr);
+  pthread_create(&srv, nullptr, server_thread, nullptr);
+  const bool recording = !o.record_path.empty();
+  if (recording) pthread_create(&rec, nullptr, recorder_thread, nullptr);
+
+  while (!shared.stop.load()) pause();
+
+  // Unblock threads: closing the fd ends read(); detach-on-exit for the rest.
+  close(shared.fd);
+  pthread_join(ctl, nullptr);
+  write_cycle_csv();
+  if (shared.rec_overflow.load()) {
+    std::fprintf(stderr, "sg-controld: recorder dropped %llu blocks\n",
+                 static_cast<unsigned long long>(shared.rec_overflow.load()));
+  }
+  (void)rx;
+  (void)srv;
+  (void)rec;
+  return 0;
+}

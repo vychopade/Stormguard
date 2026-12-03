@@ -123,7 +123,8 @@ std::string snapshot_json(const Snapshot& s, const RuntimeInfo& info) {
   for (std::uint8_t i = 0; i < a.n_factors; ++i) {
     const Factor& f = a.factors[i];
     j.begin_obj();
-    j.kv("code", f.code).kv("label", f.label).kv("value", f.value, 3).kv("unit", f.unit);
+    j.kv("code", factor_code(f.id)).kv("label", factor_label(f.id)).kv("value", f.value, 3);
+    j.kv("unit", factor_unit(f.id));
     j.kv("contribution", f.contribution, 1).kv("provenance", provenance_name(f.provenance));
     j.end_obj();
   }

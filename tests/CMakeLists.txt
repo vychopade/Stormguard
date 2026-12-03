@@ -5,7 +5,10 @@ add_executable(sg_tests
   test_hazard.cpp
   test_control.cpp
   test_system.cpp
+  test_spsc.cpp
 )
+find_package(Threads REQUIRED)
+target_link_libraries(sg_tests PRIVATE Threads::Threads)
 target_link_libraries(sg_tests PRIVATE sg_core sg_sim sg_runtime)
 target_compile_options(sg_tests PRIVATE ${SG_WARNINGS})
 add_test(NAME unit COMMAND sg_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})

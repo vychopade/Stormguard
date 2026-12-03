@@ -31,10 +31,42 @@ void HazardEngine::reset() {
   a_ = Assessment{};
 }
 
-void HazardEngine::add_factor(const char* code, const char* label, float value,
-                              const char* unit, float contribution, Provenance p) {
+const char* factor_code(FactorId f) {
+  switch (f) {
+    case FactorId::SurfaceTemp: return "surface_temp";
+    case FactorId::SurfaceWater: return "surface_water";
+    case FactorId::DewMargin: return "dew_margin";
+    case FactorId::SurfaceTrend: return "surface_trend";
+    case FactorId::ForecastPrecip: return "forecast_precip";
+  }
+  return "?";
+}
+
+const char* factor_label(FactorId f) {
+  switch (f) {
+    case FactorId::SurfaceTemp: return "Surface temperature";
+    case FactorId::SurfaceWater: return "Surface water index";
+    case FactorId::DewMargin: return "Surface minus dew point";
+    case FactorId::SurfaceTrend: return "Surface temperature trend";
+    case FactorId::ForecastPrecip: return "Forecast precipitation (1 h)";
+  }
+  return "?";
+}
+
+const char* factor_unit(FactorId f) {
+  switch (f) {
+    case FactorId::SurfaceTemp: return "degC";
+    case FactorId::SurfaceWater: return "index";
+    case FactorId::DewMargin: return "degC";
+    case FactorId::SurfaceTrend: return "degC/min";
+    case FactorId::ForecastPrecip: return "%";
+  }
+  return "";
+}
+
+void HazardEngine::add_factor(FactorId id, float value, float contribution, Provenance p) {
   if (a_.n_factors >= a_.factors.size()) return;
-  a_.factors[a_.n_factors++] = Factor{code, label, value, unit, contribution, p};
+  a_.factors[a_.n_factors++] = Factor{id, value, contribution, p};
 }
 
 const Assessment& HazardEngine::update(const Estimator& est, const Forecast& fc, Micros now) {
@@ -172,26 +204,24 @@ const Assessment& HazardEngine::update(const Estimator& est, const Forecast& fc,
 
   // ---- 8. Risk score: additive named factors ---------------------------------
   if (a_.surface_valid) {
-    add_factor("surface_temp", "Surface temperature", a_.surface_c, "degC",
-               55.0f * a_.cold * a_.moisture, Provenance::Measured);
+    add_factor(FactorId::SurfaceTemp, a_.surface_c, 55.0f * a_.cold * a_.moisture, Provenance::Measured);
   }
   if (wet_ok || a_.wet) {
-    add_factor("surface_water", "Surface water index", a_.wetness, "",
+    add_factor(FactorId::SurfaceWater, a_.wetness,
                a_.wet ? 30.0f * std::max(a_.wetness, hc.wet_on) : 0.0f, Provenance::Measured);
   }
   if (a_.dew_valid && a_.surface_valid) {
-    add_factor("dew_margin", "Surface minus dew point", a_.surface_c - a_.dew_point_c, "degC",
+    add_factor(FactorId::DewMargin, a_.surface_c - a_.dew_point_c,
                condensing ? 8.0f * a_.cold : 0.0f, Provenance::Derived);
   }
   if (a_.trend_valid) {
-    add_factor("surface_trend", "Surface temperature trend", a_.trend_c_per_min, "degC/min",
+    add_factor(FactorId::SurfaceTrend, a_.trend_c_per_min,
                a_.icing_predicted ? 10.0f : 0.0f, Provenance::Derived);
   }
   if (fc_ok) {
     const float c = std::min(15.0f, 5.0f * fc.precip_prob_1h + (fc.freezing_precip ? 7.0f : 0.0f) +
                                         (fc.alert_level >= 2 ? 3.0f : 0.0f));
-    add_factor("forecast_precip", "Forecast precipitation probability (1 h)",
-               fc.precip_prob_1h * 100.0f, "%", c, Provenance::Forecast);
+    add_factor(FactorId::ForecastPrecip, fc.precip_prob_1h * 100.0f, c, Provenance::Forecast);
   }
   float risk = 0.0f;
   for (std::uint8_t i = 0; i < a_.n_factors; ++i) risk += a_.factors[i].contribution;

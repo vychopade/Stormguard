@@ -6,3 +6,4 @@ dashboard/dist/
 !benchmarks/results/**/*.ndjson
 .DS_Store
 .pio/
+.vendor/

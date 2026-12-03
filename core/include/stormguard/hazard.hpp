@@ -34,11 +34,17 @@ struct Forecast {
   bool from_cache = false;
 };
 
+/// Named contributors to the risk score. An enum (not strings) so that an
+/// Assessment is position-independent and can cross a process boundary in a
+/// QNX message unchanged.
+enum class FactorId : std::uint8_t { SurfaceTemp = 0, SurfaceWater, DewMargin, SurfaceTrend, ForecastPrecip };
+const char* factor_code(FactorId f);
+const char* factor_label(FactorId f);
+const char* factor_unit(FactorId f);
+
 struct Factor {
-  const char* code = "";   ///< stable identifier, e.g. "surface_temp"
-  const char* label = "";  ///< human label
+  FactorId id = FactorId::SurfaceTemp;
   float value = 0.0f;
-  const char* unit = "";
   float contribution = 0.0f;  ///< risk points
   Provenance provenance = Provenance::Measured;
 };
@@ -84,8 +90,7 @@ class HazardEngine {
   void reset();
 
  private:
-  void add_factor(const char* code, const char* label, float value, const char* unit,
-                  float contribution, Provenance p);
+  void add_factor(FactorId id, float value, float contribution, Provenance p);
   void explain(const Forecast& fc, bool forecast_usable);
 
   const CoreConfig& cfg_;
