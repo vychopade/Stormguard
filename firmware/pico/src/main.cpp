@@ -25,7 +25,7 @@
 // ------------------------------------------------------------------ pins
 constexpr uint8_t PIN_UART_TX = 0;     // -> Pi GPIO15 (RXD0), physical pin 10
 constexpr uint8_t PIN_UART_RX = 1;     // <- Pi GPIO14 (TXD0), physical pin 8
-constexpr uint8_t PIN_I2C_SDA = 4;     // BME280 + MLX90614
+constexpr uint8_t PIN_I2C_SDA = 4;     // BME280 + MLX90614 or MLX90632
 constexpr uint8_t PIN_I2C_SCL = 5;
 constexpr uint8_t PIN_ENC_A = 10;      // via 10k/20k divider from 5 V encoder
 constexpr uint8_t PIN_ENC_B = 11;
@@ -220,7 +220,7 @@ void loop() {
 static OneWire g_ow(PIN_ONEWIRE);
 static DallasTemperature g_ds(&g_ow);
 
-static uint8_t crc8_smbus(const uint8_t* d, size_t n) {
+[[maybe_unused]] static uint8_t crc8_smbus(const uint8_t* d, size_t n) {
   uint8_t c = 0;
   for (size_t i = 0; i < n; ++i) {
     c ^= d[i];
@@ -229,6 +229,37 @@ static uint8_t crc8_smbus(const uint8_t* d, size_t n) {
   return c;
 }
 
+#if SG_IR_MLX90632
+// Adafruit MLX90632 breakout (PiShop.ca stocks it; MLX90614 boards are hard to
+// source in Canada). The library applies the factory EEPROM calibration.
+#include <Adafruit_MLX90632.h>
+static Adafruit_MLX90632 g_mlx;
+static bool g_mlx_ok = false;
+
+static void ir_begin() {
+  g_mlx_ok = g_mlx.begin(MLX90632_DEFAULT_ADDR, &Wire) && g_mlx.reset() &&
+             g_mlx.setMeasurementSelect(MLX90632_MEAS_MEDICAL);
+  // Refresh rate lives in sensor EEPROM: write it only if it differs, so a
+  // reboot never wears the EEPROM.
+  if (g_mlx_ok && g_mlx.getRefreshRate() != MLX90632_REFRESH_8HZ) g_mlx_ok = g_mlx.setRefreshRate(MLX90632_REFRESH_8HZ);
+  if (g_mlx_ok) g_mlx_ok = g_mlx.setMode(MLX90632_MODE_CONTINUOUS) && g_mlx.resetNewData();
+}
+
+/// 1 = new valid sample, 0 = no new sample yet, -1 = error.
+static int ir_poll(float& out_c) {
+  if (!g_mlx_ok) {
+    ir_begin();  // retry after a disconnect
+    return -1;
+  }
+  if (!g_mlx.isNewData()) return 0;
+  g_mlx.getAmbientTemperature();  // object computation uses the ambient term
+  const double obj = g_mlx.getObjectTemperature();
+  g_mlx.resetNewData();
+  if (isnan(obj)) return -1;
+  out_c = static_cast<float>(obj);
+  return 1;
+}
+#else
 /// MLX90614 RAM read with PEC verification. Returns false on bus error, bad
 /// PEC or the sensor's error flag.
 static bool mlx_read(uint8_t reg, float& out_c) {
@@ -245,6 +276,9 @@ static bool mlx_read(uint8_t reg, float& out_c) {
   out_c = raw * 0.02f - 273.15f;
   return true;
 }
+static void ir_begin() {}
+static int ir_poll(float& out_c) { return mlx_read(0x07, out_c) ? 1 : -1; }
+#endif
 
 // Minimal BME280 driver (forced mode not needed; normal mode, 1 Hz reads).
 struct Bme280 {
@@ -335,6 +369,7 @@ void setup1() {
   g_ds.setWaitForConversion(false);
   g_ds.requestTemperatures();
   g_bme.begin();
+  ir_begin();
 }
 
 void loop1() {
@@ -344,7 +379,7 @@ void loop1() {
   if (static_cast<int32_t>(now - next_fast) >= 0) {  // 10 Hz: IR + wetness
     next_fast = now + 100;
     float ir = 0;
-    const bool ir_ok = mlx_read(0x07, ir);
+    const int ir_res = ir_poll(ir);
     // Pulse excitation limits electrolysis/corrosion of the conductive plate.
     digitalWrite(PIN_WET_EXCITE, HIGH);
     delayMicroseconds(2000);
@@ -354,9 +389,11 @@ void loop1() {
     // higher number means more water, matching the protocol definition.
     const uint16_t wet = static_cast<uint16_t>(4095 - constrain(raw, 0, 4095));
     mutex_enter_blocking(&g_sensor_mtx);
-    g_sensors.ir_ok = ir_ok;
-    if (ir_ok) g_sensors.ir_c = ir;
-    g_sensors.ir_seq++;
+    if (ir_res != 0) {  // 0 = sensor has no new sample yet; keep the last one
+      g_sensors.ir_ok = ir_res > 0;
+      if (ir_res > 0) g_sensors.ir_c = ir;
+      g_sensors.ir_seq++;
+    }
     g_sensors.wet_raw = wet;
     g_sensors.wet_ok = true;  // ADC itself cannot fail; disconnection shows as dry (documented)
     g_sensors.wet_seq++;
