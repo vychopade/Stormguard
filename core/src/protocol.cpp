@@ -76,7 +76,7 @@ std::size_t finish_frame(std::uint8_t* raw, std::size_t raw_len, std::uint8_t* o
 
 std::uint16_t crc16_ccitt(const std::uint8_t* data, std::size_t len, std::uint16_t crc) {
   for (std::size_t i = 0; i < len; ++i) {
-    crc ^= static_cast<std::uint16_t>(data[i]) << 8;
+    crc = static_cast<std::uint16_t>(crc ^ (static_cast<std::uint16_t>(data[i]) << 8));
     for (int b = 0; b < 8; ++b) {
       crc = (crc & 0x8000) ? static_cast<std::uint16_t>((crc << 1) ^ 0x1021)
                            : static_cast<std::uint16_t>(crc << 1);
