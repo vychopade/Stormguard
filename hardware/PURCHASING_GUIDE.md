@@ -29,7 +29,7 @@ Amazon.ca.
 
 | Site | Items |
 |---|---|
-| **Digi-Key** | FIT0450 ×2, Adafruit 3967 (VL53L1X), Adafruit 4209 ×2, Omron A22E-M-01, Omron A22NZ-A-B101Y box, PC817 ×2, P6KE12A ×2, fuse holder 01500274Z(XU) ×1, 100 µF 35 V ×2, 1N4148 (through-hole) ×2, resistors: 1 kΩ ×1, **10 kΩ ×6** (4 dividers + 2 L298N enable pull-downs), 15 kΩ ×4, 330 Ω ×3 |
+| **Digi-Key** | FIT0450 ×2, Adafruit 3967 (VL53L1X), Adafruit 4209 ×2, Omron A22E-M-01, Omron A22NZ-A-B101Y box, PC817 ×2, P6KE12A ×2, fuse holder 01500274Z(XU) ×1, 100 µF 35 V ×2, 1N4148 (through-hole) ×2, SparkFun 10969 resistor kit (has 1 kΩ, 10 kΩ for the 2 L298N enable pull-downs, 3.3 kΩ + 4.7 kΩ for the 4 encoder dividers, 330 Ω; it has **no 15 kΩ**, so the dividers use 3.3 k/4.7 k) |
 | **PiShop** | Pico 2 with header ×2, BME280, DS18B20, YL-69, Raspberry Pi 5 1 GB starter kit (and the Active Cooler if the kit has no cooler) |
 | **Amazon.ca** | L298N module (BOJACK); DUTTY TCRT5000 10-pack (4-pin boards AO/DO/GND/VCC, listed 3.3–5 V), in place of Mouser's DFR0022 (arrival must be by about Dec 8). Proposed, waiting on the owner: a 2WD TT-motor chassis kit with its caster, in place of the Hiwonder chassis and the backordered Pololu caster; most of the local items below. |
 
@@ -231,7 +231,7 @@ watchdog). Ways to save, each with a cost:
 | Battery current | Peak with both wheels stalled at the 6 V cap: ≈ 2 × 2.8 A × 6/8.4 ≈ 4 A for ≤ 0.5 s; normal 0.6–1.2 A total (estimates). | NiMH AA cells handle these currents; alkaline AA sag heavily above 1 A, so NiMH only. The 3 A time-lag fuse does not open on a 0.5 s, 4 A pulse but does on a sustained fault. |
 | Runtime | 2000 mAh at ~0.6–1.2 A | ~1.5–3 h (estimate) |
 | Driver logic | Motoron logic 3.0–5.5 V ← Pico 3.3 V; I²C up to 400 kHz; 4.7 kΩ pull-ups to 3.3 V on I2C0 | OK |
-| Encoders | FIT0450 encoder supply 4.5–7.5 V ← Pico VBUS 5 V; outputs through 10 k/15 k dividers → 3.0 V | OK; DFRobot warns the printed pinout can be wrong: **check with a meter first** |
+| Encoders | FIT0450 encoder supply 4.5–7.5 V ← Pico VBUS 5 V; outputs through 3.3 k/4.7 k dividers → 2.9 V | OK; DFRobot warns the printed pinout can be wrong: **check with a meter first** |
 | Encoder cables | JST-PH 4-pin to female DuPont (encoder) and JST-PH 2-pin to loose wire (motor), per earlier seller reading | Encoder: M-M jumpers into the breadboard. Motor: loose wires into Wagos with the Motoron leads. No soldering. |
 | Line sensor voltage | DFR0022: 3.3–5 V documented, analog output; at 3.3 V supply the output stays below the 3.3 V ADC limit | OK |
 | Line sensor height | Not documented by DFRobot | Start at ~10 mm and adjust on the stand (Diagnostics view); a bring-up step |

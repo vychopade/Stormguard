@@ -61,8 +61,8 @@ Tick each one off. If anything is missing, say so before you start.
 motor driver module, ball caster, Pico 2 (with header), VL53L1X + 2 STEMMA QT cables,
 3 × TCRT5000 line-sensor boards (4 pins: AO, DO, GND, VCC), Omron E-stop + yellow box, fuse
 holder + 3 A time-lag fuses, 2 × PC817, 2 × P6KE12A, 2 × 100 µF
-capacitors, 2 × 1N4148, resistors (1 kΩ ×1, 10 kΩ ×6, 15 kΩ ×4,
-330 Ω ×3, 4.7 kΩ ×1 spare), 3 LEDs (green, amber, red), 6×AA holder + 6 NiMH
+capacitors, 2 × 1N4148, resistors from the SparkFun kit (1 kΩ ×1, 10 kΩ ×2,
+3.3 kΩ ×4, 4.7 kΩ ×4 + spare, 330 Ω ×3), 3 LEDs (green, amber, red), 6×AA holder + 6 NiMH
 cells (charged), breadboard, jumper wires, Wagos, standoffs, Pi 5 + Active
 Cooler + microSD, power bank + USB-C cable, USB micro-B cable.
 
@@ -162,8 +162,8 @@ For each LED: Pico pin → 330 Ω → LED long leg; LED short leg → GND rail.
 ### 4c. Encoder dividers (4 of them)
 
 The encoders put out 5 V and the Pico only takes 3.3 V, so each signal
-goes through a divider: **encoder wire → 10 kΩ → Pico pin**, and from that
-same Pico pin **15 kΩ → GND rail**.
+goes through a divider: **encoder wire → 3.3 kΩ (orange-orange-red) → Pico pin**, and
+from that same Pico pin **4.7 kΩ (yellow-violet-red) → GND rail**.
 
 | Signal | Pico pin |
 |---|---|
@@ -172,7 +172,7 @@ same Pico pin **15 kΩ → GND rail**.
 | Right encoder A | 16 (GP12) |
 | Right encoder B | 17 (GP13) |
 
-Leave the encoder ends of the 10 kΩ resistors free for now (step 5).
+Leave the encoder ends of the 3.3 kΩ resistors free for now (step 5).
 
 ### 4d. L298N control pins (and the two safety pull-downs)
 
@@ -234,7 +234,7 @@ commands, so it holds the motors off). Unplug USB.
    read a few ohms to each other; no other pair does. Mark them.
 2. Encoder wires (for each motor): **Encoder +** → Pico **pin 40 (VBUS)**,
    **Encoder GND** → GND rail, **A** and **B** → the free ends of that
-   side's 10 kΩ resistors (step 4c).
+   side's 3.3 kΩ resistors (step 4c).
 3. Leave the two motor wires free for now.
 
 ✅ **Check:** USB from the laptop to the Pico. Turn a wheel slowly by hand
@@ -364,7 +364,7 @@ follows the line and stops for the box.
 |---|---|---|
 | No LEDs at all on USB | Pico not flashed, or USB cable is charge-only | Re-flash (step 2); try another cable |
 | Red LED flashes and never stops on the stand | Normal until QNX is talking to the Pico | Start `sg-controld` (step 8) |
-| Encoder pin above 3.3 V | Divider resistors swapped (15 k in series) | 10 kΩ in series, 15 kΩ to GND |
+| Encoder pin above 3.3 V | Divider resistors swapped (4.7 k in series) | 3.3 kΩ in series, 4.7 kΩ to GND |
 | Encoder speed negative going forward | Motors face opposite ways | Software flag `kEncFlip`, not the wires |
 | Wheel turns backwards | Same | Software flag `kMotorFlip` |
 | Fuse blows at power-on | TVS diode backwards, or a short VBAT_SW–GND_M | Battery out, check D1's band and the Wagos |

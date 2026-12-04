@@ -44,7 +44,7 @@ lever connectors.
 | 9 | GP6 | Green LED via 330 Ω | NORMAL |
 | 10 | GP7 | Amber LED via 330 Ω | CAUTION steady; RESTRICTED/DEGRADED flashing |
 | 11 | GP8 | Red LED via 330 Ω | SEVERE steady; SAFE STOP, E-STOP, failsafe flashing |
-| 14 | GP10 | Left encoder A via divider | 10 kΩ series, 15 kΩ to GND: 5.0 V → 3.0 V |
+| 14 | GP10 | Left encoder A via divider | 3.3 kΩ series, 4.7 kΩ to GND: 5.0 V → 2.9 V (both values are in the SparkFun kit) |
 | 15 | GP11 | Left encoder B via divider | same |
 | 16 | GP12 | Right encoder A via divider | same |
 | 17 | GP13 | Right encoder B via divider | same |
