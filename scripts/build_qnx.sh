@@ -24,4 +24,4 @@ cmake --build "$root/build-qnx" -j"$(nproc 2>/dev/null || echo 4)"
 echo
 echo "built:"
 ls -l "$root/build-qnx/qnx/sg-controld" "$root/build-qnx/qnx/sg-telemetryd" "$root/build-qnx/qnx/sg-load"
-[[ -x "$root/build-qnx/tests/sg_tests" ]] && echo "on-target tests: build-qnx/tests/sg_tests"
+if [[ -f "$root/build-qnx/tests/sg_tests" ]]; then echo "on-target tests: build-qnx/tests/sg_tests"; fi  # -f: no exec bit on Windows
