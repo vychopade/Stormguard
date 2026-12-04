@@ -25,7 +25,7 @@ an affordable two-deck TT-motor robot chassis. Architecture:
 |---|---|---|
 | Replace the L298N with an affordable, solderless driver that has hardware current limiting | **Not available.** The affordable solderless drivers we checked (L298N, TC1508A, DRV8871 boards, Motoron M1T/M2T) have no current limiting; Pololu lists current limiting only on the Motoron M2S/M2H (14–20 A, 6.5 V minimum, US$59.95+). **Chosen: Pololu Motoron M2T256 #5064**, header pins soldered, 1.8 A continuous / 6.4 A peak (< 1 s) per channel, 4.5–48 V, measures its own VIN. Current is limited in layers instead: firmware caps the average motor voltage at 6 V from the measured VIN, McuSafety cuts a stalled wheel after 0.5 s, and a 3 A time-lag fuse backs both up. | Pololu product and specs pages, read 2026-12-04: "Current limiting –", "Motor power supply (VIN) voltage measurement" |
 | Independent watchdog: pull-downs do not stop a Pico that hangs with PWM running | **The Motoron's own command timeout.** Firmware sets it to 250 ms with a coast response. It runs on the Motoron, so a hung Pico (pins driven or not) cannot keep the motors on. The RP2350 hardware watchdog (500 ms) and the E-stop in the battery line stay. A USB bench command (`H`) freezes the Pico to prove it (AC-4). The L298N is kept only as a fallback build (`car_l298n`), with this limitation written down. | Pololu: "Command timeout feature stops motors if the Motoron stops receiving commands" |
-| Chassis dimensions, payload, mounting space | **X2 Robotics 4WD clear chassis, two acrylic decks, 26 × 15 cm.** The BC Robotics single-deck 2WD kit (170 × 130 mm) is too small: the estimated footprint of the parts (~240 cm²) exceeds its deck (~220 cm²). Two FIT0450 drive the rear wheels; the front motors are left out and a ball caster carries the nose. Mass, torque and space in §4. | X2 page read 2026-12-04: 25.19 CAD, "In Stock", 26 × 15 × 7 cm |
+| Chassis dimensions, payload, mounting space | **Hiwonder 4WD aluminium chassis (RobotShop), 180 × 140 × 89 mm, with an extension bracket on four 32 mm pillars as the second level.** The X2 Robotics two-deck kit (26 × 15 cm) became unavailable on 2026-12-04. The Hiwonder kit uses 1:120 TT motors like the FIT0450 (check the mounting holes match). Two FIT0450 drive the rear wheels; the front motors are left out and a ball caster carries the nose. The main plate (~250 cm², estimate) is tight for ~240 cm² of parts; the extension bracket takes the Pi or the breadboard. If it is still too tight, add a plywood or acrylic top plate on longer M3/M4 standoffs (local). | RobotShop page read 2026-12-04: 39.88, "In stock (147 units)" |
 | Line sensors: pre-soldered and reliable at the chosen voltage | **DFRobot DFR0022 Gravity analog grayscale sensor ×3.** Connector already fitted (no header to solder), cable included, supply documented as **3.3–5 V**, run at 3.3 V so the output cannot exceed the ADC range. 22 × 30 mm, so they sit 24 mm apart and the track uses 25 mm tape. Firmware calibration handles either output polarity. Not documented: sensing height and the far end of the included cable (§4). The SparkFun QRE1113 boards are dropped: their headers may need soldering. | DFRobot wiki and product page, read 2026-12-04: "Supply Voltage 3.3V to 5V", "Analog cable x1", US$2.60, "In Stock" |
 | Secure E-stop mounting | **Omron A22E-M-01 in an Omron one-hole yellow control box (A22NZ-A-B101Y), screwed to the top deck.** The box is listed in Omron's A22E family line-up, "For 22.3-mm panel hole diameter"; it does not take two-contact blocks, and the A22E-M-01 has one NC contact. | Omron line-up page, read 2026-12-04 |
 | STEMMA QT cables, breadboards, connectors, mounting | Listed item by item in §2 (B, D) | |
@@ -53,18 +53,17 @@ the BC Robotics L298N (E1) so the car can run on the fallback build.
 | # | Part | Manufacturer part | Qty | CAD (est.) | Link |
 |---|---|---|---:|---:|---|
 | B1 | TT gearmotor with quadrature Hall encoder, 6 V, 160 rpm, 120:1, motor and encoder cables included | DFRobot FIT0450 | 2 | 10–14 each | [digikey](https://www.digikey.com/en/products/detail/dfrobot/FIT0450/7597205) |
-| B2 | Gravity analog grayscale (line) sensor, 3.3–5 V, cable included | DFRobot DFR0022 | 3 | 4–6 each | [digikey](https://www.digikey.de/en/products/detail/dfrobot/DFR0022/6588504) (search "DFR0022" on digikey.ca) |
+| B2 | Gravity analog grayscale (line) sensor: **order from Mouser, not Digi-Key** (Digi-Key showed 1 in stock and 2 on backorder to 2027-02-04 in the owner's cart, 2026-12-04) | DFRobot DFR0022 | 3 | 3.74 each at Mouser (read) | [mouser.ca](https://www.mouser.ca/c/sensors/sensor-development-tools/optical-sensor-development-tools/?m=DFRobot), Mouser 426-DFR0022, 41 in stock (read 2026-12-04) |
 | B3 | VL53L1X ToF breakout, STEMMA QT | Adafruit 3967 | 1 | 22–26 | [digikey](https://www.digikey.ca/en/products/detail/adafruit-industries-llc/3967/17039169) |
 | B4 | STEMMA QT to male header cable, 150 mm (ToF to breadboard; one spare) | Adafruit 4209 | 2 | 1–2 each | search "4209 Adafruit" |
-| B5 | E-stop, 40 mm, push-lock turn-reset, 1 NC | Omron A22E-M-01 | 1 | 35–50 | [digikey](https://www.digikey.ca/en/products/detail/omron-automation-and-safety/A22E-M-01/456041) |
+| B5 | E-stop, 40 mm, push-lock turn-reset, 1 NC | Omron A22E-M-01 | 1 | 103.35 (owner's cart, 2026-12-04) | [digikey](https://www.digikey.ca/en/products/detail/omron-automation-and-safety/A22E-M-01/456041) |
 | B6 | One-hole control box for the A22E, yellow, 22.3 mm hole | Omron A22NZ-A-B101Y | 1 | 20–40 | search "A22NZ-A-B101Y". If Digi-Key does not stock it, search "A22Z-B101Y" and check that the datasheet lists the A22E. |
 | B7 | Optocoupler, 4-DIP | Sharp PC817X2NSZ9F | 2 | 1–2 each | [digikey](https://www.digikey.ca/en/products/detail/sharp-socle-technology/PC817X2NSZ9F/7942022) |
 | B8 | TVS 600 W, 10.2 V standoff | Vishay P6KE12A | 2 | 1–2 each | search "P6KE12A" |
-| B9 | In-line fuse holder, 5 × 20 mm, with leads | Littelfuse 01500274Z | 1 | 5–8 | [digikey](https://www.digikey.ca/en/products/detail/littelfuse-inc/01500274Z/29453) |
-| B10 | Fuse, 3 A time-lag, 5 × 20 mm | Littelfuse 0218003.MXP | 3 | 2–4 each | search "0218003.MXP" |
+| B9 | In-line fuse holder, 5 × 20 mm, with leads (one only) | Littelfuse 01500274Z(XU) | 1 | 5–8 | [digikey](https://www.digikey.ca/en/products/detail/littelfuse-inc/01500274Z/29453) |
 | B11 | Electrolytic capacitor, 100 µF 35 V radial | e.g. Panasonic EEU-FR1V101 | 2 | 1–2 each | |
 | B12 | Resistors ¼ W: 1 kΩ ×1, 4.7 kΩ ×3, 10 kΩ ×4, 15 kΩ ×4, 330 Ω ×3 (or one assortment kit) | any | — | 3–10 | |
-| B13 | Diode 1N4148 | any | 2 | 1 | |
+| B13 | Diode 1N4148, through-hole DO-35 (not the 1N4148UBCA surface-mount array) | e.g. Vishay 1N4148-TAP | 2 | 1 | |
 | | **Subtotal (estimate)** | | | **~130–190** | |
 
 ### C. PiShop.ca: one order
@@ -78,11 +77,11 @@ the BC Robotics L298N (E1) so the car can run on the fallback build.
 | C5 | Raspberry Pi Active Cooler (Pi 5) | 1 | 7.15 | "IN STOCK" (read Dec 4) | search "Active Cooler" on pishop.ca |
 | | **Subtotal** | | **63.90** | | + shipping (estimate 10–15) |
 
-### D. X2 Robotics: one order
+### D. Chassis: RobotShop (X2 Robotics kit unavailable 2026-12-04)
 
 | # | Part | Qty | CAD | Availability | Link |
 |---|---|---:|---:|---|---|
-| D1 | 4WD Smart Robot Car Chassis Kit (Clear): two acrylic decks, 26 × 15 × 7 cm, 4 TT motors, 4 wheels, battery holder, encoder discs (deck standoffs and screws expected but not listed: check on arrival) | 1 | 25.19 | "In Stock" (read Dec 4) | [x2robotics](https://x2robotics.ca/robot-kits/robotics-kits-and-chassis/4wd-smart-robot-car-chassis-kit-clear) |
+| D1 | **Hiwonder 4WD Chassis Car Kit, aluminium frame, TT motors** (replaces the X2 kit, unavailable 2026-12-04): 180 × 140 × 89 mm, extension bracket and 4 × M4 × 32 mm pillars (a raised second level), 4 TT motors 1:120, 4 wheels | 1 | 39.88 (sale, read; currency symbol only) | "In stock (147 units), ready to be shipped" (RobotShop, read 2026-12-04) | [robotshop](https://ca.robotshop.com/products/hiwonder-hiwonder-4wd-chassis-car-kit-w-aluminum-alloy-frame-tt-motor) |
 | | **Subtotal** | | **25.19** | | + shipping (estimate 10–15) |
 
 The kit's TT motors are not used for driving (no encoders); keep two as
@@ -114,6 +113,7 @@ Dec 10. With the L298N, a hung Pico is stopped by the RP2350 watchdog
 | F10 | Fixing | double-sided foam tape, small zip ties | 1 each | 6–10 |
 | F11 | Track | **25 mm (1″) matte black gaffer tape**, white poster boards or a light matte floor | 1 roll | 10–18 |
 | F12 | RWU base | Matte ceramic floor tile ~30 × 30 cm | 1 | 5–10 |
+| F13 | Fuse, 3 A time-lag (slow-blow), 5 × 20 mm, for the B9 holder. Not found on Digi-Key in the owner's cart; buy locally. | T3A or T3.15A 250 V, e.g. Bussmann GMD-3A | 2–3 | 3–8 |
 
 ### Already owned (not in the budget)
 
@@ -130,7 +130,7 @@ caster holes do not line up with the deck's slots.
 | A. Pololu | ~40 CAD + shipping and brokerage, estimate 15–40 |
 | B. Digi-Key | ~130–190 CAD (estimate) |
 | C. PiShop | 63.90 CAD (read) + shipping, estimate 10–15 |
-| D. X2 Robotics | 25.19 CAD (read) + shipping, estimate 10–15 |
+| D. RobotShop chassis | 39.88 (read) + shipping, estimate 10–20 |
 | E. BC Robotics (optional) | 7.00 CAD + shipping, estimate 10–15 |
 | F. Local | ~115–195 CAD (estimate); ~70–125 if the power bank, breadboards and jumpers are owned |
 | **Total** | **about 410–575 CAD before tax**; **about 365–505** with the power bank, breadboards and jumpers already owned |
@@ -154,7 +154,7 @@ watchdog). Ways to save, each with a cost:
 
 | Item | Mass (estimate) |
 |---|---:|
-| X2 chassis: two decks, standoffs, 2 wheels, screws (front motors left out) | 250–350 g |
+| Hiwonder chassis: aluminium frame, bracket, pillars, 2 wheels, screws (front motors left out); kit 0.47 kg with 4 motors (RobotShop) | ~400 g |
 | 2 × FIT0450 | ~100 g |
 | Power bank 10 000 mAh | 180–250 g |
 | 6 × AA NiMH + holder | ~190 g |
@@ -211,7 +211,7 @@ watchdog). Ways to save, each with a cost:
 | Pololu | Las Vegas, USA | 3–7 business days with customs | estimate; pick expedited and check the date at checkout |
 | Digi-Key | Thief River Falls, MN | 1–3 business days | estimate; check the date at checkout |
 | PiShop | Canada | 3–6 business days | estimate |
-| X2 Robotics | Canadian seller (location not checked) | 3–6 business days | estimate; check the date |
+| RobotShop | location not checked | 3–7 business days | estimate; check the date at checkout |
 | BC Robotics (optional) | Nanaimo, BC | 2–4 business days | same-day dispatch before 3 PM PT (site) |
 
 Ordering on **Friday Dec 4** puts the Canadian and Digi-Key orders on
@@ -223,7 +223,7 @@ bought over the weekend.
 
 1. Pololu (A1–A2): the longest shipping.
 2. Digi-Key (B1–B13).
-3. X2 Robotics (D1).
+3. RobotShop (D1, Hiwonder chassis).
 4. PiShop (C1–C5).
 5. BC Robotics (E1) only if Pololu cannot deliver by about Dec 10.
 6. Local items (F1–F12).

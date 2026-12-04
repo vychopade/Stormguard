@@ -1,44 +1,46 @@
-# Voice-over script (target 2:50)
+# Voice-over script (target 2:50, vehicle)
 
-Timings match `storyboard.md`. Say only what the screen shows. If the
-scheduling benchmark has not been measured by recording day, replace
-segment 9 with the trace screenshot and leave out the numbers.
+Timings match `storyboard.md`. Say only what the screen shows, and only
+numbers that were measured. Brackets mark values to fill in on the day.
 
-**1 (0:00)** "This is StormGuard: a road surface, a wheel, and QNX 8.0
-deciding how fast that wheel may turn when the road could freeze."
+**1 (0:00)** "This is StormGuard: a small car driven by QNX 8.0 on a
+Raspberry Pi 5. It follows the line and decides how fast it may go when
+the road could freeze."
 
-**2 (0:12)** "An infrared sensor and a contact probe both measure the
-surface temperature. A conductivity probe detects water. A BME280 gives
-the dew point. A Pico 2 reads them and drives the motor. The decisions are
-made on a Raspberry Pi 5 running QNX."
+**2 (0:12)** "On the car, QNX runs the control loop at fifty hertz and a
+Pico 2 handles the motors, encoders, line sensors and a distance sensor.
+The weather comes from a roadside unit, like a real road-weather station,
+so water and ice never come near the car."
 
-**3 (0:30)** "This tile has been outside at minus fifteen. I'm misting it.
-The surface is below zero and wet, so StormGuard reports icing likely. That
-means conditions for ice, not a claim that it can see ice. The speed cap
-drops to a quarter, and the lamp goes red."
+**3 (0:30)** "This tile was chilled and I'm misting it. The surface is
+still above zero, but it is cooling and wet. StormGuard predicts the
+freeze from the trend and lowers the assumed friction, so the car slows
+down now, before there is ice. That means conditions for ice, not a claim
+that it can see ice."
 
-**4 (0:55)** "Every decision is explained. These are the factors, with
-their points and where each value came from: measured, derived, or
-forecast. The forecast can add caution, but the car never relies on it."
+**4 (0:58)** "Every decision is explained: these are the factors, their
+weight and where each value came from."
 
-**5 (1:20)** "Now the surface is cooling but still above zero. From the
-trend, StormGuard predicts the freeze point and restricts speed before the
-road reaches it. When it warms, it waits before relaxing, so it doesn't
-flicker."
+**5 (1:18)** "The same friction assumption limits braking. On a dry road
+the car stops short of the box; on ice it slows earlier and still stops
+with margin."
 
-**6 (1:45)** "If I unplug the IR sensor, it is marked stale, confidence
-drops, and the system goes to a degraded mode rather than pretending to
-know."
+**6 (1:38)** "If the roadside unit goes offline, the car does not trust
+old data. It drops to a conservative limit and says why."
 
-**7 (2:05)** "If I kill the QNX control process, the Pico notices the
-missing commands after 200 milliseconds and ramps the wheel to a stop on
-its own."
+**7 (1:52)** "If it loses the line, it stops within three hundred
+milliseconds."
 
-**8 (2:20)** "The E-stop cuts motor power in hardware. QNX sees it,
+**8 (2:04)** "If I kill the QNX control process, the Pico notices the
+missing commands after two hundred milliseconds and stops the wheels on
+its own. The motor controller has its own timeout too."
+
+**9 (2:16)** "The E-stop cuts motor power in hardware. QNX sees it,
 latches, and only recovers after release."
 
-**9 (2:35)** "Under CPU load, the control thread at FIFO priority 40 keeps
-its timing: p99 [X] microseconds. With the same load and a wrong priority,
-it misses deadlines. These are measured numbers."
+**10 (2:28)** "Under CPU load, the control loop at FIFO priority forty
+keeps its timing: p99 [X] microseconds, worst case [Y]. And against a
+reactive baseline, the predictive envelope cut overspeed exposure from
+[A] to [B] [in simulation / on the car]."
 
-**10 (2:52)** "StormGuard is open source under Apache 2.0."
+**11 (2:50)** "StormGuard is open source under Apache 2.0."

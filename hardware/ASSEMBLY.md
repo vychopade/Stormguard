@@ -1,15 +1,15 @@
 # Assembly, bring-up and calibration (revision 4 final: car + Roadside Weather Unit)
 
-Pins and wiring: `WIRING.md`. Parts: `PURCHASING_GUIDE.md`. Architecture:
+Beginner step-by-step version: `BUILD_GUIDE.md`. Pins and wiring: `WIRING.md`. Parts: `PURCHASING_GUIDE.md`. Architecture:
 `docs/VEHICLE.md`. Nothing here has been built yet (2026-12-04); the
 dimensions are design estimates that the simulator and the firmware assume
 (`core/include/stormguard/config.hpp`, `VehicleConfig`). Measure at
 assembly and change the config if the build differs.
 
-## 1. Car layout (X2 Robotics 4WD clear chassis, two decks, nose up)
+## 1. Car layout (Hiwonder 4WD aluminium chassis + extension bracket, nose up)
 
 ```
- TOP DECK (~26 × 15 cm)                      LOWER DECK and below
+ TOP LEVEL (extension bracket / top plate) LOWER DECK and below
  ┌──────────────── nose ────────────────┐    ┌──────────────── nose ────────────────┐
  │ VL53L1X on the front edge, looking   │    │ ball caster (#955) on M3 standoffs   │
  │ forward, nothing in its 27° cone     │    │ 3 × DFR0022 under the nose, 24 mm    │

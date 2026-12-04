@@ -1,21 +1,26 @@
-# Video storyboard (under 3:00)
+# Video storyboard (under 3:00, vehicle)
 
-Goal: show the system running **on its device**, making an explained,
-predictive decision from real sensor data, and staying safe when parts of
-it fail. The camera alternates between the bench (top-down and close-ups)
-and a screen capture of the console. The console's top bar always shows the
-data source; any simulated segment shows SIMULATION and is called out in
-the voice-over.
+Goal: show the car **running under QNX on its own hardware**, slowing down
+*before* the road freezes because of data from the Roadside Weather Unit
+(RWU), and staying safe when parts fail. Two cameras: one following the
+car on the track (top-down or low side angle), one on the RWU tile. The
+console's top bar always shows the data source; any simulated segment
+shows SIMULATION and is called out in the voice-over.
 
-| # | Time | Shot | On screen | Point made |
-|---|---|---|---|---|
-| 1 | 0:00–0:12 | Bench, wide | Tile, wheel turning, green lamp; console in NORMAL | What it is: a road surface and a vehicle wheel under QNX control |
-| 2 | 0:12–0:30 | Close-ups | IR sensor, contact probe, water probe, Pico 2, Pi 5 with QNX shell | Real sensors; two processors; QNX 8.0 on the Pi |
-| 3 | 0:30–0:55 | Tile from outdoors (−15 °C), misted | Surface temperature chart near 0 °C, wetness rises; ICING LIKELY; wheel slows; red lamp | Real data drives the decision; the explanation sentence and factors |
-| 4 | 0:55–1:20 | Console | Risk chart with mode strip; factors table with provenance | Explainable: every point has a source; forecast marked advisory |
-| 5 | 1:20–1:45 | Tile warming (hand or warm air), console | Trend line, "freezing predicted in N min" when cooling; held recovery when warming | Prediction before 0 °C; hysteresis, no flapping |
-| 6 | 1:45–2:05 | Hand unplugs the IR sensor | Channel stale → disagreement → DEGRADED; confidence drops | Graceful degradation, honest confidence |
-| 7 | 2:05–2:20 | Terminal: `slay sg-controld` | After 200 ms without commands the Pico ramps the wheel down; red lamp flashes | Independent MCU watchdog |
-| 8 | 2:20–2:35 | Hand presses the E-stop | Motor stops instantly; E-STOP latched; release → 2 s hold | Hardware E-stop, not software |
-| 9 | 2:35–2:52 | Benchmarks view and a trace screenshot | FIFO 40 vs misconfigured priorities, p99 and max | Measured QNX determinism (only if measured) |
-| 10 | 2:52–2:58 | Bench, wide | Repository URL, licence | Open source |
+Written 2026-12-04, before the hardware exists. Every segment needs the
+matching acceptance criterion to have passed on hardware first (column
+"Needs"). If one has not, cut the segment or show it as SIMULATION.
+
+| # | Time | Shot | On screen | Point made | Needs |
+|---|---|---|---|---|---|
+| 1 | 0:00–0:12 | Car lapping the taped oval, green lamp | Console in NORMAL, speed chart | What it is: a car driven by QNX 8.0 on a Raspberry Pi 5 | AC-7 |
+| 2 | 0:12–0:30 | Close-ups: Pi 5 with QNX shell, Pico 2, Motoron, E-stop; the RWU tile with its probes | Car and RWU panels both `alive` | Two processors on the car, weather from the roadside (V2I), water never near the car | AC-1, AC-10 |
+| 3 | 0:30–0:58 | RWU tile, chilled outdoors or in a freezer, misted; split screen with the car | Surface temperature near 0 °C, wetness up, the trend predicts freezing; envelope μ falls, speed cap drops, amber then red lamp, car visibly slower | Predictive: the car slows from the trend before the film freezes | AC-6, AC-11 |
+| 4 | 0:58–1:18 | Console | Factors table with provenance; the explanation sentence; envelope panel with the reason | Explainable: every number has a source | AC-6 |
+| 5 | 1:18–1:38 | Car approaching the box on the straight, dry then icy | Range ahead, stopping distance, obstacle hold; on ice it brakes earlier | The same assumed friction limits speed and braking | AC-8 |
+| 6 | 1:38–1:52 | Hand unplugs the RWU USB | RWU `lost`, DEGRADED with the reason, conservative cap | Missing weather makes the car more careful, never blocks it | AC-10 |
+| 7 | 1:52–2:04 | Hand lifts the car off the track | Line lost → SAFE STOP within 300 ms | Guidance failure stops the car | AC-9 |
+| 8 | 2:04–2:16 | Terminal: `slay sg-controld` (car on the stand) | Pico watchdog ramps the wheels to zero in 200 ms; red lamp flashes | Independent MCU watchdog | AC-3 |
+| 9 | 2:16–2:28 | Hand presses the E-stop while the wheels turn | Wheels stop at once; E-STOP latched; release → 2 s hold | Hardware E-stop, not software | AC-2 |
+| 10 | 2:28–2:50 | Benchmarks view; A/B table | Loop period p99/max idle and under `hogs` stress; predictive vs reactive overspeed | Measured QNX determinism and a measured benefit | AC-12, AC-13 |
+| 11 | 2:50–2:58 | Car parked, wide | Repository URL, licence | Open source | publish approval |

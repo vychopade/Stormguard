@@ -14,7 +14,7 @@ GitHub waits for the owner's approval.
 | Sanitizers | `build-asan` (ASan + UBSan), same suite, 2026-12-04 | 22 / 22 ctest entries pass |
 | Clang | Release build with clang++, `-Werror`, 2026-12-04 | 22 / 22 pass |
 | QNX sources | `scripts/check_qnx_syntax.sh` (stub headers, g++), including the `--vehicle` RWU listener | type-check passes. **This is not a QNX build** |
-| QNX build | `scripts/qnx/build_direct.sh` with QNX SDP 8.0 on Windows (q++ `-Vgcc_ntoaarch64le`, gcc 12.2.0, Release, `-Werror`), 2026-12-04 | `sg-controld`, `sg-telemetryd`, `sg-load`, `sg_tests` compile and link for aarch64le, 0 warnings. **Not run on a target.** CMake path (`scripts/build_qnx.sh`) not run (no CMake on that PC) |
+| QNX build | `scripts/qnx/build_direct.sh` with QNX SDP 8.0 on Windows (q++ `-Vgcc_ntoaarch64le`, gcc 12.2.0, Release, `-Werror`), 2026-12-04 | `sg-controld`, `sg-telemetryd`, `sg-load`, `sg_tests` compile and link for aarch64le, 0 warnings. Same result with CMake 4.5.1 + Ninja (`scripts/build_qnx.sh` configuration, `build-qnx/`). **Not run on a target.** |
 | Firmware | `pio run -e car_vendored -e car_l298n_vendored -e rwu_vendored -e pico2_vendored` (2026-12-04, after the revision-4 final driver change) | All four build. Car (Motoron): RAM 2.0 %, flash 1.2 % |
 | Dashboard | `npm test` (8 tests: weather gateway, RWU frame splitter and serial→TCP forwarding against a file and a local socket), `npm run build` (tsc + vite) | pass |
 | Console end to end | sg-sim (vehicle profile) → bridge → browser; car and safety-envelope panels render in both themes with no console errors | Works. Screenshots in `docs/img/` (vehicle freeze scenario at 1:59) |
@@ -37,13 +37,22 @@ design estimates until the car is measured. Two findings from the switch:
   compares *safe mobility* (mean of min(speed, safe speed)) at the plan's
   75 % threshold; raw mean speed is still in the table.
 
+## Ordering notes (2026-12-04)
+
+* Chassis: the X2 Robotics kit was unavailable; replaced by the Hiwonder
+  4WD aluminium chassis from RobotShop (purchasing guide D1). Its fit for
+  the FIT0450 and the deck space are unverified until it arrives.
+* Line sensors: DFR0022 from Mouser (Digi-Key had 2 of 3 on backorder).
+* The 3 A time-lag 5 × 20 mm fuse was not on Digi-Key; the owner buys it
+  locally (guide F13, e.g. Bussmann GMD-3A). Local items (section F) are
+  bought after the online orders.
+
 ## Not yet verified
 
 * **Running on a Pi under QNX.** The binaries build with SDP 8.0
   (2026-12-04) but have never run; `sg_tests` has not run on QNX. The RWU
   TCP listener has not run anywhere. 230400/460800 baud on the Pi 5 UART
-  driver is untested (default is 115200). The CMake QNX configuration
-  (`scripts/build_qnx.sh`) has not been run yet.
+  driver is untested (default is 115200).
 * **Firmware on a real Pico 2.** `car` and `rwu` compile but have never been
   flashed. Motoron, VL53L1X, DFR0022 line sensors (sensing height, polarity),
   encoder signs, motor directions, the VIN duty cap, the 0.5 s stall cut,
