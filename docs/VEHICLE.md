@@ -105,12 +105,18 @@ QNX design is shown and measured.
 
 ## 5. Two-wheel kinematics used
 
-* Wheel Ø 80 mm → 0.2513 m per revolution; 1 rpm = 4.19 mm/s.
-* Motor: 47:1, 48 CPR encoder → 2256 counts per wheel revolution.
-* No-load ≈ 160 rpm at 12 V (≈ 128 rpm on 9.6 V NiMH), so the car tops out
-  near 0.5 m/s. The configured cap is 110 rpm (0.46 m/s).
+* Wheel Ø 66 mm (the 65 mm TT wheel, `wheel_diameter_m` 0.066, estimate
+  until measured) → 0.2073 m per revolution; 1 rpm = 3.46 mm/s.
+* Motor: DFRobot FIT0450, 120:1 gearbox; encoder 8 pulses per motor
+  revolution per channel (DFRobot wiki), ×4 quadrature decode →
+  8 × 4 × 120 = 3840 counts per wheel revolution (`SG_COUNTS_PER_REV` in
+  `car.cpp`). One retailer lists 16 pulses; test T6b measures it.
+* No-load ≈ 160 rpm at 6 V (DFRobot spec), so the car tops out near
+  0.55 m/s unloaded. The configured cap is 110 rpm (0.38 m/s).
+* Measured values replace these at start-up with `--wheel-mm` and
+  `--track-mm` (`docs/hardware/INTEGRATION_GUIDE.md` §1).
 * Track width (wheel centre to centre) is measured after assembly and set
-  in `VehicleConfig::track_width_m` (planned ≈ 0.17 m).
+  with `--track-mm` (default `VehicleConfig::track_width_m` 0.15 m, estimate).
 
 ## 6. What the car does not claim
 

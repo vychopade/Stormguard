@@ -174,3 +174,49 @@ TEST("vehicle: RWU frames feed weather channels only; car frames never overwrite
   CHECK_EQ(s.car.rwu.frames, 1u);
   CHECK(s.link.alive);
 }
+
+#include "stormguard/hw_calibration.hpp"
+
+TEST("calibration options: measured car values override the defaults, bad values are refused") {
+  CoreConfig c;
+  CHECK(apply_calibration_option(c, "--line-white", "3100,3050,2990") == CalibrationResult::Applied);
+  CHECK(apply_calibration_option(c, "--line-black", "420,380,455") == CalibrationResult::Applied);
+  CHECK_NEAR(c.vehicle.line.white[1], 3050.0, 1e-3);
+  CHECK_NEAR(c.vehicle.line.black[2], 455.0, 1e-3);
+  CHECK(line_calibration_usable(c.vehicle.line));  // TCRT5000 polarity: white above black is fine
+  CHECK(apply_calibration_option(c, "--wheel-mm", "65.5") == CalibrationResult::Applied);
+  CHECK_NEAR(c.vehicle.wheel_diameter_m, 0.0655, 1e-6);
+  CHECK(apply_calibration_option(c, "--track-mm", "178") == CalibrationResult::Applied);
+  CHECK_NEAR(c.vehicle.track_width_m, 0.178, 1e-6);
+  CHECK(apply_calibration_option(c, "--wet-raw", "150,2400") == CalibrationResult::Applied);
+  CHECK_NEAR(c.wet.dry_raw, 150.0, 1e-3);
+  CHECK_NEAR(c.wet.wet_raw, 2400.0, 1e-3);
+
+  const CoreConfig before = c;
+  CHECK(apply_calibration_option(c, "--line-white", "3100,3050") == CalibrationResult::BadValue);
+  CHECK(apply_calibration_option(c, "--line-white", "3100,3050,5000") == CalibrationResult::BadValue);
+  CHECK(apply_calibration_option(c, "--line-black", "1,2,x") == CalibrationResult::BadValue);
+  CHECK(apply_calibration_option(c, "--wheel-mm", "6.5") == CalibrationResult::BadValue);  // cm, not mm
+  CHECK(apply_calibration_option(c, "--track-mm", "") == CalibrationResult::BadValue);
+  CHECK(apply_calibration_option(c, "--wet-raw", "2400,150") == CalibrationResult::BadValue);
+  CHECK_NEAR(c.vehicle.line.white[2], before.vehicle.line.white[2], 1e-6);
+  CHECK_NEAR(c.vehicle.wheel_diameter_m, before.vehicle.wheel_diameter_m, 1e-9);
+  CHECK(apply_calibration_option(c, "--vehicle", "x") == CalibrationResult::NotMine);
+  CHECK(apply_calibration_option(c, "--envelope", "reactive") == CalibrationResult::Applied);
+  CHECK(c.envelope.reactive_baseline);
+  CHECK(apply_calibration_option(c, "--envelope", "fast") == CalibrationResult::BadValue);
+  CHECK(c.envelope.reactive_baseline);
+  CHECK(apply_calibration_option(c, "--envelope", "predictive") == CalibrationResult::Applied);
+  CHECK(!c.envelope.reactive_baseline);
+
+  LineCalibration flat;
+  flat.white = {{1000.0f, 1000.0f, 1000.0f}};
+  flat.black = {{1100.0f, 3000.0f, 3000.0f}};  // left channel: only 100 counts apart
+  CHECK(!line_calibration_usable(flat));
+
+  // The calibrated values reach the line reader: white reads 0, tape reads 1.
+  const std::uint16_t on_white[3] = {3100, 3050, 2990};
+  const std::uint16_t on_tape[3] = {420, 380, 455};
+  CHECK_NEAR(read_line(on_white, c.vehicle.line, c.vehicle.line_seen).darkness[0], 0.0, 1e-3);
+  CHECK_NEAR(read_line(on_tape, c.vehicle.line, c.vehicle.line_seen).darkness[1], 1.0, 1e-3);
+}
