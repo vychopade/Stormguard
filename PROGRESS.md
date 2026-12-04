@@ -41,23 +41,25 @@ design estimates until the car is measured. Two findings from the switch:
 
 ## Purchases (2026-12-04)
 
-Ordered online by the owner (exact lists in `hardware/PURCHASING_GUIDE.md`
-§0): **Digi-Key** (motors, ToF, E-stop and box, small parts),
-**Mouser** (3 × DFR0022 line sensors), **RobotShop** (Hiwonder 4WD
-chassis, ball caster #954, L298N), **PiShop** (2 × Pico 2, BME280,
-DS18B20, YL-69, Raspberry Pi 5 1 GB starter kit). Pololu dropped
-(shipping cost): no Motoron, so the L298N is the driver and `car` is the
-L298N build.
+Exact lists in `hardware/PURCHASING_GUIDE.md` §0. Ordered online by the
+owner: **Digi-Key** (motors, ToF, E-stop and box, small parts) and
+**PiShop** (2 × Pico 2, BME280, DS18B20, YL-69, Raspberry Pi 5 1 GB
+starter kit). Pololu dropped (shipping cost): no Motoron, so the L298N is
+the driver and `car` is the L298N build. RobotShop's L298N and caster are
+backordered, so the **L298N comes from Amazon.ca**. Proposed and waiting
+on the owner: a two-deck 2WD TT chassis kit (with caster) and TCRT5000
+line sensors with an AO pin, also from Amazon.ca, which would drop
+RobotShop and Mouser.
 
-**Still to buy locally:** 3 A time-lag 5 × 20 mm fuses (e.g. Bussmann
-GMD-3A), 6 × AA holder with switch, 6 × AA NiMH + charger, USB-C power
-bank 5 V 3 A (if not owned) and a short 3 A USB-C cable, Wago 221-413 ×6,
-2 half-size breadboards, jumper kit, LEDs (green, amber, red), M3/M2.5
-standoffs, foam tape, zip ties, 25 mm matte black gaffer tape, white
-poster board, a ~30 × 30 cm matte tile, a multimeter if not owned.
+**Still to buy (Amazon.ca or locally):** 3 A time-lag 5 × 20 mm fuses
+(e.g. Bussmann GMD-3A), 6 × AA holder with switch, 6 × AA NiMH + charger,
+USB-C power bank 5 V 3 A (if not owned) and a short 3 A USB-C cable, Wago
+221-413 ×6, 2 half-size breadboards, jumper kit, LEDs (green, amber, red),
+M3/M2.5 standoffs, foam tape, zip ties, 25 mm matte black gaffer tape,
+white poster board, a ~30 × 30 cm matte tile, a multimeter if not owned.
 
-Unverified until the parts arrive: the Hiwonder chassis' fit for the
-FIT0450 and its deck space; QNX on the 1 GB Pi 5.
+Unverified until the parts arrive: the chassis' fit for the FIT0450 and
+its deck space; QNX on the 1 GB Pi 5.
 
 ## Not yet verified
 

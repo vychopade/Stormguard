@@ -23,24 +23,44 @@ an affordable two-deck TT-motor robot chassis. Architecture:
 
 Pololu is dropped (shipping cost), so there is **no Motoron**: the driver
 is an **L298N** and the car firmware's default build (`car`) drives it.
-Four online sites, then local items.
+RobotShop's L298N and 3/4" caster are backordered, and the owner prefers
+**Amazon.ca**, so the plan is now three sites: Digi-Key, PiShop and
+Amazon.ca.
 
 | Site | Items |
 |---|---|
 | **Digi-Key** | FIT0450 ×2, Adafruit 3967 (VL53L1X), Adafruit 4209 ×2, Omron A22E-M-01, Omron A22NZ-A-B101Y box, PC817 ×2, P6KE12A ×2, fuse holder 01500274Z(XU) ×1, 100 µF 35 V ×2, 1N4148 (through-hole) ×2, resistors: 1 kΩ ×1, **10 kΩ ×6** (4 dividers + 2 L298N enable pull-downs), 15 kΩ ×4, 330 Ω ×3 |
-| **Mouser** | DFRobot DFR0022 ×3 (426-DFR0022) |
-| **RobotShop** | Hiwonder 4WD aluminium chassis, Pololu ball caster #954, L298N module |
 | **PiShop** | Pico 2 with header ×2, BME280, DS18B20, YL-69, Raspberry Pi 5 1 GB starter kit (and the Active Cooler if the kit has no cooler) |
+| **Amazon.ca** | L298N module (decided). Recommended, waiting on the owner's pick: a two-deck 2WD TT-motor chassis kit with its caster, in place of the Hiwonder chassis and Pololu caster; TCRT5000 line-sensor modules **with an AO pin**, in place of Mouser's DFR0022; and most of the local items below. |
 
-**Still to buy locally** (after the online orders): 3 A time-lag
+**What to check on each Amazon.ca listing** (Amazon pages cannot be read
+from the development container, so none of these listings has been
+checked by this project):
+
+* **Chassis:** two acrylic decks, about 200 × 140 mm or larger, kit with
+  two TT motors, two 65 mm wheels and a front caster (ball or swivel). The
+  FIT0450 is DFRobot's "TT Motor with Encoder", so it should take the TT
+  motor brackets and wheels; check the photos for the TT mounting
+  brackets. Keep the kit's TT motors as spares. Measure the track width and
+  wheel diameter after assembly (`VehicleConfig`).
+* **Line sensors:** single-channel TCRT5000 boards with **four pins: VCC,
+  GND, DO, AO**. Three-pin "digital output only" boards (e.g. KY-033) do not
+  work: the steering needs the analog value. Power them from **3V3**, never
+  5 V, so AO stays inside the Pico ADC range. A 5- or 10-pack leaves spares.
+* **L298N:** the common red/green module with the 5 V regulator jumper
+  and ENA/ENB jumpers (they are removed in `BUILD_GUIDE.md` §3).
+* **Caster** (only if the chassis has none): a metal ball caster whose
+  total height can be shimmed with M3 standoffs to the axle height
+  (about 33 mm axle height with 66 mm wheels, estimate).
+
+**Still to buy** (Amazon.ca searches work for most): 3 A time-lag
 5 × 20 mm fuses (T3A or T3.15A, e.g. Bussmann GMD-3A) ×2–3; 6 × AA
 holder with switch; 6 × AA NiMH + charger; USB-C power bank 5 V 3 A
 (if not owned); short 3 A USB-C cable; Wago 221-413 ×6; 2 half-size
 breadboards; jumper kit (M-M, M-F, F-F); 5 mm LEDs green/amber/red; M3
 nylon standoff kit + M2.5 standoffs; foam tape and zip ties; 25 mm matte
 black gaffer tape; white poster board; ~30 × 30 cm matte tile; a
-multimeter if not owned. Optional: a plywood or acrylic top plate if the
-chassis is tight.
+multimeter if not owned. Poster board and the tile are easier locally.
 
 **Pi 5 1 GB:** the QNX 8.0 image for the Pi 5 has not been tried on the
 1 GB model by this project. StormGuard's processes are small (estimate:
@@ -49,7 +69,8 @@ image boots on it first.
 
 Sections 1–7 below were written when the Motoron was the plan; where they
 disagree with this section, this section is right. `WIRING.md` and
-`BUILD_GUIDE.md` are already updated for the L298N.
+`BUILD_GUIDE.md` are updated for the L298N; they still describe the
+DFR0022 and the Hiwonder chassis until the Amazon.ca picks are confirmed.
 
 ## 1. The owner's final issues, resolved
 
