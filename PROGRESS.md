@@ -17,7 +17,7 @@ GitHub waits for the owner's approval.
 | QNX build | `scripts/qnx/build_direct.sh` with QNX SDP 8.0 on Windows (q++ `-Vgcc_ntoaarch64le`, gcc 12.2.0, Release, `-Werror`), 2026-12-04 | `sg-controld`, `sg-telemetryd`, `sg-load`, `sg_tests` compile and link for aarch64le, 0 warnings. Same result with CMake 4.5.1 + Ninja (`scripts/build_qnx.sh` configuration, `build-qnx/`). **Not run on a target.** |
 | QNX unit tests | `sg_tests` in an SDP 8.0 x86_64 QNX VM (VirtualBox, `mkqnximage`), 2026-12-04 | 69 / 69 pass (`benchmarks/results/qnx-vm-tests-2026-12-04.txt`). **VM, not a Pi** |
 | QNX runtime in a VM | `sg-controld --vehicle` against `sg-simlink` (simulated car on a pty) + forwarded RWU frames over TCP 7601; timing matrix `scripts/qnx/vm_bench.sh 2` | Runs; reaches normal mode; FIFO 40 under 4 × FIFO 30 load: p99 wake 285 µs, 0 misses in 5,999 cycles; idle VM runs unreliable (`docs/BENCHMARKS.md`). **VM, not a Pi** |
-| Firmware | `pio run -e car_vendored -e car_l298n_vendored -e rwu_vendored -e pico2_vendored` (2026-12-04, after the revision-4 final driver change) | All four build. Car (Motoron): RAM 2.0 %, flash 1.2 % |
+| Firmware | `pio run -e car_vendored -e car_motoron_vendored -e rwu_vendored -e pico2_vendored` (2026-12-04, after the L298N became the default `car` build) | All four build. Car (L298N): RAM 2.0 %, flash 1.2 % |
 | Dashboard | `npm test` (8 tests: weather gateway, RWU frame splitter and serial→TCP forwarding against a file and a local socket), `npm run build` (tsc + vite) | pass |
 | Console end to end | sg-sim (vehicle profile) → bridge → browser; car and safety-envelope panels render in both themes with no console errors | Works. Screenshots in `docs/img/` (vehicle freeze scenario at 1:59) |
 | Bench report tool | `scripts/bench/test_report.py` on a hand-written fixture | pass |
@@ -39,28 +39,25 @@ design estimates until the car is measured. Two findings from the switch:
   compares *safe mobility* (mean of min(speed, safe speed)) at the plan's
   75 % threshold; raw mean speed is still in the table.
 
-## Purchases (2026-12-04)
+## Purchases (2026-12-04, final)
 
-Exact lists in `hardware/PURCHASING_GUIDE.md` §0. Ordered online by the
-owner: **Digi-Key** (motors, ToF, E-stop and box, small parts) and
-**PiShop** (2 × Pico 2, BME280, DS18B20, YL-69, Raspberry Pi 5 1 GB
-starter kit). Pololu dropped (shipping cost): no Motoron, so the L298N is
-the driver and `car` is the L298N build. RobotShop's L298N and caster are
-backordered, so the **L298N (BOJACK) comes from Amazon.ca**. The line sensors are now
-a **DUTTY TCRT5000 10-pack** from Amazon.ca (AO pin, 3.3–5 V), replacing
-Mouser's DFR0022, if it arrives by about Dec 8; fallback is SparkFun
-ROB-09453 (QRE1113 analog) on Digi-Key. Chassis: waiting on the owner
-(a 2WD TT kit with caster from Amazon.ca was proposed).
+Exact lists in `hardware/PURCHASING_GUIDE.md` §0; assembly in arrival
+order in `hardware/BUILD_GUIDE.md`. **Digi-Key:** FIT0450 ×2, VL53L1X + 2
+STEMMA cables, Omron E-stop + box, PC817, P6KE12A, fuse holder, 1N4148,
+100 µF caps, SparkFun resistor kit. **PiShop:** Pi 5 1 GB starter kit,
+2 × Pico 2, BME280, DS18B20, YL-69, Active Cooler. **Amazon.ca:** DUTTY
+TCRT5000 ×10 (AO on 3V3), SazkJere TT motors + 65 mm wheels + L298N (the
+car driver; `car` is the L298N build), QTEATAK AA holders (2 × 3×AA in
+series), ELEGOO EL-CK-003 kit, BOJACK 3 A slow-blow fuses, Pawfly M3
+standoffs. **University:** second breadboard, F-M jumpers. **Local:**
+home-made two-plate chassis (plywood/acrylic ~250 × 150 mm), corner
+braces + M3 screws for the motors, 1.5 in caster, hook-up wire, Wago
+221-415 ×2 + 221-413 ×4, NiMH cells + charger, power bank, micro-USB data
+cables, thermal paste, tape, tile, poster board. Pololu, Mouser and
+RobotShop were dropped (shipping cost, backorders).
 
-**Still to buy (Amazon.ca or locally):** 3 A time-lag 5 × 20 mm fuses
-(e.g. Bussmann GMD-3A), 6 × AA holder with switch, 6 × AA NiMH + charger,
-USB-C power bank 5 V 3 A (if not owned) and a short 3 A USB-C cable, Wago
-221-413 ×6, 2 half-size breadboards, jumper kit, LEDs (green, amber, red),
-M3/M2.5 standoffs, foam tape, zip ties, 25 mm matte black gaffer tape,
-white poster board, a ~30 × 30 cm matte tile, a multimeter if not owned.
-
-Unverified until the parts arrive: the chassis' fit for the FIT0450 and
-its deck space; QNX on the 1 GB Pi 5.
+Unverified until the parts arrive: TT wheel fit on the FIT0450 shaft and
+the FIT0450 cable ends; caster height; QNX on the 1 GB Pi 5.
 
 ## Not yet verified
 

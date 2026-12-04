@@ -29,8 +29,8 @@ assembly and change the config if the build differs.
 * **Wheel track and diameter.** The config assumes 150 mm (tyre centre to
   centre) and 66 mm. Measure and change `VehicleConfig::track_width_m` /
   `wheel_diameter_m`.
-* **Caster.** The axle sits about 33 mm above the floor. Shim the caster
-  with M3 nylon standoffs until the lower deck is level or slightly
+* **Caster.** A 1.5 inch swivel caster under the nose. The axle sits
+  about 33 mm above the floor. Shim the caster with M3 nylon spacers until the lower deck is level or slightly
   nose-down. Drill two 3 mm holes on the centre line (acrylic drills easily;
   go slowly).
 * **Line sensors ahead of the axle** give the steering loop look-ahead:
@@ -42,12 +42,12 @@ assembly and change the config if the build differs.
   holes and the deck's slots (M3 or M4 screws with nuts), button up and
   reachable from any side. Battery leads enter through the box's cable
   entry; strain-relieve them with a zip tie. Never mount it with tape only.
-* **Weight low and between the wheels.** Battery holder and power bank go
+* **Weight low and between the wheels.** Battery holders and power bank go
   near the rear axle so the caster carries little load. Strap the power
   bank with zip ties or a hook-and-loop strap.
-* **Pi.** Active Cooler fitted, Pi on M2.5 standoffs with the cooler's
-  air gap clear. Route the UART jumpers (Pi pins 6, 8, 10) to the
-  breadboard.
+* **Pi.** In the starter kit's case with the lid off, taped and zip-tied
+  to the upper plate; the case fan or the Active Cooler, not both. Route
+  the UART jumpers (Pi pins 6, 8, 10) to the breadboard.
 * **Motor power stays on the Wagos** (battery, fuse, E-stop, C1, D1,
   L298N power), never on the breadboard. Keep motor leads away from the
   encoder and I2C wires.
@@ -91,7 +91,8 @@ run away. Keep the E-stop reachable.
 
 Flash with `cd firmware/pico && pio run -e car -t upload` (car) and
 `-e rwu -t upload` (RWU), or the `*_vendored` envs if the PlatformIO
-registry is unreachable. (`car_l298n` is the L298N fallback build.)
+registry is unreachable. `car` is the L298N build that was ordered; `car_motoron` is the
+unordered Motoron alternative.
 
 1. **Car Pico alone, on the stand.** USB to the laptop, motor battery off.
    The red LED flashes: no commands, so the watchdog keeps the motors off.

@@ -63,7 +63,7 @@ against.
 | # | Layer | Trips on | Action | Independent of |
 |---|---|---|---|---|
 | 1 | Latching E-stop on the deck | Button pressed | Opens the motor battery line; motors lose power | All software |
-| 2 | Battery-holder switches, fuse | Manual / short | Removes motor power | All software |
+| 2 | 3 A slow-blow fuse; cells out for storage | Short / overload | Removes motor power | All software |
 | 3 | RP2350 hardware watchdog + L298N enable pull-downs | Core 0 loop stalls 250 ms, or the Pico resets or loses power | Pico resets; GPIOs float; pull-downs switch both bridges off | Pi, Pico firmware |
 | 4 | McuSafety stall cut | Wheel driven > 65 % but not turning for 0.5 s | Drive cut until QNX releases | Pi |
 | 5 | Pico command watchdog | No valid frame from the Pi for 200 ms | Ramps PWM to 0, lamps flash red | Pi |
