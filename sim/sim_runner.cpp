@@ -234,6 +234,12 @@ void SimRunner::evaluate(const ScenarioStep& st) {
     } else if (k == "lat_accel") {
       r.actual = std::to_string(snap.car.guidance.lat_accel_mps2);
       r.pass = cmp(snap.car.guidance.lat_accel_mps2, std::strtod(want.c_str(), nullptr));
+    } else if (k == "crc_errors") {
+      r.actual = std::to_string(snap.link.crc_errors + snap.link.framing_errors);
+      r.pass = cmp(snap.link.crc_errors + snap.link.framing_errors, std::strtod(want.c_str(), nullptr));
+    } else if (k == "mcu_rejected") {
+      r.actual = std::to_string(world_.mcu().rejected());
+      r.pass = cmp(world_.mcu().rejected(), std::strtod(want.c_str(), nullptr));
     } else if (k == "line_search") {
       r.actual = snap.car.guidance.line_search ? "true" : "false";
       r.pass = r.actual == want;

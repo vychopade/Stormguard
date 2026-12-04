@@ -28,6 +28,8 @@ FaultKind fault_kind_from(const std::string& s) {
   if (s == "stuck") return FaultKind::Stuck;
   if (s == "offset") return FaultKind::Offset;
   if (s == "disconnect") return FaultKind::Disconnect;
+  if (s == "duplicate") return FaultKind::Duplicate;
+  if (s == "delay") return FaultKind::Delay;
   return FaultKind::None;
 }
 
@@ -40,6 +42,8 @@ const char* fault_kind_name(FaultKind k) {
     case FaultKind::Stuck: return "stuck";
     case FaultKind::Offset: return "offset";
     case FaultKind::Disconnect: return "disconnect";
+    case FaultKind::Duplicate: return "duplicate";
+    case FaultKind::Delay: return "delay";
   }
   return "?";
 }
@@ -127,10 +131,25 @@ bool SimWorld::fault(const std::string& target, FaultKind kind, double duration_
       link_corrupt(param > 0 ? param : 0.02, duration_s, now);
       return true;
     }
+    if (kind == FaultKind::Duplicate) {
+      link_duplicate(duration_s, now);
+      return true;
+    }
+    if (kind == FaultKind::Delay) {
+      link_delay(param > 0 ? param : 50.0, duration_s, now);
+      return true;
+    }
+    return false;
+  }
+  if (target == "host") {  // controller crash/hang as the MCU sees it
+    if (kind == FaultKind::Stale || kind == FaultKind::Disconnect) {
+      host_silent(duration_s, now);
+      return true;
+    }
     return false;
   }
   SensorFault* f = fault_for(target);
-  if (!f || kind == FaultKind::None) return false;
+  if (!f || kind == FaultKind::None || kind == FaultKind::Duplicate || kind == FaultKind::Delay) return false;
   f->kind = kind;
   f->until = duration_s > 0 ? now + from_seconds(duration_s) : 0;
   f->offset = param;
@@ -139,8 +158,13 @@ bool SimWorld::fault(const std::string& target, FaultKind kind, double duration_
 }
 
 bool SimWorld::clear_fault(const std::string& target) {
+  if (target == "host") {
+    host_silent_until_ = 0;
+    return true;
+  }
   if (target == "link") {
     link_drop_until_ = 0;
+    dup_until_ = delay_until_ = 0;
     corrupt_until_ = 0;
     return true;
   }
@@ -148,6 +172,7 @@ bool SimWorld::clear_fault(const std::string& target) {
     for (auto* f : {&f_bme_, &f_ir_, &f_contact_, &f_wet_, &f_enc_, &f_enc_r_, &f_line_, &f_tof_, &f_rwu_})
       *f = SensorFault{};
     link_drop_until_ = corrupt_until_ = 0;
+    dup_until_ = delay_until_ = host_silent_until_ = 0;
     return true;
   }
   SensorFault* f = fault_for(target);
@@ -166,6 +191,9 @@ std::string SimWorld::active_faults() const {
   }
   if (link_drop_until_ > last_step_) o << "link:drop ";
   if (corrupt_until_ > last_step_) o << "link:corrupt ";
+  if (dup_until_ > last_step_) o << "link:duplicate ";
+  if (delay_until_ > last_step_) o << "link:delay ";
+  if (host_silent_until_ > last_step_) o << "host:silent ";
   std::string s = o.str();
   if (!s.empty()) s.pop_back();
   return s;
@@ -358,6 +386,8 @@ bool SimWorld::sample_channel(SensorFault& f, double truth_value, double sigma, 
       v = f.stuck_value;
       break;
     case FaultKind::Offset: v += f.offset; break;
+    case FaultKind::Duplicate:
+    case FaultKind::Delay: break;  // link faults only (rejected for sensors in fault())
   }
   out = v;
   return true;
@@ -499,16 +529,30 @@ void SimWorld::step(Micros now) {
 void SimWorld::push_bytes(std::deque<std::pair<Micros, std::uint8_t>>& q, const std::uint8_t* b,
                           std::size_t n, Micros now, bool to_host) {
   if (now < link_drop_until_) return;  // cable effectively disconnected
+  if (!to_host && now < host_silent_until_) return;
   Micros& free_at = to_host ? tx_free_host_ : tx_free_mcu_;
-  Micros t = std::max(now, free_at);
+  const Micros extra = now < delay_until_ ? delay_us_ : 0;
+  Micros t = std::max(now + extra, free_at);
   const bool corrupt = now < corrupt_until_;
-  for (std::size_t i = 0; i < n; ++i) {
-    t += kUsPerByte;
-    std::uint8_t byte = b[i];
-    if (corrupt && std::uniform_real_distribution<double>(0, 1)(rng_) < corrupt_rate_) {
-      byte ^= static_cast<std::uint8_t>(1u << std::uniform_int_distribution<int>(0, 7)(rng_));
+  const auto send = [&](const std::uint8_t* p, std::size_t len) {
+    for (std::size_t i = 0; i < len; ++i) {
+      t += kUsPerByte;
+      std::uint8_t byte = p[i];
+      if (corrupt && std::uniform_real_distribution<double>(0, 1)(rng_) < corrupt_rate_) {
+        byte ^= static_cast<std::uint8_t>(1u << std::uniform_int_distribution<int>(0, 7)(rng_));
+      }
+      q.emplace_back(t + kDriverLatency, byte);
     }
-    q.emplace_back(t + kDriverLatency, byte);
+  };
+  send(b, n);
+  if (now < dup_until_) {
+    const int dir = to_host ? 0 : 1;
+    auto& hist = dup_hist_[dir];
+    send(b, n);  // exact duplicate
+    if (++dup_count_[dir] % 4 == 0 && !hist[2].empty()) send(hist[2].data(), hist[2].size());  // stale replay
+    hist[2] = hist[1];
+    hist[1] = hist[0];
+    hist[0].assign(b, b + n);
   }
   free_at = t;
 }

@@ -236,7 +236,11 @@ proto::CommandFrame ControlCore::tick(Micros now) {
   in.estop = alive && (est_.estop_sense() || !est_.motor_power_present() || (car && est_.motor_no_power()));
   in.driver_fault = alive && est_.driver_fault();
   in.line_lost = car && op_.mode() == DriveMode::Auto && guidance_.line_lost;
-  in.mcu_failsafe = false;  // MCU failsafe is a consequence of link loss; reported, not an input
+  // The MCU reports its own failsafe (its command watchdog tripped, e.g.
+  // because this process stalled or its frames stopped arriving). The host
+  // treats that as a link loss: SAFE STOP, which latches the operating mode
+  // and sends motor_enable clear, the only thing that re-arms the MCU.
+  in.mcu_failsafe = alive && est_.mcu_failsafe();
   const Mode mode = sup_.update(in, now, log_);
   if (car) op_.update(mode, sup_.reason(), in.line_lost, now, log_);
   track_health_events(now);
