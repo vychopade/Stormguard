@@ -1,9 +1,12 @@
 # QNX 8.0 runtime
 
-**Status (2026-12-03):** the QNX sources are written and type-check on Linux
-against stub headers (`scripts/check_qnx_syntax.sh`). They have **not** yet
-been compiled with QNX SDP 8.0 or run on a Pi. That is the next milestone in
-`PROJECT_PLAN.md`. Nothing below reports a QNX measurement.
+**Status (2026-12-04):** `sg-controld`, `sg-telemetryd`, `sg-load` and the
+on-target `sg_tests` now **compile and link with QNX SDP 8.0** (q++
+`-Vgcc_ntoaarch64le`, gcc 12.2.0, aarch64le, Release, full warning set with
+`-Werror`, zero warnings) on the owner's Windows PC via
+`scripts/qnx/build_direct.sh`. They have **not** been run on a Pi, and the
+CMake path (`scripts/build_qnx.sh`) has not been run because that PC has no
+CMake yet. Nothing below reports a QNX measurement.
 
 | | |
 |---|---|
@@ -75,9 +78,23 @@ image's own startup scripts before relying on them.
 
 ## Build (native QNX toolchain)
 
-**Status: not yet run.** The cloud workspace used so far has no QNX SDP, so
-only a stub-header type-check (`scripts/check_qnx_syntax.sh`) has run. That
-is not a QNX build. The steps below are what the first real build uses.
+**Status (2026-12-04):** first native build done with
+`scripts/qnx/build_direct.sh` (below); `scripts/build_qnx.sh` (CMake) not yet
+run. The first build needed six fixes: `_QNX_SOURCE` (strict `-std=c++17`
+hides POSIX declarations in the QNX headers), numeric `speed_t` for 230400 /
+460800 baud, `rcvid_t` for receive ids, two narrowing casts, `libsocket` for
+`sg-controld`, and building `sim/` + `tests/` in the QNX configuration so
+`sg_tests` exists.
+
+**Windows host without CMake.** With SDP 8.0 installed for Windows, from Git
+Bash:
+
+```sh
+QNX_BASE=C:/Users/<you>/qnx800 scripts/qnx/build_direct.sh
+# build-qnx-direct/sg-controld, sg-telemetryd, sg-load, sg_tests (aarch64le)
+```
+
+It uses the same sources and flags as the CMake build; keep the two in step.
 
 **1. Host.** QNX lists Ubuntu 22.04/20.04 or RHEL 9 (x86_64) for SDP 8.0.
 `scripts/qnx/Dockerfile` gives an Ubuntu 22.04 build container if the

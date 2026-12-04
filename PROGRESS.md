@@ -14,6 +14,7 @@ GitHub waits for the owner's approval.
 | Sanitizers | `build-asan` (ASan + UBSan), same suite, 2026-12-04 | 22 / 22 ctest entries pass |
 | Clang | Release build with clang++, `-Werror`, 2026-12-04 | 22 / 22 pass |
 | QNX sources | `scripts/check_qnx_syntax.sh` (stub headers, g++), including the `--vehicle` RWU listener | type-check passes. **This is not a QNX build** |
+| QNX build | `scripts/qnx/build_direct.sh` with QNX SDP 8.0 on Windows (q++ `-Vgcc_ntoaarch64le`, gcc 12.2.0, Release, `-Werror`), 2026-12-04 | `sg-controld`, `sg-telemetryd`, `sg-load`, `sg_tests` compile and link for aarch64le, 0 warnings. **Not run on a target.** CMake path (`scripts/build_qnx.sh`) not run (no CMake on that PC) |
 | Firmware | `pio run -e car_vendored -e car_l298n_vendored -e rwu_vendored -e pico2_vendored` (2026-12-04, after the revision-4 final driver change) | All four build. Car (Motoron): RAM 2.0 %, flash 1.2 % |
 | Dashboard | `npm test` (8 tests: weather gateway, RWU frame splitter and serial→TCP forwarding against a file and a local socket), `npm run build` (tsc + vite) | pass |
 | Console end to end | sg-sim (vehicle profile) → bridge → browser; car and safety-envelope panels render in both themes with no console errors | Works. Screenshots in `docs/img/` (vehicle freeze scenario at 1:59) |
@@ -38,9 +39,11 @@ design estimates until the car is measured. Two findings from the switch:
 
 ## Not yet verified
 
-* **QNX build with SDP 8.0, and running on a Pi.** Never compiled with `qcc`.
-  The RWU TCP listener has not run anywhere (no QNX target, and the
-  daemon depends on QNX APIs that only the stub check covers).
+* **Running on a Pi under QNX.** The binaries build with SDP 8.0
+  (2026-12-04) but have never run; `sg_tests` has not run on QNX. The RWU
+  TCP listener has not run anywhere. 230400/460800 baud on the Pi 5 UART
+  driver is untested (default is 115200). The CMake QNX configuration
+  (`scripts/build_qnx.sh`) has not been run yet.
 * **Firmware on a real Pico 2.** `car` and `rwu` compile but have never been
   flashed. Motoron, VL53L1X, DFR0022 line sensors (sensing height, polarity),
   encoder signs, motor directions, the VIN duty cap, the 0.5 s stall cut,
