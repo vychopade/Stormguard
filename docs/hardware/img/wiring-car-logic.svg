@@ -1,0 +1,240 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="1000" viewBox="0 0 1240 1000" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" role="img">
+<title>StormGuard car logic wiring</title>
+<desc>Car Pico 2 pins to the Pi 5 UART, ToF, lamps, encoders with dividers, line sensors, PC817 sense and L298N control pins.</desc>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="24.0" y="34.0" font-size="20" text-anchor="start" font-weight="bold" fill="#1d2430">Car logic wiring: Pico 2 #1 (env car, L298N)</text>
+<text x="24.0" y="56.0" font-size="12" text-anchor="start" font-weight="normal" fill="#5b6573">Physical pin number first, then the GPIO name. Rows U, T, L, E, M, S, K, P are the tables in WIRING_GUIDE.md. 3.3 V logic everywhere except the 5 V encoder supply.</text>
+<rect x="600.0" y="150.0" width="200.0" height="496.0" rx="6" fill="#3b8f4d" stroke="#1d2430" stroke-width="2"/>
+<rect x="682.0" y="138.0" width="36.0" height="20.0" rx="3" fill="#c0c6cc" stroke="#1d2430" stroke-width="1.5"/>
+<text x="700.0" y="132.0" font-size="10" text-anchor="middle" font-weight="bold" fill="#5b6573">USB</text>
+<text x="700.0" y="438.0" font-size="13" text-anchor="middle" font-weight="bold" fill="#ffffff">Pico 2 #1 (CAR)</text>
+<text x="700.0" y="454.9" font-size="13" text-anchor="middle" font-weight="bold" fill="#ffffff">USB up, pin 1 top-left</text>
+<circle cx="600.0" cy="170.0" r="4.0" fill="#f2d16b" stroke="#1d2430" stroke-width="1"/>
+<text x="608.0" y="174.0" font-size="10" text-anchor="start" font-weight="bold" fill="#ffffff">1 GP0 TX</text>
+<circle cx="600.0" cy="194.0" r="4.0" fill="#f2d16b" stroke="#1d2430" stroke-width="1"/>
+<text x="608.0" y="198.0" font-size="10" text-anchor="start" font-weight="bold" fill="#ffffff">2 GP1 RX</text>
+<circle cx="600.0" cy="218.0" r="4.0" fill="#f2d16b" stroke="#1d2430" stroke-width="1"/>
+<text x="608.0" y="222.0" font-size="10" text-anchor="start" font-weight="bold" fill="#ffffff">3 GND</text>
+<circle cx="600.0" cy="242.0" r="4.0" fill="#f2d16b" stroke="#1d2430" stroke-width="1"/>
+<text x="608.0" y="246.0" font-size="10" text-anchor="start" font-weight="bold" fill="#ffffff">4 GP2 SDA</text>
+<circle cx="600.0" cy="266.0" r="4.0" fill="#f2d16b" stroke="#1d2430" stroke-width="1"/>
+<text x="608.0" y="270.0" font-size="10" text-anchor="start" font-weight="bold" fill="#ffffff">5 GP3 SCL</text>
+<circle cx="600.0" cy="362.0" r="4.0" fill="#f2d16b" stroke="#1d2430" stroke-width="1"/>
+<text x="608.0" y="366.0" font-size="10" text-anchor="start" font-weight="bold" fill="#ffffff">9 GP6</text>
+<circle cx="600.0" cy="386.0" r="4.0" fill="#f2d16b" stroke="#1d2430" stroke-width="1"/>
+<text x="608.0" y="390.0" font-size="10" text-anchor="start" font-weight="bold" fill="#ffffff">10 GP7</text>
+<circle cx="600.0" cy="410.0" r="4.0" fill="#f2d16b" stroke="#1d2430" stroke-width="1"/>
+<text x="608.0" y="414.0" font-size="10" text-anchor="start" font-weight="bold" fill="#ffffff">11 GP8</text>
+<circle cx="600.0" cy="482.0" r="4.0" fill="#f2d16b" stroke="#1d2430" stroke-width="1"/>
+<text x="608.0" y="486.0" font-size="10" text-anchor="start" font-weight="bold" fill="#ffffff">14 GP10</text>
+<circle cx="600.0" cy="506.0" r="4.0" fill="#f2d16b" stroke="#1d2430" stroke-width="1"/>
+<text x="608.0" y="510.0" font-size="10" text-anchor="start" font-weight="bold" fill="#ffffff">15 GP11</text>
+<circle cx="600.0" cy="530.0" r="4.0" fill="#f2d16b" stroke="#1d2430" stroke-width="1"/>
+<text x="608.0" y="534.0" font-size="10" text-anchor="start" font-weight="bold" fill="#ffffff">16 GP12</text>
+<circle cx="600.0" cy="554.0" r="4.0" fill="#f2d16b" stroke="#1d2430" stroke-width="1"/>
+<text x="608.0" y="558.0" font-size="10" text-anchor="start" font-weight="bold" fill="#ffffff">17 GP13</text>
+<circle cx="600.0" cy="578.0" r="4.0" fill="#f2d16b" stroke="#1d2430" stroke-width="1"/>
+<text x="608.0" y="582.0" font-size="10" text-anchor="start" font-weight="bold" fill="#ffffff">18 GND</text>
+<circle cx="600.0" cy="602.0" r="4.0" fill="#f2d16b" stroke="#1d2430" stroke-width="1"/>
+<text x="608.0" y="606.0" font-size="10" text-anchor="start" font-weight="bold" fill="#ffffff">19 GP14</text>
+<circle cx="600.0" cy="626.0" r="4.0" fill="#f2d16b" stroke="#1d2430" stroke-width="1"/>
+<text x="608.0" y="630.0" font-size="10" text-anchor="start" font-weight="bold" fill="#ffffff">20 GP15</text>
+<circle cx="800.0" cy="626.0" r="4.0" fill="#f2d16b" stroke="#1d2430" stroke-width="1"/>
+<text x="792.0" y="630.0" font-size="10" text-anchor="end" font-weight="bold" fill="#ffffff">GP16 21</text>
+<circle cx="800.0" cy="602.0" r="4.0" fill="#f2d16b" stroke="#1d2430" stroke-width="1"/>
+<text x="792.0" y="606.0" font-size="10" text-anchor="end" font-weight="bold" fill="#ffffff">GP17 22</text>
+<circle cx="800.0" cy="554.0" r="4.0" fill="#f2d16b" stroke="#1d2430" stroke-width="1"/>
+<text x="792.0" y="558.0" font-size="10" text-anchor="end" font-weight="bold" fill="#ffffff">GP18 24</text>
+<circle cx="800.0" cy="530.0" r="4.0" fill="#f2d16b" stroke="#1d2430" stroke-width="1"/>
+<text x="792.0" y="534.0" font-size="10" text-anchor="end" font-weight="bold" fill="#ffffff">GP19 25</text>
+<circle cx="800.0" cy="506.0" r="4.0" fill="#f2d16b" stroke="#1d2430" stroke-width="1"/>
+<text x="792.0" y="510.0" font-size="10" text-anchor="end" font-weight="bold" fill="#ffffff">GP20 26</text>
+<circle cx="800.0" cy="386.0" r="4.0" fill="#f2d16b" stroke="#1d2430" stroke-width="1"/>
+<text x="792.0" y="390.0" font-size="10" text-anchor="end" font-weight="bold" fill="#ffffff">GP26 31</text>
+<circle cx="800.0" cy="362.0" r="4.0" fill="#f2d16b" stroke="#1d2430" stroke-width="1"/>
+<text x="792.0" y="366.0" font-size="10" text-anchor="end" font-weight="bold" fill="#ffffff">GP27 32</text>
+<circle cx="800.0" cy="314.0" r="4.0" fill="#f2d16b" stroke="#1d2430" stroke-width="1"/>
+<text x="792.0" y="318.0" font-size="10" text-anchor="end" font-weight="bold" fill="#ffffff">GP28 34</text>
+<circle cx="800.0" cy="266.0" r="4.0" fill="#f2d16b" stroke="#1d2430" stroke-width="1"/>
+<text x="792.0" y="270.0" font-size="10" text-anchor="end" font-weight="bold" fill="#ffffff">3V3 OUT 36</text>
+<circle cx="800.0" cy="218.0" r="4.0" fill="#f2d16b" stroke="#1d2430" stroke-width="1"/>
+<text x="792.0" y="222.0" font-size="10" text-anchor="end" font-weight="bold" fill="#ffffff">GND 38</text>
+<circle cx="800.0" cy="170.0" r="4.0" fill="#f2d16b" stroke="#1d2430" stroke-width="1"/>
+<text x="792.0" y="174.0" font-size="10" text-anchor="end" font-weight="bold" fill="#ffffff">VBUS 5V 40</text>
+<rect x="60.0" y="140.0" width="200.0" height="100.0" rx="6" fill="#ffe0e8" stroke="#1d2430" stroke-width="1.5"/>
+<text x="70.0" y="158.0" font-size="12" text-anchor="start" font-weight="bold" fill="#1d2430">Raspberry Pi 5 header</text>
+<text x="70.0" y="174.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">pin 10  GPIO15 RXD0</text>
+<text x="70.0" y="187.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">pin 8   GPIO14 TXD0</text>
+<text x="70.0" y="200.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">pin 6   GND</text>
+<text x="70.0" y="213.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">🔍 do the UART check first</text>
+<polyline points="260.0,175.0 440.0,175.0 440.0,170.0 600.0,170.0" fill="none" stroke="#1d2430" stroke-width="4.5" stroke-linejoin="round"/>
+<polyline points="260.0,175.0 440.0,175.0 440.0,170.0 600.0,170.0" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round"/>
+<text x="480.0" y="165.0" font-size="10" text-anchor="start" font-weight="bold" fill="#1d2430">U1 TX→RX</text>
+<polyline points="260.0,191.0 440.0,191.0 440.0,194.0 600.0,194.0" fill="none" stroke="#5f6b78" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="480.0" y="189.0" font-size="10" text-anchor="start" font-weight="bold" fill="#1d2430">U2 RX←TX</text>
+<polyline points="260.0,207.0 440.0,207.0 440.0,218.0 600.0,218.0" fill="none" stroke="#1b1b1b" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="480.0" y="213.0" font-size="10" text-anchor="start" font-weight="bold" fill="#1d2430">U3 GND</text>
+<text x="60.0" y="258.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">U4: Pi USB-A → Pico micro-USB (data cable): powers the Pico</text>
+<rect x="60.0" y="280.0" width="200.0" height="72.0" rx="6" fill="#cfe0ff" stroke="#1d2430" stroke-width="1.5"/>
+<text x="70.0" y="298.0" font-size="12" text-anchor="start" font-weight="bold" fill="#1d2430">VL53L1X ToF (0x29)</text>
+<text x="70.0" y="314.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">STEMMA QT cable 4209</text>
+<text x="70.0" y="327.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">red → 3V3 rail, black → GND rail</text>
+<polyline points="260.0,310.0 420.0,310.0 420.0,242.0 600.0,242.0" fill="none" stroke="#2165d1" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="480.0" y="237.0" font-size="10" text-anchor="start" font-weight="bold" fill="#1d2430">T3 SDA</text>
+<polyline points="260.0,326.0 420.0,326.0 420.0,266.0 600.0,266.0" fill="none" stroke="#d8a400" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="480.0" y="261.0" font-size="10" text-anchor="start" font-weight="bold" fill="#1d2430">T4 SCL</text>
+<rect x="60.0" y="368.0" width="200.0" height="80.0" rx="6" fill="#f4f6f8" stroke="#1d2430" stroke-width="1.5"/>
+<text x="70.0" y="386.0" font-size="12" text-anchor="start" font-weight="bold" fill="#1d2430">Status lamps</text>
+<text x="70.0" y="402.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">LED long leg to the resistor,</text>
+<text x="70.0" y="415.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">short leg → GND rail</text>
+<text x="70.0" y="428.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">green / yellow / red</text>
+<polyline points="260,362.0 600.0,362.0" fill="none" stroke="#2ea44f" stroke-width="2.5"/>
+<rect x="338.0" y="355.0" width="44.0" height="14.0" rx="3" fill="#fff7e6" stroke="#1d2430" stroke-width="1.5"/>
+<text x="360.0" y="366.0" font-size="10" text-anchor="middle" font-weight="bold" fill="#1d2430">330 Ω</text>
+<text x="480.0" y="357.0" font-size="10" text-anchor="start" font-weight="bold" fill="#1d2430">L1</text>
+<polyline points="260,386.0 600.0,386.0" fill="none" stroke="#e0a100" stroke-width="2.5"/>
+<rect x="338.0" y="379.0" width="44.0" height="14.0" rx="3" fill="#fff7e6" stroke="#1d2430" stroke-width="1.5"/>
+<text x="360.0" y="390.0" font-size="10" text-anchor="middle" font-weight="bold" fill="#1d2430">330 Ω</text>
+<text x="480.0" y="381.0" font-size="10" text-anchor="start" font-weight="bold" fill="#1d2430">L2</text>
+<polyline points="260,410.0 600.0,410.0" fill="none" stroke="#d22d2d" stroke-width="2.5"/>
+<rect x="338.0" y="403.0" width="44.0" height="14.0" rx="3" fill="#fff7e6" stroke="#1d2430" stroke-width="1.5"/>
+<text x="360.0" y="414.0" font-size="10" text-anchor="middle" font-weight="bold" fill="#1d2430">330 Ω</text>
+<text x="480.0" y="405.0" font-size="10" text-anchor="start" font-weight="bold" fill="#1d2430">L3</text>
+<rect x="60.0" y="470.0" width="200.0" height="130.0" rx="6" fill="#ffe28a" stroke="#1d2430" stroke-width="1.5"/>
+<text x="70.0" y="488.0" font-size="12" text-anchor="start" font-weight="bold" fill="#1d2430">FIT0450 encoders</text>
+<text x="70.0" y="504.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">+ (pin 6) → 5 V row (VBUS 40)</text>
+<text x="70.0" y="517.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">GND (pin 5) → GND rail</text>
+<text x="70.0" y="530.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">🔍 measure the pinout first</text>
+<text x="70.0" y="543.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">outputs are 5 V: always</text>
+<text x="70.0" y="556.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">through the divider</text>
+<polyline points="260.0,482.0 600.0,482.0" fill="none" stroke="#1f9a4a" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="277.0" y="475.0" width="46.0" height="14.0" rx="3" fill="#fff7e6" stroke="#1d2430" stroke-width="1.5"/>
+<text x="300.0" y="486.0" font-size="10" text-anchor="middle" font-weight="bold" fill="#1d2430">3.3 kΩ</text>
+<circle cx="350.0" cy="482.0" r="3.5" fill="#1f9a4a"/>
+<polyline points="350.0,482.0 350.0,640.0" fill="none" stroke="#1f9a4a" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="480.0" y="477.0" font-size="10" text-anchor="start" font-weight="bold" fill="#1d2430">E1 left A</text>
+<polyline points="260.0,506.0 600.0,506.0" fill="none" stroke="#2165d1" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="277.0" y="499.0" width="46.0" height="14.0" rx="3" fill="#fff7e6" stroke="#1d2430" stroke-width="1.5"/>
+<text x="300.0" y="510.0" font-size="10" text-anchor="middle" font-weight="bold" fill="#1d2430">3.3 kΩ</text>
+<circle cx="375.0" cy="506.0" r="3.5" fill="#2165d1"/>
+<polyline points="375.0,506.0 375.0,640.0" fill="none" stroke="#2165d1" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="480.0" y="501.0" font-size="10" text-anchor="start" font-weight="bold" fill="#1d2430">E2 left B</text>
+<polyline points="260.0,530.0 600.0,530.0" fill="none" stroke="#1f9a4a" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="277.0" y="523.0" width="46.0" height="14.0" rx="3" fill="#fff7e6" stroke="#1d2430" stroke-width="1.5"/>
+<text x="300.0" y="534.0" font-size="10" text-anchor="middle" font-weight="bold" fill="#1d2430">3.3 kΩ</text>
+<circle cx="400.0" cy="530.0" r="3.5" fill="#1f9a4a"/>
+<polyline points="400.0,530.0 400.0,640.0" fill="none" stroke="#1f9a4a" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="480.0" y="525.0" font-size="10" text-anchor="start" font-weight="bold" fill="#1d2430">E3 right A</text>
+<polyline points="260.0,554.0 600.0,554.0" fill="none" stroke="#2165d1" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="277.0" y="547.0" width="46.0" height="14.0" rx="3" fill="#fff7e6" stroke="#1d2430" stroke-width="1.5"/>
+<text x="300.0" y="558.0" font-size="10" text-anchor="middle" font-weight="bold" fill="#1d2430">3.3 kΩ</text>
+<circle cx="425.0" cy="554.0" r="3.5" fill="#2165d1"/>
+<polyline points="425.0,554.0 425.0,640.0" fill="none" stroke="#2165d1" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="480.0" y="549.0" font-size="10" text-anchor="start" font-weight="bold" fill="#1d2430">E4 right B</text>
+<rect x="343.0" y="647.0" width="14.0" height="30.0" rx="3" fill="#fff7e6" stroke="#1d2430" stroke-width="1.5"/>
+<text x="361.0" y="666.0" font-size="10" text-anchor="start" font-weight="bold" fill="#1d2430"></text>
+<polyline points="350.0,677.0 350.0,700.0" fill="none" stroke="#1b1b1b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="368.0" y="647.0" width="14.0" height="30.0" rx="3" fill="#fff7e6" stroke="#1d2430" stroke-width="1.5"/>
+<text x="386.0" y="666.0" font-size="10" text-anchor="start" font-weight="bold" fill="#1d2430"></text>
+<polyline points="375.0,677.0 375.0,700.0" fill="none" stroke="#1b1b1b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="393.0" y="647.0" width="14.0" height="30.0" rx="3" fill="#fff7e6" stroke="#1d2430" stroke-width="1.5"/>
+<text x="411.0" y="666.0" font-size="10" text-anchor="start" font-weight="bold" fill="#1d2430"></text>
+<polyline points="400.0,677.0 400.0,700.0" fill="none" stroke="#1b1b1b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="418.0" y="647.0" width="14.0" height="30.0" rx="3" fill="#fff7e6" stroke="#1d2430" stroke-width="1.5"/>
+<text x="436.0" y="666.0" font-size="10" text-anchor="start" font-weight="bold" fill="#1d2430"></text>
+<polyline points="425.0,677.0 425.0,700.0" fill="none" stroke="#1b1b1b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="350.0" y1="700.0" x2="425.0" y2="700.0" stroke="#1b1b1b" stroke-width="2" stroke-linecap="round"/>
+<line x1="387.0" y1="700.0" x2="387.0" y2="708.0" stroke="#1b1b1b" stroke-width="2" stroke-linecap="round"/>
+<line x1="378.0" y1="708.0" x2="396.0" y2="708.0" stroke="#1b1b1b" stroke-width="2" stroke-linecap="round"/>
+<line x1="381.0" y1="712.0" x2="393.0" y2="712.0" stroke="#1b1b1b" stroke-width="2" stroke-linecap="round"/>
+<line x1="384.0" y1="716.0" x2="390.0" y2="716.0" stroke="#1b1b1b" stroke-width="2" stroke-linecap="round"/>
+<text x="336.0" y="662.0" font-size="10" text-anchor="end" font-weight="bold" fill="#1d2430">4.7 kΩ ×4</text>
+<text x="60.0" y="715.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">Crossing wires without a dot are not connected.</text>
+<text x="60.0" y="625.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">Divider: 5 V × 4.7 / (3.3 + 4.7) ≈ 2.9 V at the pin.</text>
+<text x="60.0" y="640.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">T6: 2.5–3.1 V pass; &gt; 3.3 V unplug; &lt; 2.2 V stop and ask.</text>
+<rect x="400.0" y="800.0" width="620.0" height="110.0" rx="6" fill="#ffd2d2" stroke="#1d2430" stroke-width="1.5"/>
+<text x="410.0" y="818.0" font-size="12" text-anchor="start" font-weight="bold" fill="#1d2430"></text>
+<text x="410.0" y="834.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573"></text>
+<text x="410.0" y="847.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573"></text>
+<text x="410.0" y="860.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">ENA/ENB jumper caps REMOVED; 5 V regulator jumper ON; the 5V screw terminal stays EMPTY.</text>
+<text x="410.0" y="873.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">Header order on the module may differ: 🔍 read the print (often ENA IN1 IN2 IN3 IN4 ENB).</text>
+<text x="410.0" y="886.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">OUT1/OUT2 left motor, OUT3/OUT4 right motor, power: wiring-power.svg</text>
+<text x="690.0" y="818.0" font-size="12" text-anchor="middle" font-weight="bold" fill="#1d2430">L298N control header (F-M jumpers)</text>
+<rect x="474.0" y="822.0" width="32.0" height="16.0" rx="2" fill="#ffffff" stroke="#1d2430" stroke-width="1"/>
+<text x="490.0" y="834.0" font-size="9" text-anchor="middle" font-weight="bold" fill="#1d2430">ENA</text>
+<rect x="524.0" y="822.0" width="32.0" height="16.0" rx="2" fill="#ffffff" stroke="#1d2430" stroke-width="1"/>
+<text x="540.0" y="834.0" font-size="9" text-anchor="middle" font-weight="bold" fill="#1d2430">IN1</text>
+<rect x="824.0" y="822.0" width="32.0" height="16.0" rx="2" fill="#ffffff" stroke="#1d2430" stroke-width="1"/>
+<text x="840.0" y="834.0" font-size="9" text-anchor="middle" font-weight="bold" fill="#1d2430">IN2</text>
+<rect x="869.0" y="822.0" width="32.0" height="16.0" rx="2" fill="#ffffff" stroke="#1d2430" stroke-width="1"/>
+<text x="885.0" y="834.0" font-size="9" text-anchor="middle" font-weight="bold" fill="#1d2430">ENB</text>
+<rect x="919.0" y="822.0" width="32.0" height="16.0" rx="2" fill="#ffffff" stroke="#1d2430" stroke-width="1"/>
+<text x="935.0" y="834.0" font-size="9" text-anchor="middle" font-weight="bold" fill="#1d2430">IN3</text>
+<rect x="959.0" y="822.0" width="32.0" height="16.0" rx="2" fill="#ffffff" stroke="#1d2430" stroke-width="1"/>
+<text x="975.0" y="834.0" font-size="9" text-anchor="middle" font-weight="bold" fill="#1d2430">IN4</text>
+<polyline points="600.0,602.0 490.0,602.0 490.0,822.0" fill="none" stroke="#8a5a2b" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="486.0" y="596.0" font-size="10" text-anchor="end" font-weight="bold" fill="#1d2430">M1</text>
+<polyline points="600.0,626.0 540.0,626.0 540.0,822.0" fill="none" stroke="#d8a400" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="536.0" y="620.0" font-size="10" text-anchor="end" font-weight="bold" fill="#1d2430">M2</text>
+<polyline points="800.0,626.0 840.0,626.0 840.0,822.0" fill="none" stroke="#d8a400" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="844.0" y="620.0" font-size="10" text-anchor="start" font-weight="bold" fill="#1d2430">M3</text>
+<polyline points="800.0,602.0 885.0,602.0 885.0,822.0" fill="none" stroke="#8a5a2b" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="889.0" y="596.0" font-size="10" text-anchor="start" font-weight="bold" fill="#1d2430">M4</text>
+<polyline points="800.0,554.0 935.0,554.0 935.0,822.0" fill="none" stroke="#d8a400" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="939.0" y="548.0" font-size="10" text-anchor="start" font-weight="bold" fill="#1d2430">M5</text>
+<polyline points="800.0,530.0 975.0,530.0 975.0,822.0" fill="none" stroke="#d8a400" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="979.0" y="524.0" font-size="10" text-anchor="start" font-weight="bold" fill="#1d2430">M6</text>
+<circle cx="490.0" cy="740.0" r="3.5" fill="#8a5a2b"/>
+<polyline points="490.0,740.0 462.0,740.0" fill="none" stroke="#8a5a2b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="455.0" y="746.0" width="14.0" height="24.0" rx="3" fill="#fff7e6" stroke="#1d2430" stroke-width="1.5"/>
+<text x="451.0" y="762.0" font-size="10" text-anchor="end" font-weight="bold" fill="#1d2430">10 kΩ</text>
+<line x1="462.0" y1="770.0" x2="462.0" y2="778.0" stroke="#1b1b1b" stroke-width="2" stroke-linecap="round"/>
+<line x1="453.0" y1="778.0" x2="471.0" y2="778.0" stroke="#1b1b1b" stroke-width="2" stroke-linecap="round"/>
+<line x1="456.0" y1="782.0" x2="468.0" y2="782.0" stroke="#1b1b1b" stroke-width="2" stroke-linecap="round"/>
+<line x1="459.0" y1="786.0" x2="465.0" y2="786.0" stroke="#1b1b1b" stroke-width="2" stroke-linecap="round"/>
+<circle cx="885.0" cy="740.0" r="3.5" fill="#8a5a2b"/>
+<polyline points="885.0,740.0 913.0,740.0" fill="none" stroke="#8a5a2b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="906.0" y="746.0" width="14.0" height="24.0" rx="3" fill="#fff7e6" stroke="#1d2430" stroke-width="1.5"/>
+<text x="924.0" y="762.0" font-size="10" text-anchor="start" font-weight="bold" fill="#1d2430">10 kΩ</text>
+<line x1="913.0" y1="770.0" x2="913.0" y2="778.0" stroke="#1b1b1b" stroke-width="2" stroke-linecap="round"/>
+<line x1="904.0" y1="778.0" x2="922.0" y2="778.0" stroke="#1b1b1b" stroke-width="2" stroke-linecap="round"/>
+<line x1="907.0" y1="782.0" x2="919.0" y2="782.0" stroke="#1b1b1b" stroke-width="2" stroke-linecap="round"/>
+<line x1="910.0" y1="786.0" x2="916.0" y2="786.0" stroke="#1b1b1b" stroke-width="2" stroke-linecap="round"/>
+<text x="456.0" y="735.0" font-size="9" text-anchor="end" font-weight="normal" fill="#5b6573">pull-down</text>
+<text x="919.0" y="735.0" font-size="9" text-anchor="start" font-weight="normal" fill="#5b6573">pull-down</text>
+<polyline points="800.0,170.0 930.0,170.0" fill="none" stroke="#8a3fc7" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="940.0" y="174.0" font-size="11" text-anchor="start" font-weight="bold" fill="#1d2430">P3 → 5 V encoder row (NOT a rail)</text>
+<polyline points="800.0,218.0 930.0,218.0" fill="none" stroke="#1b1b1b" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="940.0" y="222.0" font-size="11" text-anchor="start" font-weight="bold" fill="#1d2430">P2 → breadboard GND rail</text>
+<polyline points="800.0,266.0 930.0,266.0" fill="none" stroke="#ef7d12" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="940.0" y="270.0" font-size="11" text-anchor="start" font-weight="bold" fill="#1d2430">P1 → breadboard 3V3 rail</text>
+<text x="940.0" y="236.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">P4: one black wire GND rail → GND_M (b) Wago</text>
+<rect x="1010.0" y="330.0" width="220.0" height="118.0" rx="6" fill="#c9f0f0" stroke="#1d2430" stroke-width="1.5"/>
+<text x="1020.0" y="348.0" font-size="12" text-anchor="start" font-weight="bold" fill="#1d2430">3 × TCRT5000 (AO pin)</text>
+<text x="1020.0" y="364.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">S1 left  → pin 31 GP26 ADC0</text>
+<text x="1020.0" y="377.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">S2 centre → pin 32 GP27 ADC1</text>
+<text x="1020.0" y="390.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">S3 right → pin 34 GP28 ADC2</text>
+<text x="1020.0" y="403.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">VCC → 3V3 rail (never 5 V)</text>
+<text x="1020.0" y="416.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">GND → GND rail; DO unused</text>
+<polyline points="800.0,314.0 960.0,314.0 960.0,368.0 1010.0,368.0" fill="none" stroke="#1f9a4a" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="860.0" y="309.0" font-size="10" text-anchor="start" font-weight="bold" fill="#1d2430">S3</text>
+<polyline points="800.0,362.0 945.0,362.0 945.0,384.0 1010.0,384.0" fill="none" stroke="#1f9a4a" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="860.0" y="357.0" font-size="10" text-anchor="start" font-weight="bold" fill="#1d2430">S2</text>
+<polyline points="800.0,386.0 930.0,386.0 930.0,400.0 1010.0,400.0" fill="none" stroke="#1f9a4a" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="860.0" y="381.0" font-size="10" text-anchor="start" font-weight="bold" fill="#1d2430">S1</text>
+<rect x="1010.0" y="470.0" width="220.0" height="150.0" rx="6" fill="#e7f6e7" stroke="#1d2430" stroke-width="1.5"/>
+<text x="1020.0" y="488.0" font-size="12" text-anchor="start" font-weight="bold" fill="#1d2430">PC817 E-stop sense</text>
+<text x="1020.0" y="504.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">pin 4 collector → pin 26 GP20</text>
+<text x="1020.0" y="517.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">pin 3 emitter → GND rail</text>
+<text x="1020.0" y="530.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">pin 1 anode ← 1 kΩ ← VBAT_SW</text>
+<text x="1020.0" y="543.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">pin 2 cathode → GND_M (b)</text>
+<text x="1020.0" y="556.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">1N4148 across 1–2, band on 1</text>
+<text x="1020.0" y="569.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">GP20 LOW = motor power present</text>
+<text x="1020.0" y="582.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">GP20 HIGH = E-stop pressed /</text>
+<text x="1020.0" y="595.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">fuse blown / battery flat</text>
+<polyline points="800.0,506.0 1010.0,506.0" fill="none" stroke="#5f6b78" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="860.0" y="501.0" font-size="10" text-anchor="start" font-weight="bold" fill="#1d2430">K4 ESTOP</text>
+<text x="810.0" y="438.0" font-size="9" text-anchor="start" font-weight="normal" fill="#5b6573">GP4/GP5 (6, 7) unconnected</text>
+<text x="24.0" y="950.0" font-size="11" text-anchor="start" font-weight="bold" fill="#c03030">Never: 5 V into any Pico or Pi pin (only the encoders are 5 V, always through dividers); a motor on a GPIO; VBUS or VSYS on the 3V3 rail.</text>
+<text x="24.0" y="972.0" font-size="11" text-anchor="start" font-weight="normal" fill="#5b6573">Generated by scripts/hw/make_diagrams.py from WIRING_GUIDE.md §1–§4 (pins checked against firmware/pico/src/car.cpp).</text>
+</svg>

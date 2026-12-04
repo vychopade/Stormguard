@@ -63,6 +63,7 @@
 #include "../common/sg_ipc.hpp"
 #include "../common/spsc_ring.hpp"
 #include "recorder.hpp"
+#include "stormguard/hw_calibration.hpp"
 #include "stormguard/telemetry.hpp"
 
 using namespace sg;
@@ -104,7 +105,10 @@ void usage() {
                "                   [--policy fifo|rr|other] [--period-ms 20] [--demand RPM]\n"
                "                   [--record run.sglog] [--cycle-csv cycles.csv] [--trace]\n"
                "                   [--vehicle] [--rwu-port 7601] [--heartbeat]\n"
-               "                   [--run-as UID[:GID]]\n");
+               "                   [--run-as UID[:GID]]\n"
+               "  car calibration (docs/hardware/COMPONENT_TESTING.md):\n"
+               "                   [--line-white L,C,R] [--line-black L,C,R] [--wheel-mm D]\n"
+               "                   [--track-mm W] [--wet-raw DRY,FILM] [--envelope predictive|reactive]\n");
 }
 
 // ------------------------------------------------------------------ time
@@ -567,6 +571,8 @@ int main(int argc, char** argv) {
   static Shared shared;
   g = &shared;
   Options& o = shared.opt;
+  CoreConfig calib;  // calibration options collect here, applied after the profile
+  bool calibrated = false;
   for (int i = 1; i < argc; ++i) {
     const std::string a = argv[i];
     const bool more = i + 1 < argc;
@@ -586,7 +592,17 @@ int main(int argc, char** argv) {
     else if (a == "--run-as" && more) {
       if (!priv::parse_run_as(argv[++i], o.run_as)) { usage(); return 2; }
     }
-    else { usage(); return 2; }
+    else {
+      const CalibrationResult c = more ? apply_calibration_option(calib, a.c_str(), argv[i + 1])
+                                       : CalibrationResult::NotMine;
+      if (c == CalibrationResult::NotMine) { usage(); return 2; }
+      if (c == CalibrationResult::BadValue) {
+        std::fprintf(stderr, "sg-controld: bad value for %s: %s\n", a.c_str(), argv[i + 1]);
+        return 2;
+      }
+      calibrated = true;
+      ++i;
+    }
   }
   if (o.control_policy < 0 || o.period_ms <= 0) {
     usage();
@@ -594,6 +610,27 @@ int main(int argc, char** argv) {
   }
 
   if (o.vehicle) apply_vehicle_profile(shared.cfg);
+  if (calibrated) {
+    if (!line_calibration_usable(calib.vehicle.line)) {
+      std::fprintf(stderr, "sg-controld: line white/black must differ by >= 200 counts on every channel\n");
+      return 2;
+    }
+    shared.cfg.vehicle.line = calib.vehicle.line;
+    shared.cfg.vehicle.wheel_diameter_m = calib.vehicle.wheel_diameter_m;
+    shared.cfg.vehicle.track_width_m = calib.vehicle.track_width_m;
+    shared.cfg.wet = calib.wet;
+    shared.cfg.envelope.reactive_baseline = calib.envelope.reactive_baseline;
+    const auto& l = shared.cfg.vehicle.line;
+    std::fprintf(stderr,
+                 "sg-controld: calibration white %.0f,%.0f,%.0f black %.0f,%.0f,%.0f wheel %.1f mm track %.1f mm "
+                 "wet %.0f..%.0f envelope %s\n",
+                 static_cast<double>(l.white[0]), static_cast<double>(l.white[1]), static_cast<double>(l.white[2]),
+                 static_cast<double>(l.black[0]), static_cast<double>(l.black[1]), static_cast<double>(l.black[2]),
+                 static_cast<double>(shared.cfg.vehicle.wheel_diameter_m * 1000.0f),
+                 static_cast<double>(shared.cfg.vehicle.track_width_m * 1000.0f),
+                 static_cast<double>(shared.cfg.wet.dry_raw), static_cast<double>(shared.cfg.wet.wet_raw),
+                 shared.cfg.envelope.reactive_baseline ? "reactive" : "predictive");
+  }
   shared.cfg.control_period = from_ms(o.period_ms);
   shared.core = std::make_unique<ControlCore>(shared.cfg, DataSource::Hardware);
   shared.core->set_timing_measured(true);

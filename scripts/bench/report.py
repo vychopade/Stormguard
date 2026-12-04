@@ -3,6 +3,7 @@
 
     scripts/bench/report.py benchmarks/results/ [--period-ms 20] [--deadline-us 5000]
 
+Writes summary.json, summary.md and summary.csv into the same folder.
 Per configuration it reports n, median, p95, p99 and max for:
   wake_latency  time from the ideal release instant to the control thread running
   period_jitter |(wake[i] - wake[i-1]) - period|
@@ -77,6 +78,17 @@ def fmt(v):
     return "-" if v is None else (f"{v:.1f}" if v < 100 else f"{v:.0f}")
 
 
+def write_summary_csv(path, results):
+    """One row per configuration and metric: easy to paste into a spreadsheet."""
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(["config", "metric", "n", "p50_us", "p95_us", "p99_us", "max_us", "cycles", "deadline_misses"])
+        for name, r in results.items():
+            for metric in ("wake_latency_us", "period_jitter_us", "exec_us", "tx_us"):
+                m = r[metric]
+                w.writerow([name, metric, m["n"], m["p50"], m["p95"], m["p99"], m["max"], r["cycles"], r["deadline_misses"]])
+
+
 def main(argv):
     args, opts, i = [], {}, 0
     while i < len(argv):
@@ -113,6 +125,7 @@ def main(argv):
             f"{fmt(j['p50'])} / {fmt(j['p99'])} / {fmt(j['max'])} | {fmt(r['exec_us']['p99'])} | {r['deadline_misses']} |"
         )
     (d / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    write_summary_csv(d / "summary.csv", results)
     print("\n".join(lines))
     return 0
 
