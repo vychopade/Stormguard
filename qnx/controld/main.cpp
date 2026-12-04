@@ -12,7 +12,13 @@
 //   server   inherits       name_attach("stormguard/control") server; answers
 //                           snapshot/event/command messages. QNX runs it at the
 //                           priority of the client that sent each message.
-//   recorder SCHED_OTHER    drains an SPSC ring of raw link bytes to disk.
+//   rwu      SCHED_OTHER    (--vehicle) TCP listener for Roadside Weather Unit
+//                           frames forwarded by the laptop bridge. Weather is
+//                           advisory: this thread is below every control thread
+//                           and a silent or missing RWU only makes the envelope
+//                           more conservative.
+//   recorder SCHED_OTHER    drains SPSC rings of raw link bytes and RWU frames
+//                           to disk.
 //
 // The ControlCore is shared under a priority-inheritance mutex; critical
 // sections are a few microseconds (frame ingest, one control cycle, snapshot
@@ -29,11 +35,13 @@
 #include <cstring>
 #include <fcntl.h>
 #include <memory>
+#include <netinet/in.h>
 #include <pthread.h>
 #include <sched.h>
 #include <string>
 #include <sys/dispatch.h>
 #include <sys/neutrino.h>
+#include <sys/socket.h>
 #include <sys/trace.h>
 #include <termios.h>
 #include <time.h>
@@ -62,6 +70,8 @@ struct Options {
   std::string cycle_csv;
   bool trace = false;
   float demand_rpm = 0.0f;
+  bool vehicle = false;  // car profile: guidance, two wheels, RWU input
+  int rwu_port = 7601;   // TCP port for forwarded RWU frames (0 = off)
 };
 
 int parse_policy(const char* s) {
@@ -78,7 +88,8 @@ void usage() {
   std::fprintf(stderr,
                "usage: sg-controld [-d /dev/ser1] [-b 115200] [--prio 40] [--rx-prio 42]\n"
                "                   [--policy fifo|rr|other] [--period-ms 20] [--demand RPM]\n"
-               "                   [--record run.sglog] [--cycle-csv cycles.csv] [--trace]\n");
+               "                   [--record run.sglog] [--cycle-csv cycles.csv] [--trace]\n"
+               "                   [--vehicle] [--rwu-port 7601]\n");
 }
 
 // ------------------------------------------------------------------ time
@@ -108,6 +119,8 @@ struct Shared {
   // recording
   SpscRing<std::uint8_t, 1 << 16> rec_ring;
   std::atomic<std::uint64_t> rec_overflow{0};
+  SpscRing<std::uint8_t, 1 << 14> rwu_ring;  // encoded RWU frames for the recorder
+  int rwu_listen_fd = -1;
   // per-cycle log for benchmarks (preallocated; written on exit)
   std::vector<ipc::CycleRecord> cycles;
   std::atomic<std::size_t> cycle_count{0};
@@ -285,6 +298,75 @@ void* control_thread(void*) {
   return nullptr;
 }
 
+// Roadside Weather Unit frames arrive over TCP from the laptop bridge
+// (dashboard/bridge), framed exactly as on the UART (COBS + CRC-16, 0x00
+// delimited). One client at a time; a new connection replaces nothing until
+// the previous one closes. Frames without kF2Rwu are ignored.
+void* rwu_thread(void*) {
+  pthread_setname_np(pthread_self(), "sg-rwu");
+  set_self_sched(SCHED_OTHER, 0);
+  const int lfd = g->rwu_listen_fd;
+  std::uint8_t buf[256];
+  while (!g->stop.load(std::memory_order_relaxed)) {
+    const int cfd = accept(lfd, nullptr, nullptr);
+    if (cfd < 0) {
+      if (errno == EINTR) continue;
+      if (g->stop.load()) break;
+      usleep(100000);
+      continue;
+    }
+    {
+      Lock l(g->mtx);
+      g->core->events().push(now_us(), EventSeverity::Info, "rwu_connected",
+                             "Roadside Weather Unit bridge connected");
+    }
+    proto::StreamDecoder dec;
+    while (!g->stop.load(std::memory_order_relaxed)) {
+      const ssize_t n = read(cfd, buf, sizeof buf);
+      if (n < 0 && errno == EINTR) continue;
+      if (n <= 0) break;
+      const Micros t = now_us();
+      for (ssize_t i = 0; i < n; ++i) {
+        proto::Decoded d;
+        if (!dec.push(buf[i], d) || d.type != proto::MsgType::Sensor) continue;
+        if ((d.sensor.flags2 & proto::kF2Rwu) == 0) continue;
+        if (!g->opt.record_path.empty()) {
+          std::uint8_t enc[proto::kMaxEncoded + 1];
+          const std::size_t len = proto::encode_sensor(d.sensor, enc, sizeof enc);
+          if (len > 1 && len - 1 <= 255 &&
+              !g->rwu_ring.push_block(reinterpret_cast<const std::uint8_t*>(&t), sizeof t,
+                                      static_cast<std::uint8_t>(len - 1), enc)) {
+            g->rec_overflow.fetch_add(1, std::memory_order_relaxed);
+          }
+        }
+        Lock l(g->mtx);
+        g->core->on_rwu_frame(d.sensor, t);
+      }
+    }
+    close(cfd);
+    Lock l(g->mtx);
+    g->core->events().push(now_us(), EventSeverity::Warning, "rwu_disconnected",
+                           "Roadside Weather Unit bridge disconnected");
+  }
+  return nullptr;
+}
+
+int open_rwu_listener(int port) {
+  const int fd = socket(AF_INET, SOCK_STREAM, 0);
+  if (fd < 0) return -1;
+  const int one = 1;
+  setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one);
+  sockaddr_in a{};
+  a.sin_family = AF_INET;
+  a.sin_port = htons(static_cast<std::uint16_t>(port));
+  a.sin_addr.s_addr = htonl(INADDR_ANY);
+  if (bind(fd, reinterpret_cast<sockaddr*>(&a), sizeof a) != 0 || listen(fd, 1) != 0) {
+    close(fd);
+    return -1;
+  }
+  return fd;
+}
+
 std::string handle_command(const char* json) {
   auto j = parse_flat_json(json);
   if (!j) return "malformed json";
@@ -384,21 +466,35 @@ void* recorder_thread(void*) {
   pthread_setname_np(pthread_self(), "sg-recorder");
   rt::Recorder rec;
   std::string err;
-  if (!rec.open(g->opt.record_path, "hardware", "sg-controld", err)) {
+  if (!rec.open(g->opt.record_path, "hardware", "sg-controld", err, g->opt.vehicle ? "vehicle" : "bench")) {
     std::fprintf(stderr, "sg-controld: record: %s\n", err.c_str());
     return nullptr;
   }
   std::uint8_t ts[sizeof(Micros)];
   std::uint8_t data[256];
   std::uint8_t n = 0;
+  static const char* hex = "0123456789abcdef";
   while (!g->stop.load(std::memory_order_relaxed)) {
+    bool any = false;
     if (g->rec_ring.pop_block(ts, sizeof ts, n, data)) {
       Micros t;
       std::memcpy(&t, ts, sizeof t);
       rec.rx(t, data, n);
-    } else {
-      usleep(5000);
+      any = true;
     }
+    if (g->rwu_ring.pop_block(ts, sizeof ts, n, data)) {
+      // Same line format as sg-sim, so sg-replay reproduces RWU input.
+      Micros t;
+      std::memcpy(&t, ts, sizeof t);
+      std::string line = "{\"cmd\":\"rwu\",\"hex\":\"";
+      for (std::uint8_t i = 0; i < n; ++i) {
+        line += hex[data[i] >> 4];
+        line += hex[data[i] & 15];
+      }
+      rec.command(t, line + "\"}");
+      any = true;
+    }
+    if (!any) usleep(5000);
   }
   return nullptr;
 }
@@ -441,6 +537,8 @@ int main(int argc, char** argv) {
     else if (a == "--cycle-csv" && more) o.cycle_csv = argv[++i];
     else if (a == "--demand" && more) o.demand_rpm = static_cast<float>(std::atof(argv[++i]));
     else if (a == "--trace") o.trace = true;
+    else if (a == "--vehicle") o.vehicle = true;
+    else if (a == "--rwu-port" && more) o.rwu_port = std::atoi(argv[++i]);
     else { usage(); return 2; }
   }
   if (o.control_policy < 0 || o.period_ms <= 0) {
@@ -448,6 +546,7 @@ int main(int argc, char** argv) {
     return 2;
   }
 
+  if (o.vehicle) apply_vehicle_profile(shared.cfg);
   shared.cfg.control_period = from_ms(o.period_ms);
   shared.core = std::make_unique<ControlCore>(shared.cfg, DataSource::Hardware);
   shared.core->set_timing_measured(true);
@@ -476,11 +575,24 @@ int main(int argc, char** argv) {
   pthread_create(&srv, nullptr, server_thread, nullptr);
   const bool recording = !o.record_path.empty();
   if (recording) pthread_create(&rec, nullptr, recorder_thread, nullptr);
+  pthread_t rwu{};
+  if (o.vehicle && o.rwu_port > 0) {
+    shared.rwu_listen_fd = open_rwu_listener(o.rwu_port);
+    if (shared.rwu_listen_fd < 0) {
+      // Not fatal: without RWU data the envelope stays conservative.
+      std::fprintf(stderr, "sg-controld: RWU listener on :%d failed: %s (continuing)\n", o.rwu_port,
+                   std::strerror(errno));
+    } else {
+      pthread_create(&rwu, nullptr, rwu_thread, nullptr);
+      std::fprintf(stderr, "sg-controld: vehicle profile, RWU frames on tcp :%d\n", o.rwu_port);
+    }
+  }
 
   while (!shared.stop.load()) pause();
 
   // Unblock threads: closing the fd ends read(); detach-on-exit for the rest.
   close(shared.fd);
+  if (shared.rwu_listen_fd >= 0) shutdown(shared.rwu_listen_fd, SHUT_RDWR);
   pthread_join(ctl, nullptr);
   write_cycle_csv();
   if (shared.rec_overflow.load()) {
@@ -490,5 +602,6 @@ int main(int argc, char** argv) {
   (void)rx;
   (void)srv;
   (void)rec;
+  (void)rwu;
   return 0;
 }

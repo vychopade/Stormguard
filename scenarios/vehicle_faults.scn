@@ -1,0 +1,37 @@
+# Car fault handling.
+# Demonstrates: roadside weather lost -> conservative envelope with the
+# reason shown; range sensor failure -> fixed low cap; car lifted off the
+# track -> line lost -> SAFE STOP; E-stop; UART link loss -> both the QNX
+# supervisor and the MCU watchdog stop the wheels.
+name: Vehicle faults
+description: RWU dropout, ToF failure, line loss, E-stop and link loss on the moving car.
+profile: vehicle
+seed: 29
+duration: 120
+
+0    set air_temp=7.0 humidity=55 pressure=1014 surface_temp=8.0 wetness=0 demand=90
+10   expect mode=normal rwu=alive mu>=0.75
+12   fault rwu kind=disconnect duration=12
+12   note Roadside weather unit unplugged for 12 s
+16   expect rwu=lost degraded=true mode=degraded mu<=0.50
+30   expect rwu=alive mode=normal
+32   fault range kind=invalid duration=6
+34   expect range_fallback=true speed_mps<=0.18
+45   expect range_fallback=false speed_mps>=0.25
+50   set lift=1
+50   note Car lifted off the track
+50.34 expect line_lost=true mode=safe_stop reason=line_lost
+53   expect speed_mps<=0.02
+55   set lift=0 place_s=0.3
+63   expect mode=normal line_lost=false
+66   expect speed_mps>=0.2
+70   estop on
+70.1 expect mode=estop
+72   expect speed_mps<=0.02
+75   estop off
+80   expect mode=normal
+85   fault link kind=disconnect duration=2
+85.3 expect link=lost mode=safe_stop mcu_failsafe=true
+87   expect speed_mps<=0.05
+95   expect link=alive mode=normal
+110  expect collision=false lateral<=0.03

@@ -1,28 +1,55 @@
 # Progress
 
-Last updated: 2026-12-03. The repository is **local only**. Publishing to
+Last updated: 2026-12-04. Direction: the vehicle (`docs/VEHICLE.md`). The repository is **local only**. Publishing to
 GitHub waits for the owner's approval.
 
 ## Verified (actually executed)
 
 | What | How it was checked | Result |
 |---|---|---|
-| Unit tests | `ctest --test-dir build` (gcc, Release) | 49 cases pass |
-| Scenario tests | 5 scenarios, all `expect` lines | pass |
-| Exact replay | `replay_*` ctest entries via `scripts/compare_runs.py` | 5 / 5 identical |
-| Sanitizers | `build-asan` (ASan + UBSan), same suite | 11 / 11 ctest entries pass |
-| Clang | Release build with clang++, `-Werror` | 11 / 11 pass |
-| QNX sources | `scripts/check_qnx_syntax.sh` (stub headers, g++) | type-check passes. **This is not a QNX build** |
-| Firmware | `pio run -e pico2_vendored` and `-e pico2_mlx90632_vendored` | Both build: RAM 2.0 % / 2.1 %, flash 1.2 % / 1.4 % |
-| Dashboard | `npm test` (5 bridge/weather tests), `npm run build` (tsc + vite) | pass |
-| Console end to end | sg-sim → bridge → browser; commands round trip (`set_demand`, `sim_set`, `fault`); disallowed command dropped | Works. Screenshots in `docs/img/` |
+| Unit tests | `sg_tests` (gcc, Release), 2026-12-04 | 69 cases pass |
+| Scenario tests | 10 scenarios (6 bench, 4 vehicle: track, obstacle, faults, freeze), all `expect` lines | pass |
+| Exact replay | `replay_*` ctest entries via `scripts/compare_runs.py`, including recorded RWU frames | 10 / 10 identical |
+| Predictive vs reactive A/B | `policy_ab` ctest entry (`scripts/eval_policies.py --check`, 75 % of reactive safe mobility) | pass; vehicle freezing drizzle overspeed 5473.1 → 24.6 rpm·s at 80 % safe mobility (sim) |
+| Sanitizers | `build-asan` (ASan + UBSan), same suite, 2026-12-04 | 22 / 22 ctest entries pass |
+| Clang | Release build with clang++, `-Werror`, 2026-12-04 | 22 / 22 pass |
+| QNX sources | `scripts/check_qnx_syntax.sh` (stub headers, g++), including the `--vehicle` RWU listener | type-check passes. **This is not a QNX build** |
+| Firmware | `pio run -e car_vendored -e car_l298n_vendored -e rwu_vendored -e pico2_vendored` (2026-12-04, after the revision-4 final driver change) | All four build. Car (Motoron): RAM 2.0 %, flash 1.2 % |
+| Dashboard | `npm test` (8 tests: weather gateway, RWU frame splitter and serial→TCP forwarding against a file and a local socket), `npm run build` (tsc + vite) | pass |
+| Console end to end | sg-sim (vehicle profile) → bridge → browser; car and safety-envelope panels render in both themes with no console errors | Works. Screenshots in `docs/img/` (vehicle freeze scenario at 1:59) |
 | Bench report tool | `scripts/bench/test_report.py` on a hand-written fixture | pass |
+
+## Simulation model (2026-12-04)
+
+The vehicle simulator now models the revision-4 car: 66 mm wheels, 150 mm
+track, line sensors 24 mm apart and 150 mm ahead of the axle over 25 mm
+tape, ToF 170 mm ahead, FIT0450 drive (150 rpm at full command, 3840
+counts per wheel rev) and the 0.5 s stall cut. The chassis numbers are
+design estimates until the car is measured. Two findings from the switch:
+
+* A box placed around a 0.5 m curve was only seen 7 cm away (the ToF looks
+  straight ahead), and the icy stop left a 3.9 cm gap. The obstacle
+  scenario now puts the box on a straight, as on the real track; the
+  limitation is documented in `docs/VEHICLE.md`.
+* The A/B mobility check was counting speed above the safe speed as
+  mobility, so a reactive car that ignored ice looked faster. It now
+  compares *safe mobility* (mean of min(speed, safe speed)) at the plan's
+  75 % threshold; raw mean speed is still in the table.
 
 ## Not yet verified
 
 * **QNX build with SDP 8.0, and running on a Pi.** Never compiled with `qcc`.
-* **Firmware on a real Pico 2.** It compiles but has never been flashed.
-  Sensor drivers, encoder sign, lamps and watchdog are unverified on hardware.
+  The RWU TCP listener has not run anywhere (no QNX target, and the
+  daemon depends on QNX APIs that only the stub check covers).
+* **Firmware on a real Pico 2.** `car` and `rwu` compile but have never been
+  flashed. Motoron, VL53L1X, DFR0022 line sensors (sensing height, polarity),
+  encoder signs, motor directions, the VIN duty cap, the 0.5 s stall cut,
+  the `H` hang test, lamps and watchdogs are unverified on hardware.
+* **The bridge reading a real RWU over USB.** Tested only against a file
+  standing in for the serial device.
+* **Any vehicle behaviour on hardware** (AC-1 to AC-11). The car exists only
+  in simulation; the parts are not yet ordered (revision-4 final list
+  approved for ordering by the owner 2026-12-04; the owner places the orders).
 * **MLX90632 temperature accuracy** on a wet, sub-zero tile.
 * **GitHub Actions.** The workflow is written but has never run. The
   firmware job uses the PlatformIO registry, which was blocked in the
@@ -30,13 +57,15 @@ GitHub waits for the owner's approval.
 * **Open-Meteo fetch.** It could not be reached from the development
   container. The gateway was built from the API documentation and tested
   against a fixture.
-* **Prices** marked "estimate" in the purchasing guide.
+* **Prices, stock and delivery dates** marked "estimate" in the purchasing
+  guide, the X2 chassis' fit for the FIT0450 shaft and the Pi under QNX with
+  the Active Cooler (fan control unknown).
 * **Any QNX timing number.** None exist yet.
 
 ## Next steps
 
-See `PROJECT_PLAN.md`, starting with M1 (hardware order, needs approval)
-and M2 (QNX toolchain).
+See `PROJECT_PLAN.md`: M1 (owner places the approved order, Dec 4) and M3
+(QNX toolchain, needs the owner's myQNX account or a machine with SDP 8.0).
 
 ## Resume commands
 
@@ -45,10 +74,10 @@ cmake -S . -B build && cmake --build build -j && ctest --test-dir build
 cmake -S . -B build-asan -DSG_SANITIZE=ON && cmake --build build-asan -j && ctest --test-dir build-asan
 scripts/check_qnx_syntax.sh
 (cd dashboard && npm ci && npm test && npm run build)
-scripts/fetch_firmware_libs.sh && (cd firmware/pico && pio run -e pico2_mlx90632_vendored)
+scripts/fetch_firmware_libs.sh && (cd firmware/pico && pio run -e car_vendored -e rwu_vendored)
 
-# live console in simulation
-./build/sim/sg-sim scenarios/demo_full.scn --realtime --speed 4 --port 7600 --loop &
+# live console in simulation (car)
+./build/sim/sg-sim scenarios/vehicle_freeze.scn --realtime --speed 4 --port 7600 &
 node dashboard/bridge/server.mjs --runtime 127.0.0.1:7600 --port 8080
 ```
 

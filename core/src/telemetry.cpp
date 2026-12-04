@@ -119,6 +119,9 @@ std::string snapshot_json(const Snapshot& s, const RuntimeInfo& info) {
   j.key("trend_c_per_min"); a.trend_valid ? j.num(a.trend_c_per_min, 3) : j.null();
   j.key("time_to_freeze_s"); a.time_to_freeze_s >= 0 ? j.num(a.time_to_freeze_s, 0) : j.null();
   j.kv("moisture", a.moisture, 2).kv("cold", a.cold, 2);
+  j.kv("ir_correction_c", a.ir_correction_c, 2);
+  j.kvb("freeze_observed", a.freeze_observed).kvb("freeze_plateau", a.freeze_plateau);
+  j.kv("conductivity_drop", a.conductivity_drop, 2);
   j.kv("explanation", a.explanation);
   j.key("factors").begin_arr();
   for (std::uint8_t i = 0; i < a.n_factors; ++i) {
@@ -152,8 +155,50 @@ std::string snapshot_json(const Snapshot& s, const RuntimeInfo& info) {
   j.kv("setpoint_rpm", s.control.setpoint_rpm, 1).kv("measured_rpm", s.control.measured_rpm, 1);
   j.kv("pwm_cmd", s.control.pwm, 0).kvi("pwm_applied", s.pwm_applied);
   j.kvb("motor_enable", s.control.motor_enable).kvb("motor_power", s.motor_power);
-  j.kvb("estop", s.estop).kvb("mcu_failsafe", s.mcu_failsafe);
+  j.kvb("estop", s.estop).kvb("mcu_failsafe", s.mcu_failsafe).kvb("driver_fault", s.driver_fault);
+  j.key("motor_current_a"); s.motor_current_a >= 0 ? j.num(s.motor_current_a, 3) : j.null();
   j.end_obj();
+
+  j.key("envelope").begin_obj();
+  j.kvb("enabled", s.envelope_enabled).kv("policy", envelope_policy_name(s.envelope.policy));
+  j.kv("mu_assumed", s.envelope.mu_assumed, 3).kv("mu_now", s.envelope.mu_now, 3);
+  j.kv("speed_scale", s.envelope.speed_scale, 3).kv("accel_scale", s.envelope.accel_scale, 3);
+  j.kv("cap_rpm", s.envelope.cap_rpm, 1).kv("accel_rpm_s", s.envelope.accel_rpm_s, 1);
+  j.kv("lookahead_penalty", s.envelope.lookahead_penalty, 3).kv("uncertainty_penalty", s.envelope.uncertainty_penalty, 3);
+  j.kv("driver", s.envelope.driver);
+  j.end_obj();
+
+  if (s.car.enabled) {
+    const CarState& c = s.car;
+    j.key("car").begin_obj();
+    j.key("line").begin_obj();
+    j.kvb("valid", c.line.valid).kvb("seen", c.line.seen).kv("position", c.line.position, 3);
+    j.key("darkness").begin_arr();
+    for (float d : c.line.darkness) j.num(d, 3);
+    j.end_arr();
+    j.kvb("lost", c.guidance.line_lost);
+    j.kvi("missing_ms", c.guidance.line_missing_for / kMicrosPerMs);
+    j.end_obj();
+    j.key("range_m"); c.range_m >= 0 ? j.num(c.range_m, 3) : j.null();
+    j.kvb("obstacle_hold", c.guidance.obstacle_hold).kvb("range_fallback", c.guidance.range_fallback);
+    j.key("obstacle_cap_rpm"); c.guidance.obstacle_cap_rpm >= 0 ? j.num(c.guidance.obstacle_cap_rpm, 1) : j.null();
+    j.kv("stop_distance_m", c.guidance.stop_distance_m, 3);
+    j.key("free_m"); c.guidance.free_m >= 0 ? j.num(c.guidance.free_m, 3) : j.null();
+    j.kv("forward_demand_rpm", c.guidance.forward_demand_rpm, 1).kv("steer_rpm", c.guidance.steer_rpm, 1);
+    j.kv("limiter", c.guidance.limiter);
+    j.kv("left_rpm", c.left_rpm, 1).kv("right_rpm", c.right_rpm, 1);
+    j.kv("pwm_left", c.wheels.left, 0).kv("pwm_right", c.wheels.right, 0);
+    j.kvi("pwm_applied_left", c.pwm_applied_l).kvi("pwm_applied_right", c.pwm_applied_r);
+    j.kv("speed_mps", c.speed_mps, 3).kv("odometer_m", c.odometer_m, 2);
+    j.kvb("motor_no_power", c.motor_no_power).kvb("motor_timeout", c.motor_timeout);
+    j.key("vbat_v"); c.vbat_v >= 0 ? j.num(c.vbat_v, 2) : j.null();
+    j.key("rwu").begin_obj();
+    j.kvb("alive", c.rwu.alive);
+    j.key("age_ms"); c.rwu.last_frame ? j.integer((s.t - c.rwu.last_frame) / kMicrosPerMs) : j.null();
+    j.kvi("frames", c.rwu.frames).kvi("seq_gaps", c.rwu.seq_gaps).kvi("losses", c.rwu.losses);
+    j.end_obj();
+    j.end_obj();
+  }
 
   j.key("forecast").begin_obj();
   j.kvb("valid", s.forecast.valid);

@@ -21,12 +21,20 @@ been compiled with QNX SDP 8.0 or run on a Pi. That is the next milestone in
   Pico 2   │   control thread FIFO 40  ─┼─ ControlCore              │  NDJSON      (laptop)
            │   server thread  (inherits client prio)  ◄─MsgSend────│
            │   recorder thread (low)    │                           │
+ TCP :7601 │   rwu thread (low, --vehicle)                          │
+ ◄─────────│  Roadside Weather Unit frames forwarded by the bridge  │
            └────────────────────────────┴───────────────────────────┘
 ```
 
 * **sg-controld** holds the whole safety decision: estimator, hazard engine,
   supervisor and speed controller (`core/`, the same code the tests and the
-  simulator run). It has no network socket.
+  simulator run). Its only network socket is the `--vehicle` RWU listener
+  on TCP 7601, served by a SCHED_OTHER thread below every control thread.
+  That socket carries the same CRC-checked binary frames as the UART, only
+  frames flagged as RWU frames are accepted, and a silent or disconnected
+  RWU only makes the envelope more conservative (stale after 2 s). It is
+  not authenticated: run the car on a private network or an Ethernet
+  tether.
 * **sg-telemetryd** asks for snapshots over QNX message passing and serves
   NDJSON on TCP. Because it is a separate process, a dashboard, a network
   stall or a bug in the JSON code cannot block or crash the control loop.
@@ -65,7 +73,31 @@ the firmware switched to `Serial` (USB). On a **Pi 4**, UART0 uses
 `devc-serpl011` at `0xfe201000`. Check the exact options against the QSTI
 image's own startup scripts before relying on them.
 
-## Build
+## Build (native QNX toolchain)
+
+**Status: not yet run.** The cloud workspace used so far has no QNX SDP, so
+only a stub-header type-check (`scripts/check_qnx_syntax.sh`) has run. That
+is not a QNX build. The steps below are what the first real build uses.
+
+**1. Host.** QNX lists Ubuntu 22.04/20.04 or RHEL 9 (x86_64) for SDP 8.0.
+`scripts/qnx/Dockerfile` gives an Ubuntu 22.04 build container if the
+machine runs something else; the SDP is mounted into it, never baked in.
+
+**2. SDP 8.0, unattended.** With a myQNX account and the free
+non-commercial licence from <https://www.qnx.com/getqnx> deployed in it:
+
+```sh
+export MYQNX_USER=… MYQNX_PASSWORD=… QSC_INSTALLER_URL=…   # installer URL copied from qnx.com
+scripts/qnx/install_sdp.sh          # QSC -> ~/qnxinstall, SDP 8.0 (com.qnx.qnx800) -> ~/qnx800
+```
+
+This follows QNX's headless-install guide: curl login, the
+`qnx-setup-lin.run … agree-to-license-terms` installer, then
+`qnxsoftwarecenter_clt` to activate the licence, mirror and
+`-installBaseline`. Credentials go through an options file because the CLI
+logs command-line passwords in cleartext.
+
+**3. Cross-compile.**
 
 ```sh
 source ~/qnx800/qnxsdp-env.sh
@@ -73,24 +105,48 @@ scripts/build_qnx.sh
 # build-qnx/qnx/sg-controld, sg-telemetryd, sg-load, and build-qnx/tests/sg_tests
 ```
 
-Copy them to the target (for example `scp` to `/data/stormguard/bin`).
+**4. Target image.** QNX's January 2026 release added a pre-built quick
+start image (QSTI) for the **Pi 5**; the install page documents the Pi 4
+package (`com.qnx.qnx800.quickstart.rpi4`). Find the Pi 5 package in QSC,
+flash it with Raspberry Pi Imager (custom image, no OS customisation), and
+set Wi-Fi in `wpa_supplicant.conf` on the boot partition.
+
+**5. Deploy and run the unit tests on QNX.**
+
+```sh
+scripts/qnx/deploy_pi.sh <pi-ip>     # scp to qnxuser@pi:~/stormguard/bin, runs sg_tests,
+                                     # saves benchmarks/results/qnx-tests-<date>.txt
+```
+
+To start the runtime at boot, add the launch lines below to
+`/system/etc/post_startup.sh` (as root).
 
 ## Run on the target
 
 ```sh
-cd /data/stormguard
+cd ~/stormguard
 bin/sg_tests                                   # unit tests, natively on QNX
-bin/sg-controld -d /dev/ser1 --record runs/$(date +%H%M).sglog &
+bin/sg-controld -d /dev/ser1 --vehicle --record runs/$(date +%H%M).sglog &
 bin/sg-telemetryd --port 7600 &
 ```
 
-On the laptop:
+`--vehicle` selects the car profile (`apply_vehicle_profile`: line
+guidance, two wheels, 110 rpm cap, RWU input on `--rwu-port`, default
+7601). Without it the daemon runs the original single-wheel bench.
+
+On the laptop, with the RWU Pico plugged in by USB:
 
 ```sh
 cd dashboard && npm run build
-node bridge/server.mjs --runtime <pi-ip>:7600 --lat 53.55 --lon -113.49
-# open http://localhost:8080
+node bridge/server.mjs --runtime <pi-ip>:7600 --rwu /dev/ttyACM0 --lat 53.55 --lon -113.49
+# macOS: --rwu /dev/cu.usbmodem…   open http://localhost:8080
 ```
+
+The bridge forwards RWU frames to `<pi-ip>:7601` (override with
+`--rwu-to`) and drops them while the car is offline rather than queueing
+stale weather. RWU frames are recorded in the `.sglog` as `rwu` command
+lines, so `sg-replay` reproduces a hardware run including its weather
+input.
 
 ## Scheduling benchmark
 

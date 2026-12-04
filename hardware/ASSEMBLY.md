@@ -1,57 +1,138 @@
-# Assembly, bring-up and calibration
+# Assembly, bring-up and calibration (revision 4 final: car + Roadside Weather Unit)
 
-## Bench layout
+Pins and wiring: `WIRING.md`. Parts: `PURCHASING_GUIDE.md`. Architecture:
+`docs/VEHICLE.md`. Nothing here has been built yet (2026-12-04); the
+dimensions are design estimates that the simulator and the firmware assume
+(`core/include/stormguard/config.hpp`, `VehicleConfig`). Measure at
+assembly and change the config if the build differs.
+
+## 1. Car layout (X2 Robotics 4WD clear chassis, two decks, nose up)
+
+```
+ TOP DECK (~26 × 15 cm)                      LOWER DECK and below
+ ┌──────────────── nose ────────────────┐    ┌──────────────── nose ────────────────┐
+ │ VL53L1X on the front edge, looking   │    │ ball caster (#955) on M3 standoffs   │
+ │ forward, nothing in its 27° cone     │    │ 3 × DFR0022 under the nose, 24 mm    │
+ │ breadboard: Pico 2 #1, lamps G/A/R,  │    │ apart, ~10 mm above the floor,       │
+ │ dividers, PC817, pull-ups            │    │ centred on the car's axis            │
+ │ E-stop box (screwed down)            │    │ Motoron on foam tape, Wagos, fuse,   │
+ │ Pi 5 + Active Cooler on standoffs    │    │ C1/D1 on the Wagos                   │
+ │ power bank (strapped)                │    │ 6×AA NiMH holder, switch reachable   │
+ │                                      │    │ [wheel] FIT0450 ═══ ═══ FIT0450 [wheel] │ ← rear axle
+ └──────────────────────────────────────┘    └──────────────────────────────────────┘
+```
+
+* **Drive.** Mount the two FIT0450 in the kit's **rear** motor positions;
+  leave the front motor positions empty (keep the kit motors as spares).
+  Check that the kit wheels fit the FIT0450 shaft before final assembly.
+* **Wheel track and diameter.** The config assumes 150 mm (tyre centre to
+  centre) and 66 mm. Measure and change `VehicleConfig::track_width_m` /
+  `wheel_diameter_m`.
+* **Caster.** The axle sits about 33 mm above the floor. Shim the caster
+  with M3 nylon standoffs until the lower deck is level or slightly
+  nose-down. Use the deck's slots; drill two 3 mm holes only if none line
+  up (acrylic drills easily; go slowly).
+* **Line sensors ahead of the axle** give the steering loop look-ahead:
+  put them at the very front, roughly 15–20 cm ahead of the axle on this
+  chassis. Hang them from the lower deck on M3 standoffs so their height
+  can be changed. DFRobot does not state a sensing height; start at
+  ~10 mm.
+* **E-stop.** Screw the Omron control box to the top deck through its base
+  holes and the deck's slots (M3 or M4 screws with nuts), button up and
+  reachable from any side. Battery leads enter through the box's cable
+  entry; strain-relieve them with a zip tie. Never mount it with tape only.
+* **Weight low and between the wheels.** Battery holder and power bank go
+  near the rear axle so the caster carries little load. Strap the power
+  bank with zip ties or a hook-and-loop strap.
+* **Pi.** Active Cooler fitted, Pi on M2.5 standoffs with the cooler's
+  air gap clear. Route the UART jumpers (Pi pins 6, 8, 10) to the
+  breadboard.
+* **Motor power stays on the Wagos** (battery, fuse, E-stop, C1, D1,
+  Motoron VIN), never on the breadboard. Keep motor leads away from the
+  encoder and I2C wires.
+
+## 2. Test stand
+
+Two wood blocks (≥ 5 cm) under the deck, one at each side of the axle, so
+both wheels spin freely. Every first power-up, watchdog check, envelope
+check and fault injection (AC-1 to AC-6) happens here, where the car cannot
+run away. Keep the E-stop reachable.
+
+## 3. Track
+
+* **25 mm (1″) matte black gaffer tape** on a light, matte floor or white
+  poster board. The width matches the 24 mm sensor spacing. The simulated oval is two 1.5 m straights joined by 0.5 m radius
+  ends (6.14 m per lap); anything close to that will do.
+* No curve tighter than about 0.4 m radius. Avoid tape joints across the
+  line on the straights (a glossy joint can read as white).
+* The obstacle is a cardboard box at least 10 cm tall, placed on the
+  straight, with a matte face toward the car.
+
+## 4. Roadside Weather Unit
 
 ```
    ┌──────────────── 30 × 30 cm tile ────────────────┐
    │   YL-69 fork lying flat, taped at the far edge  │
-   │                                                 │
-   │   DS18B20 probe taped flat, thermal paste       │      MLX90632 on a bracket,
-   │   under the tape                                │◄──── 5–10 cm above the tile,
-   │                    ◎ IR spot                    │      aimed at the spot beside
-   └─────────────────────────────────────────────────┘      the DS18B20
-   BME280 beside the tile, ~10 cm up, shaded from the IR sensor
-
-   Wheel on the gearmotor, mounted at the tile edge; E-stop in reach.
+   │   DS18B20 probe taped flat (thermal paste under │
+   │   the tape)                                     │
+   └─────────────────────────────────────────────────┘
+   BME280 ~10 cm up beside the tile, out of the spray.
+   Pico 2 #2 and breadboard on a board above and behind the tile; USB to the laptop.
 ```
 
-* Mount the IR sensor so its field of view sees only the tile. The
-  MLX90632's field of view is wide, so closer is better.
-* Put the DS18B20 within a few cm of the IR spot. The two disagreeing is
-  how the system detects a dirty lens, a bad mount or a failed sensor.
-* Keep the BME280 out of the spray when the tile is wetted.
+* Revision 4 has no IR sensor: the DS18B20 alone measures the surface,
+  and the hazard engine reports lower surface confidence. An MLX90614 can
+  be added later (the firmware reads one at 0x5A if fitted).
+* The tile can go into a freezer; the electronics never do. Only the
+  probes reach the tile.
 
-## Bring-up order
+## 5. Bring-up order
 
-1. **Pico alone (USB to a laptop).** Flash it:
-   `cd firmware/pico && pio run -e pico2_mlx90632 -t upload`.
-   Leave the 12 V supply off. The red LED should flash: no commands are
-   arriving, so the command watchdog keeps the motor off.
-2. **Sensors.** With the Pico wired to the Pi over UART and QNX running
-   `sg-controld`, the Sensors panel shows each channel as `ok`. A channel
-   that stays `missing` means it is not wired or not answering.
-3. **Encoder.** Turn the wheel by hand. Wheel speed must become nonzero
-   with the correct sign.
-4. **Motor.** Connect 12 V with the E-stop released. Move the demand slider
-   a little. Press the E-stop: the motor must stop, the dashboard must show
-   `Motor supply: cut by E-stop`, and the mode must become EMERGENCY STOP.
-5. **Watchdog.** Stop `sg-controld` (Ctrl-C). After 200 ms without commands the Pico ramps
-   PWM to zero and flashes red, independent of QNX.
+Flash with `cd firmware/pico && pio run -e car -t upload` (car) and
+`-e rwu -t upload` (RWU), or the `*_vendored` envs if the PlatformIO
+registry is unreachable. (`car_l298n` is the L298N fallback build.)
 
-## Calibration
+1. **Car Pico alone, on the stand.** USB to the laptop, motor battery off.
+   The red LED flashes: no commands, so the watchdog keeps the motors off.
+2. **Pi + QNX.** Connect the UART (`WIRING.md` §2) and run
+   `sg-controld -d /dev/ser1 --vehicle` and `sg-telemetryd`. In the console
+   the MCU link is `alive` with no CRC errors, and the Car panel shows the
+   three line-sensor bars moving when you pass a white card and black tape
+   under the nose.
+3. **ToF.** Move a hand in front of the nose: Range ahead follows it;
+   nothing in front reads "beyond 4 m".
+4. **Encoders.** Turn each wheel forward by hand: its wheel speed must be
+   positive. If not, flip `kEncFlip` for that side in `car.cpp`.
+5. **Motors, still on the stand.** Batteries in, E-stop released. Set a
+   small demand: both wheels must turn forward. If one turns backward,
+   flip `kMotorFlip` for that side (not the wires). Motor battery shows a
+   voltage in the Car panel.
+6. **E-stop.** Press it: both wheels stop at once, the console shows
+   E-STOP within 100 ms (AC-2), and the Motoron's "no power" flag and GP20
+   both report it. Release → 2 s hold → resume.
+7. **Watchdogs.** `slay sg-controld`: within 200 ms the Pico ramps the
+   wheels to zero and flashes red (AC-3). Then, with a wheel turning, send
+   `H` on the car Pico's USB serial console: the Pico freezes with its
+   pins driven, the Motoron must coast the wheels within 250 ms (AC-4),
+   and the RP2350 watchdog resets the Pico at 500 ms.
+8. **RWU.** Plug the RWU into the laptop and start the bridge with
+   `--rwu /dev/ttyACM0` (`docs/QNX.md`). The Car panel shows the roadside
+   weather unit `alive`; unplugging it makes it stale after 2 s and the
+   envelope falls back to its conservative value (AC-10).
+9. **Track.** Off the stand, on the line, low demand first (AC-7 to AC-9).
 
-**Wetness.** Read `wet_raw` from the Diagnostics view or a recording with
-the fork dry, then with the tile wetted by a spray bottle. Put both values
-into `WetCalibration` (`dry_raw`, `wet_raw`) in
-`core/include/stormguard/config.hpp`. The defaults (300 / 2600) are
-placeholders until measured.
+## 6. Calibration
 
-**IR vs contact.** With the tile at room temperature and dry, the two
-surface readings should agree within the 2.5 °C agreement band. Record the
-offset. If it is consistently above 1 °C, check the mount before changing
-anything in software.
+See `docs/CALIBRATION.md`: ice-point checks for both surface sensors, IR
+emissivity, wetness end points and the freeze signature. For the line
+sensors, read the raw values on white and on tape (Diagnostics view) and
+set `LineCalibration` white/black per channel. The defaults (350 / 3300)
+are QRE1113 values used by the simulator; the DFR0022 will differ and may
+read higher on white, which the calibration handles. Adjust the sensor
+height first so white and tape are far apart.
 
-**Cold test.** Put the tile outside (Edmonton in December), or in a freezer,
-for 20 minutes. Bring it in and mist it. The surface warms through 0 °C
-while wet, which exercises the real IcingLikely → IcingPossible → Wet path
-on real data. Record this run with `--record` for the video and for replay.
+**Cold test (the demo).** Chill the tile outside (Edmonton in December) or
+in a freezer for 20 minutes, bring it to the RWU and mist it. As the film
+freezes the wetness reading collapses while the surface holds near 0 °C;
+StormGuard must report the freeze and the car must already be slowing.
+Record with `--record` for the video and for replay.

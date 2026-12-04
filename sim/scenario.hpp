@@ -26,6 +26,7 @@ struct Scenario {
   std::string description;
   std::uint64_t seed = 1;
   double duration = 60.0;
+  std::string profile = "bench";    ///< "bench" (single wheel) or "vehicle" (car + roadside weather unit)
   std::vector<ScenarioStep> steps;  ///< sorted by time (stable)
 };
 

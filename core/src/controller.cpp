@@ -13,12 +13,13 @@ void SpeedController::reset() {
 }
 
 ControlOutput SpeedController::step(Mode mode, float demand_rpm, float measured_rpm,
-                                    bool measured_valid, float dt_s) {
+                                    bool measured_valid, float dt_s, const Envelope* env) {
   ControlOutput o;
   dt_s = clampf(dt_s, 0.0f, 0.1f);  // a long stall must not cause a huge step
   const auto& lim = cfg_.limits[static_cast<std::size_t>(mode)];
   o.demand_rpm = clampf(demand_rpm, -cfg_.max_rpm, cfg_.max_rpm);
-  o.cap_rpm = cfg_.max_rpm * lim.speed_cap;
+  const bool driving = mode != Mode::SafeStop && mode != Mode::EStop;
+  o.cap_rpm = (env && driving) ? env->cap_rpm : cfg_.max_rpm * lim.speed_cap;
   o.measured_rpm = measured_rpm;
 
   if (mode == Mode::EStop) {
@@ -30,7 +31,8 @@ ControlOutput SpeedController::step(Mode mode, float demand_rpm, float measured_
   }
 
   float target = clampf(o.demand_rpm, -o.cap_rpm, o.cap_rpm);
-  const float accel = mode == Mode::SafeStop ? cfg_.safe_stop_decel_rpm_s : lim.accel_rpm_s;
+  const float accel = mode == Mode::SafeStop ? cfg_.safe_stop_decel_rpm_s
+                                             : ((env && driving) ? env->accel_rpm_s : lim.accel_rpm_s);
   // Decelerating toward a lower cap is always allowed at least at the
   // safe-stop rate, so a mode change can never be delayed by a gentle ramp.
   const bool slowing = std::fabs(target) < std::fabs(setpoint_);

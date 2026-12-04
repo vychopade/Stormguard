@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "scenario.hpp"
+#include "safety_metrics.hpp"
 #include "sim_world.hpp"
 #include "stormguard/config.hpp"
 #include "stormguard/control_core.hpp"
@@ -44,6 +45,13 @@ class SimRunner {
   SimWorld& world() { return world_; }
   const std::vector<ExpectResult>& results() const { return results_; }
   bool all_passed() const;
+  const SafetyMetrics& metrics() const { return metrics_; }
+  struct CarMetrics {
+    double min_gap_m = 1e9;      ///< closest bumper-to-obstacle distance (truth)
+    double max_lateral_m = 0.0;  ///< largest |offset| of the car centre from the tape
+    bool collided = false;
+  };
+  const CarMetrics& car_metrics() const { return car_metrics_; }
 
   /// Called every 100 ms of simulated time with a fresh snapshot.
   std::function<void(const Snapshot&)> on_telemetry;
@@ -63,6 +71,8 @@ class SimRunner {
   Scenario sc_;
   const CoreConfig& cfg_;
   SimWorld world_;
+  SafetyMetrics metrics_;
+  CarMetrics car_metrics_;
   std::unique_ptr<ControlCore> core_;  // large (histograms): keep off the stack
   proto::StreamDecoder dec_;
   Micros now_ = 0;

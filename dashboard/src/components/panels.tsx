@@ -1,7 +1,7 @@
 // Side-column panels of the live view. Each renders only what the runtime
 // reported; missing values show an em dash, never a placeholder number.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { EventT, Gateway, Telemetry } from '../types';
+import type { EventT, Gateway, Mode, Telemetry } from '../types';
 import {
   CHANNEL_LABEL, DASH, HAZARD_LABEL, HAZARD_STATUS, HEALTH_STATUS, MODE_LABEL, MODE_STATUS, UNIT_LABEL,
   fmt, fmtAgo, fmtClock, fmtDuration, fmtSigned, type Status,
@@ -35,6 +35,24 @@ function Meter({ value, max, status }: { value: number; max: number; status: Sta
 
 const riskStatus = (r: number): Status => (r >= 70 ? 'crit' : r >= 45 ? 'serious' : r >= 20 ? 'warn' : 'ok');
 
+// Supervisor state ladder, least to most restrictive. Degraded sits beside
+// Restricted (same speed cap, different cause), E-stop is the hardware state.
+const LADDER: Mode[] = ['normal', 'caution', 'restricted', 'degraded', 'severe', 'safe_stop', 'estop'];
+const LADDER_SHORT: Record<Mode, string> = {
+  normal: 'NORM', caution: 'CAUT', restricted: 'RSTR', degraded: 'DEGR', severe: 'SEVR', safe_stop: 'SAFE', estop: 'E-STOP',
+};
+function ModeLadder({ active }: { active: Mode }) {
+  return (
+    <ol class="ladder" aria-label="Supervisor modes">
+      {LADDER.map((x) => (
+        <li key={x} class={x === active ? `on bg-${MODE_STATUS[x]}` : ''} aria-current={x === active ? 'step' : undefined} title={MODE_LABEL[x]}>
+          {LADDER_SHORT[x]}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 // ------------------------------------------------------------------ state
 export function StatePanel({ tm }: { tm: Telemetry }) {
   const m = tm.mode;
@@ -52,8 +70,9 @@ export function StatePanel({ tm }: { tm: Telemetry }) {
               <StatusIcon status={ms} size={16} />
               {MODE_LABEL[m.active]}
             </div>
+            <ModeLadder active={m.active} />
             <div class="mode-sub">
-              Reason: {m.reason || DASH}
+              Reason: {(m.reason || DASH).replace(/_/g, ' ')}
               {pending && <> · pending {MODE_LABEL[m.pending]}</>}
               {m.recovery_remaining_s > 0 && <> · recovery in {m.recovery_remaining_s.toFixed(1)} s</>}
             </div>
@@ -106,6 +125,16 @@ export function StatePanel({ tm }: { tm: Telemetry }) {
           <dd class="num">
             {fmt(h.wetness, 2)} {h.wet ? '(wet)' : '(dry)'}
           </dd>
+          <dt title="Inferred from the conductivity collapse at or below 0.5 °C; a plateau near 0 °C is supporting evidence">Film state (inferred)</dt>
+          <dd>
+            {h.freeze_observed ? (
+              <StatusLabel status="crit">
+                frozen (−{fmt((h.conductivity_drop ?? 0) * 100, 0)}%{h.freeze_plateau ? ', plateau' : ''})
+              </StatusLabel>
+            ) : h.wet ? 'liquid' : 'none detected'}
+          </dd>
+          <dt>IR emissivity correction</dt>
+          <dd class="num">{h.ir_correction_c == null ? DASH : `${fmtSigned(h.ir_correction_c, 2)} °C`}</dd>
         </dl>
       </Section>
       <Section title="Contributing factors" aside="additive points">
@@ -176,6 +205,12 @@ export function VehiclePanel({ tm, readOnly }: { tm: Telemetry; readOnly: boolea
         <dt>PWM commanded / applied</dt>
         <dd class="num">
           {v.pwm_cmd} / {v.pwm_applied}
+        </dd>
+        <dt>Motor current (driver CS)</dt>
+        <dd class="num">{v.motor_current_a == null ? 'not measured' : fmt(v.motor_current_a, 2, 'A')}</dd>
+        <dt>Motor driver</dt>
+        <dd>
+          <StatusLabel status={v.driver_fault ? 'crit' : 'ok'}>{v.driver_fault ? 'FAULT asserted' : 'no fault'}</StatusLabel>
         </dd>
         <dt>Motor enable</dt>
         <dd>{v.motor_enable ? 'enabled' : 'disabled'}</dd>
@@ -401,5 +436,143 @@ export function EventTable({ events, limit, compact }: { events: EventT[]; limit
         ))}
       </tbody>
     </table>
+  );
+}
+
+// ------------------------------------------------------------------ envelope
+const DRIVER_LABEL: Record<string, string> = {
+  dry: 'dry surface',
+  wet: 'wet surface',
+  wet_below_zero: 'wet and below 0 °C',
+  moisture: 'moisture present',
+  moisture_cold: 'moisture near freezing',
+  film_frozen: 'film freeze observed',
+  freeze_predicted: 'freeze predicted ahead',
+  low_confidence: 'low confidence in the surface estimate',
+};
+export function EnvelopePanel({ tm }: { tm: Telemetry }) {
+  const e = tm.envelope;
+  if (!e) return null;
+  const st: Status = !e.enabled ? 'muted' : e.speed_scale >= 0.9 ? 'ok' : e.speed_scale >= 0.6 ? 'warn' : 'serious';
+  return (
+    <Section title="Safety envelope" aside={e.enabled ? `${e.policy} policy` : 'off'}>
+      <dl class="kv">
+        <dt>Driven by</dt>
+        <dd>
+          <StatusLabel status={st}>{DRIVER_LABEL[e.driver] ?? e.driver}</StatusLabel>
+        </dd>
+        <dt>Friction assumed (μ)</dt>
+        <dd class="num">
+          {fmt(e.mu_assumed, 2)} <span class="dim">now {fmt(e.mu_now, 2)}</span>
+        </dd>
+        <dt>Speed cap</dt>
+        <dd class="num">{fmt(e.cap_rpm, 0, 'rpm')}</dd>
+      </dl>
+      <Meter value={e.speed_scale} max={1} status={st} />
+      <dl class="kv" style={{ marginTop: '6px' }}>
+        <dt>Acceleration limit</dt>
+        <dd class="num">{fmt(e.accel_rpm_s, 0, 'rpm/s')}</dd>
+        <dt>Look-ahead / uncertainty penalty</dt>
+        <dd class="num">
+          {fmt(e.lookahead_penalty, 2)} / {fmt(e.uncertainty_penalty, 2)}
+        </dd>
+      </dl>
+      <p class="note">μ is an assumption per surface class, not a measurement.</p>
+    </Section>
+  );
+}
+
+// ------------------------------------------------------------------ car
+const LIMITER_LABEL: Record<string, string> = {
+  demand: 'driver demand',
+  curve: 'curve slowdown',
+  obstacle: 'obstacle ahead',
+  obstacle_hold: 'holding for obstacle',
+  range_sensor: 'range sensor unusable',
+};
+
+/** Three line-sensor bars plus the computed line position (−1 left … +1 right). */
+function LineStrip({ line }: { line: NonNullable<Telemetry['car']>['line'] }) {
+  const x = 50 + Math.max(-1, Math.min(1, line.position)) * 40;
+  return (
+    <svg class="linestrip" viewBox="0 0 100 34" role="img" aria-label={`Line sensors ${line.darkness.map((d) => d.toFixed(2)).join(', ')}; position ${line.position.toFixed(2)}`}>
+      {line.darkness.map((d, i) => {
+        const cx = 10 + i * 40;
+        const h = Math.max(0, Math.min(1, d)) * 22;
+        return (
+          <g key={i}>
+            <rect x={cx - 6} y={2} width={12} height={22} rx={2} class="ls-bg" />
+            <rect x={cx - 6} y={24 - h} width={12} height={h} rx={2} class="ls-fg" />
+          </g>
+        );
+      })}
+      <line x1={10} x2={90} y1={30} y2={30} class="ls-axis" />
+      {line.seen && <circle cx={x} cy={30} r={3} class="ls-pos" />}
+    </svg>
+  );
+}
+
+export function CarPanel({ tm }: { tm: Telemetry }) {
+  const c = tm.car;
+  if (!c) return null;
+  const lineSt: Status = !c.line.valid ? 'crit' : c.line.lost ? 'crit' : c.line.seen ? 'ok' : 'warn';
+  const lineText = !c.line.valid ? 'no sensor data' : c.line.lost ? 'lost' : c.line.seen ? `on line, ${fmtSigned(c.line.position, 2)}` : `searching ${c.line.missing_ms} ms`;
+  // The governor's cap matters only when it is below what the envelope allows.
+  const obsLimits = c.obstacle_cap_rpm != null && c.obstacle_cap_rpm < (tm.envelope?.cap_rpm ?? tm.vehicle.cap_rpm);
+  const obsSt: Status = c.range_fallback ? 'serious' : c.obstacle_hold ? 'crit' : obsLimits ? 'warn' : 'ok';
+  const rwuSt: Status = c.rwu.alive ? 'ok' : 'serious';
+  // Guidance reports its own limiter; the envelope cap is applied after it.
+  const envLimits = c.limiter === 'demand' && tm.envelope?.enabled && c.forward_demand_rpm > tm.envelope.cap_rpm + 0.5;
+  const limiter = envLimits ? 'safety envelope' : (LIMITER_LABEL[c.limiter] ?? c.limiter);
+  return (
+    <Section title="Car" aside={`limited by ${limiter}`}>
+      <LineStrip line={c.line} />
+      <dl class="kv">
+        <dt>Line</dt>
+        <dd>
+          <StatusLabel status={lineSt}>{lineText}</StatusLabel>
+        </dd>
+        <dt>Range ahead</dt>
+        <dd class="num">{c.range_m == null ? DASH : c.range_m >= 3.99 ? 'beyond 4 m' : fmt(c.range_m, 2, 'm')}</dd>
+        <dt>Stopping distance</dt>
+        <dd class="num">{fmt(c.stop_distance_m, 2, 'm')}</dd>
+        <dt>Obstacle governor</dt>
+        <dd>
+          <StatusLabel status={obsSt}>
+            {c.range_fallback ? 'range unusable, slow cap' : c.obstacle_hold ? 'holding' : obsLimits ? `cap ${fmt(c.obstacle_cap_rpm, 0)} rpm` : 'path clear'}
+          </StatusLabel>
+        </dd>
+        <dt>Forward / steer</dt>
+        <dd class="num">
+          {fmt(c.forward_demand_rpm, 0)} / {fmtSigned(c.steer_rpm, 0)} rpm
+        </dd>
+        <dt>Wheels left / right</dt>
+        <dd class="num">
+          {fmt(c.left_rpm, 0)} / {fmt(c.right_rpm, 0)} rpm
+        </dd>
+        <dt>PWM left / right</dt>
+        <dd class="num">
+          {c.pwm_applied_left} / {c.pwm_applied_right}
+        </dd>
+        <dt>Speed · odometer</dt>
+        <dd class="num">
+          {fmt(c.speed_mps, 2, 'm/s')} · {fmt(c.odometer_m, 0, 'm')}
+        </dd>
+        <dt>Motor battery</dt>
+        <dd>
+          <StatusLabel status={c.motor_no_power ? 'crit' : c.motor_timeout ? 'serious' : 'ok'}>
+            {c.motor_no_power ? 'no power' : c.motor_timeout ? 'driver timed out' : c.vbat_v == null ? 'present' : fmt(c.vbat_v, 2, 'V')}
+          </StatusLabel>
+        </dd>
+        <dt>Roadside weather unit</dt>
+        <dd>
+          <StatusLabel status={rwuSt}>{c.rwu.alive ? `alive, ${c.rwu.age_ms ?? DASH} ms` : c.rwu.frames ? 'stale' : 'not heard'}</StatusLabel>
+        </dd>
+        <dt>RWU frames · gaps · losses</dt>
+        <dd class="num">
+          {c.rwu.frames} · {c.rwu.seq_gaps} · {c.rwu.losses}
+        </dd>
+      </dl>
+    </Section>
   );
 }

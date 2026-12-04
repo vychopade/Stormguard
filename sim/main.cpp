@@ -28,7 +28,8 @@ void usage() {
   std::fprintf(stderr,
                "usage: sg-sim [scenario.scn] [--fast | --realtime | --interactive]\n"
                "              [--port N] [--speed X] [--out telemetry.ndjson] [--record run.sglog]\n"
-               "              [--loop] [--quiet]\n");
+               "              [--loop] [--quiet] [--policy predictive|reactive|fixed]\n"
+               "              [--metrics metrics.json]\n");
 }
 
 const char* kInteractive = R"(name: interactive
@@ -51,7 +52,7 @@ std::string platform_label() {
 }  // namespace
 
 int main(int argc, char** argv) {
-  std::string path, out_path, record_path;
+  std::string path, out_path, record_path, metrics_path, policy = "predictive";
   bool fast = false, realtime = false, interactive = false, loop = false, quiet = false;
   int port = 7600;
   double speed = 1.0;
@@ -66,6 +67,8 @@ int main(int argc, char** argv) {
     else if (a == "--speed" && i + 1 < argc) speed = std::atof(argv[++i]);
     else if (a == "--out" && i + 1 < argc) out_path = argv[++i];
     else if (a == "--record" && i + 1 < argc) record_path = argv[++i];
+    else if (a == "--policy" && i + 1 < argc) policy = argv[++i];
+    else if (a == "--metrics" && i + 1 < argc) metrics_path = argv[++i];
     else if (a == "-h" || a == "--help") { usage(); return 0; }
     else if (!a.empty() && a[0] != '-') path = a;
     else { usage(); return 2; }
@@ -86,6 +89,10 @@ int main(int argc, char** argv) {
   }
 
   static CoreConfig cfg;  // static: shared by reference with the runner
+  if (sc->profile == "vehicle") apply_vehicle_profile(cfg);
+  if (policy == "reactive") cfg.envelope.reactive_baseline = true;
+  else if (policy == "fixed") cfg.envelope.enabled = false;
+  else if (policy != "predictive") { std::fprintf(stderr, "unknown --policy %s\n", policy.c_str()); return 2; }
   RuntimeInfo info{platform_label(), "sg-sim", sc->name, "n/a (simulated time)"};
 
   do {
@@ -96,7 +103,7 @@ int main(int argc, char** argv) {
     if (!record_path.empty()) {
       rec = std::make_unique<rt::Recorder>();
       std::string err;
-      if (!rec->open(record_path, "simulation", sc->name, err)) {
+      if (!rec->open(record_path, "simulation", sc->name, err, sc->profile)) {
         std::fprintf(stderr, "record: %s\n", err.c_str());
         return 2;
       }
@@ -157,6 +164,18 @@ int main(int argc, char** argv) {
     }
     std::printf("scenario '%s': %zu expectations, %d failed\n", sc->name.c_str(),
                 runner.results().size(), failed);
+    if (!metrics_path.empty()) {
+      std::ofstream m(metrics_path);
+      m << "{\"scenario\":\"" << sc->name << "\",\"policy\":\"" << policy << "\",\"expect_failed\":" << failed
+        << ",\"metrics\":" << runner.metrics().json();
+      if (sc->profile == "vehicle") {
+        const auto& cm = runner.car_metrics();
+        m << ",\"car\":{\"laps\":" << runner.world().car().laps() << ",\"collided\":"
+          << (cm.collided ? "true" : "false") << ",\"min_gap_m\":" << (cm.min_gap_m > 1e8 ? -1.0 : cm.min_gap_m)
+          << ",\"max_lateral_m\":" << cm.max_lateral_m << "}";
+      }
+      m << "}\n";
+    }
     if (!loop) return failed == 0 ? 0 : 1;
   } while (loop);
   return 0;

@@ -1,0 +1,121 @@
+# Vehicle architecture (revision 4)
+
+StormGuard is a small autonomous car that drives a taped track under QNX
+8.0 and adapts its speed and acceleration limits to the road-weather risk
+it estimates. The weather sensing lives in a separate, stationary Roadside
+Weather Unit (RWU), so water and ice never come near the car's
+electronics.
+
+Status as of 2026-12-04: designed, simulated and unit-tested on a Linux
+host. **Nothing has been built, flashed or run on QNX yet.** Parts are not
+ordered (final revision-4 list in `hardware/PURCHASING_GUIDE.md`). This document is the target that `PROJECT_PLAN.md` measures
+against.
+
+## 1. The three physical pieces
+
+```
+   ┌──────────────── Roadside Weather Unit (RWU) ────────────────┐
+   │ Pico 2 #2: BME280 (air), DS18B20 (surface contact), YL-69    │
+   │ film probe, on a ceramic road tile (IR sensor optional).     │
+   │ Water, spray and the freezer tile stay here.                 │
+   └───────────── USB ──► laptop: sg-bridge forwards frames ──────┘
+                                     │  Wi-Fi / Ethernet, TCP :7601
+                                     ▼
+   ┌──────────────────────────── Car ────────────────────────────┐
+   │ Raspberry Pi 5, QNX 8.0                                      │
+   │   sg-controld   SCHED_FIFO 40, 50 Hz timer pulses            │
+   │     ControlCore: estimator → hazard → envelope → supervisor  │
+   │                  → line follower → obstacle governor →       │
+   │                  wheel-speed controllers                     │
+   │   sg-telemetryd NDJSON :7600 for the console                 │
+   │        │ UART 115200, COBS + CRC-16, 50 Hz both ways         │
+   │ Pico 2 #1 (I/O + safety MCU)                                 │
+   │   2 encoders, 3-channel line sensor, VL53L1X ToF,            │
+   │   Motoron M2T256 (I2C), E-stop sense, lamps,                 │
+   │   200 ms command watchdog + 500 ms RP2350 hardware watchdog  │
+   │ Motoron M2T256: own 250 ms command timeout → coast           │
+   │ 2 × DFRobot FIT0450 TT gearmotors with quadrature encoders   │
+   │ on a two-deck acrylic chassis, caster at the nose            │
+   │ Latching E-stop in series with the 6×AA NiMH motor battery   │
+   └──────────────────────────────────────────────────────────────┘
+```
+
+* **Test stand.** Two wood blocks under the deck lift both wheels clear of
+  the table. Every timing, watchdog, envelope and fault-injection
+  measurement is taken here first, where the car cannot run away.
+* **Track.** 25 mm matte black gaffer tape on a light floor or poster board:
+  an oval with one straight long enough to reach the envelope's cap, a
+  box placed on the straight as the obstacle.
+
+## 2. Why this split
+
+| Decision | Reason |
+|---|---|
+| Weather sensors off the car (RWU) | Keeps water, ice and a freezer-cold tile away from the Pi, Pico, battery and motor driver. It also matches how road-weather data really reaches cars: from roadside stations (V2I). The car treats it as a remote, fallible source. |
+| RWU data over the network, not the safety link | The UART link carries only what the car needs to stop safely. Weather is advisory to the envelope; if it goes stale the envelope falls back to a conservative assumed road, it never blocks control. |
+| Line following with a reflectance array, no camera | Deterministic, 1 kHz-capable, a few microseconds of CPU, trivially explainable. A camera adds a vision stack and lighting sensitivity for no judged benefit. No SLAM, LiDAR or ROS 2 (see `docs/DECISIONS.md` D19). |
+| One forward ToF sensor for obstacles | Enough to stop for an object on the track; gives a measured distance that the envelope's stopping distance can be checked against. **Limitation:** it looks straight ahead (27° cone), so an object around a 0.5 m curve is seen only at close range. The curve slow-down helps but does not guarantee a stop there; the demo places the box on a straight (simulation finding, 2026-12-04). |
+| Motoron over I2C instead of a PWM driver | An independent controller with its own command timeout: if the Pico stops talking for 250 ms the Motoron coasts both motors by itself. It also reports a "no power" flag and VIN, a second E-stop sense. Its headers come soldered. Neither it nor any affordable solderless driver limits current in hardware, so the firmware caps the average motor voltage from VIN and cuts a stall after 0.5 s, backed by a 3 A fuse (D23). |
+| Separate motor battery | Motor current and E-stop transients stay off the Pi's supply. The Pi runs from a USB-C power bank. |
+
+## 3. Safety layers (outermost first)
+
+| # | Layer | Trips on | Action | Independent of |
+|---|---|---|---|---|
+| 1 | Latching E-stop on the deck | Button pressed | Opens the motor battery line; motors lose power | All software |
+| 2 | Battery-holder switches, fuse | Manual / short | Removes motor power | All software |
+| 3 | Motoron command timeout | No I2C command for 250 ms | Coasts both motors | Pico, Pi |
+| 4 | RP2350 hardware watchdog | Core 0 loop stalls 500 ms | Pico resets; Motoron then times out (3) | Pi |
+| 5 | Pico command watchdog | No valid frame from the Pi for 200 ms | Ramps PWM to 0, lamps flash red | Pi |
+| 6 | Pico core-1 heartbeat | Sensor core stalls 1 s | All sensor channels flagged invalid | Pi |
+| 7 | QNX supervisor | Link loss, E-stop sense, driver fault, stale sensors, line lost, obstacle | Mode ladder to SAFE STOP / E-STOP with a reason | — |
+| 8 | Obstacle governor | ToF distance inside the envelope's stopping distance + margin | Caps speed so the car can stop before the object | — |
+| 9 | Adaptive envelope | Estimated risk | Lowers the speed and acceleration caps | — |
+
+Layers 1–6 do not depend on QNX being right. Layers 7–9 are where the
+QNX design is shown and measured.
+
+## 4. Control on the car (QNX, 50 Hz)
+
+1. **Estimator.** Fuses the car frame (wheel speeds, line sensor, ToF,
+   power sense) and the latest RWU frame (air, surface, film). Each RWU
+   channel carries its age; beyond 5 s it is stale and its confidence
+   falls to zero.
+2. **Hazard engine.** Unchanged from the bench design: explainable factor
+   sum, icing prediction from the surface trend, film-freeze detector.
+3. **Envelope.** `compute_envelope()` turns the assessment into an assumed
+   friction μ and from it a speed cap and an acceleration limit. Stale or
+   missing weather → confidence 0 → the uncertainty penalty pushes μ to
+   the ice value. Policy `predictive` (default) or `reactive` (baseline).
+4. **Supervisor.** Mode ladder NORMAL → CAUTION → RESTRICTED → DEGRADED →
+   SEVERE → SAFE STOP → E-STOP with explicit reasons.
+5. **Line follower.** Position −1…+1 from the 3 reflectance channels
+   (weighted centroid after per-channel calibration). PD steering gives a
+   differential term; forward speed is reduced with |position| so curves
+   are taken slower. Line lost for 300 ms → SAFE STOP (`line_lost`).
+6. **Obstacle governor.** Stopping distance at the current speed is
+   `v²/(2·a_env) + v·t_latency`, with `a_env` the envelope's acceleration
+   limit in m/s². The speed cap is the largest speed whose stopping
+   distance fits in `d_tof − margin`. Below `margin` the car holds still
+   (`obstacle`), and resumes when the path is clear for 1 s.
+7. **Wheel controllers.** Two PI + feed-forward loops (the existing
+   controller, one per wheel) with the envelope's acceleration limit
+   applied to the forward command.
+
+## 5. Two-wheel kinematics used
+
+* Wheel Ø 80 mm → 0.2513 m per revolution; 1 rpm = 4.19 mm/s.
+* Motor: 47:1, 48 CPR encoder → 2256 counts per wheel revolution.
+* No-load ≈ 160 rpm at 12 V (≈ 128 rpm on 9.6 V NiMH), so the car tops out
+  near 0.5 m/s. The configured cap is 110 rpm (0.46 m/s).
+* Track width (wheel centre to centre) is measured after assembly and set
+  in `VehicleConfig::track_width_m` (planned ≈ 0.17 m).
+
+## 6. What the car does not claim
+
+* It does not measure friction. μ values are assumptions per road class.
+* The RWU tile is not the track. The demo says "road weather reported by
+  the roadside unit" and the car reacts to it, exactly as a real car would
+  to a station a few hundred metres ahead.
+* Obstacle detection is one narrow ToF beam straight ahead (27° field of
+  view). It will miss thin or very dark objects and anything to the side.

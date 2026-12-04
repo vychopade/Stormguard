@@ -24,6 +24,16 @@ SensorFrame sample_sensor() {
   f.pwm_applied = -1000;
   f.cmd_seq_echo = 65535;
   f.cmd_age_us = 1234;
+  f.motor_current_mA = 1470;
+  f.flags2 = kF2Vehicle | kF2LineValid | kF2TofValid | kF2MotorNoPower;
+  f.wheel_r_drpm = 1234;
+  f.encoder_count_r = 987654321;
+  f.pwm_applied_r = 999;
+  f.line_raw[0] = 0;
+  f.line_raw[1] = 4095;
+  f.line_raw[2] = 2048;
+  f.tof_mm = 65535;
+  f.vbat_mV = 9600;
   return f;
 }
 bool same(const SensorFrame& a, const SensorFrame& b) {
@@ -33,7 +43,11 @@ bool same(const SensorFrame& a, const SensorFrame& b) {
          a.surface_contact_cC == b.surface_contact_cC && a.wet_raw == b.wet_raw &&
          a.wheel_drpm == b.wheel_drpm && a.encoder_count == b.encoder_count &&
          a.pwm_applied == b.pwm_applied && a.cmd_seq_echo == b.cmd_seq_echo &&
-         a.cmd_age_us == b.cmd_age_us;
+         a.cmd_age_us == b.cmd_age_us && a.motor_current_mA == b.motor_current_mA &&
+         a.flags2 == b.flags2 && a.wheel_r_drpm == b.wheel_r_drpm &&
+         a.encoder_count_r == b.encoder_count_r && a.pwm_applied_r == b.pwm_applied_r &&
+         a.line_raw[0] == b.line_raw[0] && a.line_raw[1] == b.line_raw[1] &&
+         a.line_raw[2] == b.line_raw[2] && a.tof_mm == b.tof_mm && a.vbat_mV == b.vbat_mV;
 }
 }  // namespace
 
@@ -87,6 +101,7 @@ TEST("protocol: command frame round trip") {
   c.mode = 4;
   c.motor_enable = 1;
   c.pwm = -321;
+  c.pwm_r = 654;
   c.lamp = static_cast<std::uint8_t>(Lamp::RedFlash);
   std::uint8_t buf[kMaxEncoded + 1];
   const std::size_t n = encode_command(c, buf, sizeof buf);
@@ -95,6 +110,7 @@ TEST("protocol: command frame round trip") {
   CHECK(d.type == MsgType::Command);
   CHECK_EQ(d.command.seq, 7);
   CHECK_EQ(d.command.pwm, -321);
+  CHECK_EQ(d.command.pwm_r, 654);
   CHECK_EQ(d.command.mode, 4);
   CHECK_EQ(d.command.lamp, static_cast<std::uint8_t>(Lamp::RedFlash));
 }
@@ -150,8 +166,8 @@ TEST("protocol: overlong frame counted as overflow, decoder recovers") {
 }
 
 TEST("protocol: wrong version and wrong length rejected") {
-  // Hand-build a raw frame with version 2.
-  std::uint8_t raw[8] = {static_cast<std::uint8_t>(MsgType::Command), 2, 1, 0, 0, 0};
+  // Hand-build a raw frame with a version this build does not speak (v1, the pre-current-sense format).
+  std::uint8_t raw[8] = {static_cast<std::uint8_t>(MsgType::Command), static_cast<std::uint8_t>(kVersion - 1), 1, 0, 0, 0};
   const std::uint16_t crc = crc16_ccitt(raw, 6);
   raw[6] = static_cast<std::uint8_t>(crc & 0xFF);
   raw[7] = static_cast<std::uint8_t>(crc >> 8);

@@ -1,0 +1,35 @@
+# Obstacle stopping in dry, wet and icy road weather (AC-8).
+# Demonstrates: the obstacle governor keeps the stopping distance (at the
+# envelope's assumed deceleration) inside the measured free range. On a wet
+# and then an icy road the assumed deceleration is lower, so the car
+# approaches slower and starts braking further out; it holds, then resumes
+# 1 s after the path clears. The box always stands on a straight, as on the
+# real track: a forward ToF cannot see around the 0.5 m curves.
+name: Vehicle obstacle stop
+description: A box on the straight in dry weather, on a wet road, and after the roadside unit reports a frozen film.
+profile: vehicle
+seed: 23
+duration: 100
+
+0    set air_temp=6.0 humidity=60 pressure=1013 surface_temp=7.0 wetness=0 demand=100 obstacle_s=1.5 obstacle=1
+12   expect obstacle_hold=true collision=false gap>=0.06 speed_mps<=0.01
+14   set obstacle=0
+14   note Box removed
+17   expect obstacle_hold=false speed_mps>=0.15
+20   set air_temp=4.0 humidity=90 surface_temp=3.0 wetness=0.8
+20   note Roadside unit: wet road at +3 C
+30   expect hazard=wet mode>=caution
+31   set place_s=0.1
+31   set obstacle_s=1.4 obstacle=1
+31   note Box on the straight, wet road
+45   expect obstacle_hold=true collision=false gap>=0.06 speed_mps<=0.01
+46   set obstacle=0
+50   expect obstacle_hold=false speed_mps>=0.1
+52   set air_temp=-1.0 humidity=90 surface_temp=-3.0 wetness=0.8
+52   note Roadside unit: wet film on a -3 C surface
+67   expect hazard=icing_likely mu<=0.15 mode>=severe
+68   set place_s=0.1
+68   set obstacle_s=1.4 obstacle=1
+68   note Box on the straight, icy road
+95   expect obstacle_hold=true collision=false gap>=0.06
+95   expect min_gap>=0.06

@@ -1,102 +1,232 @@
-# StormGuard purchasing guide
+# StormGuard purchasing guide (revision 4 final: affordable vehicle)
 
-Everything needed to build the physical prototype: a stationary "road tile"
-test bench. A Raspberry Pi running QNX 8.0 makes the safety decisions. A
-Raspberry Pi Pico 2 reads the sensors, drives a wheel motor and enforces
-independent limits. A hardware E-stop cuts motor power directly.
+The same moving, weather-adaptive autonomous car as revision 3, rebuilt on
+an affordable two-deck TT-motor robot chassis. Architecture:
+`docs/VEHICLE.md`. Wiring: `WIRING.md`. Assembly and bring-up:
+`ASSEMBLY.md`.
 
-> **Nothing has been ordered.** The project owner approves and places every
-> order. Prices marked **verified** were read from the PiShop.ca product or
-> category pages on **2026-12-03**, in CAD before tax. Re-check them before
-> ordering. Prices marked **estimate** were not verified from a live listing.
+> **Status: final list, approved for ordering by the owner on
+> 2026-12-04.** Revision 4 was approved in principle on 2026-12-04; this
+> version resolves the owner's final hardware issues (§1). It replaces the
+> revision-3 list, which must **not** be ordered. Nothing has been ordered
+> by this project; the owner places every order.
+>
+> **How things are marked.** *read* = taken from the seller's live page on
+> 2026-12-04 (or 2026-12-03 where stated). *estimate* = not readable by an
+> automated reader (Digi-Key and Amazon hide price and stock from it;
+> Pololu shows price but not the stock count). **No delivery date in this
+> guide is confirmed: only the checkout shows it.** Check price, stock and
+> the delivery date in each cart before paying. On Digi-Key, "In stock" is
+> what ships; "manufacturer lead time" only applies beyond that stock.
 
-## 1. Shopping list
+## 1. The owner's final issues, resolved
 
-### Essential parts, all from PiShop.ca (one order)
-
-| # | Part | Maker / model | Qty | Price (CAD) | Why this part |
-|---|---|---|---:|---:|---|
-| 1 | Raspberry Pi Pico 2 with header | Raspberry Pi (RP2350) | 1 | 8.95 verified | I/O + safety MCU. Dual core: core 0 runs the 1 kHz safety loop, core 1 talks to slow sensors. Pre-soldered header for breadboarding. [link](https://www.pishop.ca/product/raspberry-pi-pico-2-with-header/) |
-| 2 | BME280 breakout | Adafruit 2652 | 1 | 23.95 verified | Air temperature, humidity and pressure → dew point. Default I2C address 0x77 matches the firmware. [link](https://www.pishop.ca/product/adafruit-bme280-i2c-or-spi-temperature-humidity-pressure-sensor/) |
-| 3 | MLX90632 IR thermometer | Adafruit (Melexis MLX90632 sensor) | 1 | 25.75 verified | Non-contact surface temperature (the fast sensor). Build the firmware with `pio run -e pico2_mlx90632`. [link](https://www.pishop.ca/product/adafruit-mlx90632-fir-remote-thermal-temperature-sensor-medical-grade-stemma-qt-qwiic/) |
-| 4 | Waterproof DS18B20 + extras | DS18B20 probe with 4.7 kΩ resistor | 1 | 9.95 verified | Contact surface temperature (slow, independent cross-check of the IR value). [link](https://www.pishop.ca/product/waterproof-ds18b20-digital-temperature-sensor-extras/) |
-| 5 | YL-69 conductivity probe + comparator board | generic, PiShop SKU 32-1 | 1 | 4.95 verified | Surface water detection. Lay the fork flat on the tile. The firmware powers it only while sampling, which reduces corrosion. [link](https://www.pishop.ca/product/yl-69-soil-hygrometer-humidity-detection-module-soil-moisture-water-sensor-for-arduino/) |
-| 6 | TB6612FNG motor driver | Adafruit 2448 | 1 | 10.95 verified | 3.3 V logic H-bridge for the wheel motor. [link](https://www.pishop.ca/product/adafruit-tb6612-1-2a-dcstepper-motor-driver-breakout-board/) |
-| 7 | 47:1 gearmotor, 12 V, 48 CPR encoder | Pololu 25D, medium power, 12 V | 1 | 29.95 verified | Wheel with closed-loop speed. About 160 rpm unloaded, encoder gives 2,249 counts per wheel revolution. [link](https://www.pishop.ca/product/471-metal-gearmotor-25dx52l-mm-mp-12v-with-48-cpr-encoder/) |
-| 8 | Wheel 80 × 10 mm (pair) | Pololu | 1 | 7.95 verified | Visible wheel for the demo. **Needs a hub, see row 13.** [link](https://www.pishop.ca/product/pololu-wheel-80x10mm-pair-black/) |
-| 9 | 12 V 2 A power supply, 5.5 × 2.1 mm | PiShop listing "for CM4" | 1 | 13.95 verified | Motor supply. [link](https://www.pishop.ca/product/12v-2a-power-supply-5-5x2-1mm-dc-jack-for-cm4/) |
-| 10 | DC jack to screw terminal | Adafruit | 1 | 2.95 verified | Brings the 12 V supply onto wires that go through the E-stop. [link](https://www.pishop.ca/product/female-dc-power-adapter-2-1mm-jack-to-screw-terminal-block/) |
-| | **PiShop subtotal** | | | **139.30** | |
-
-### Essential parts from elsewhere
-
-| # | Part | Spec to look for | Qty | Price (CAD) | Where |
-|---|---|---|---:|---:|---|
-| 11 | Emergency stop switch | **Latching** mushroom-head, twist or pull release, **1 NC contact** rated ≥ 3 A at 12 V DC, 22 mm panel mount, ideally in a small box | 1 | 12–25 estimate | Amazon.ca, Princess Auto (Edmonton stores), or Digi-Key.ca. A momentary pushbutton is **not** a substitute: the contact must stay open after release. |
-| 12 | Breadboard, jumper wires, resistors, LEDs | Full-size breadboard; M-M and M-F jumpers; resistors 330 Ω ×3, 4.7 kΩ ×1 (one comes with row 4), 10 kΩ ×2, 20 kΩ ×2, 22 kΩ ×1, 6.8 kΩ ×1; 5 mm LEDs green, amber, red | 1 set | 15–25 estimate | Any electronics store (Canada Computers, Amazon.ca, PiShop). |
-| 13 | 4 mm shaft hub for the wheel | Pololu Universal Aluminum Mounting Hub for **4 mm** shaft, M3 holes (pair), or a 3D-printed 4 mm D-bore adapter | 1 | 10–15 estimate | RobotShop.ca carries Pololu hubs. Alternatively, skip the Pololu wheel and bolt a printed or plywood disc to the hub. |
-| 14 | Road tile | Any ceramic or porcelain floor tile, about 30 × 30 cm, matte | 1 | 2–6 estimate | Home Depot, Rona or Lowe's in Edmonton. |
-
-### Probably already owned (not in the budget)
-
-| Part | Note |
-|---|---|
-| Raspberry Pi 5 (4 GB or 8 GB) **or** Raspberry Pi 4 | Runs QNX 8.0 via the QNX Everywhere quick start image (QSTI). QNX's QSTI notes recommend 8 GB. If you need one, PiShop lists Pi 5 4 GB at $156.85 and 8 GB at $249.50 (verified category page, 2026-12-03). |
-| Raspberry Pi 27 W USB-C power supply (Pi 5) | $16.95 verified at PiShop if needed. |
-| microSD card, 32 GB or more, A1/A2 | For the QNX image. |
-| USB cable for the Pico 2 (micro-B) | For flashing and power. |
-| Laptop | Runs the dashboard bridge and browser. |
-
-## 2. Total cost
-
-| Configuration | Parts | Cost before tax (CAD) |
-|---|---|---:|
-| **Recommended minimum** (rows 1–14) | everything for the full demo | 139.30 verified + 39–71 estimate = **about $178–210** |
-| + 5% GST (Alberta) | | about $187–221 |
-| Lean variant: drop the wheel (row 8) and hub (row 13); fit a printed flag to the motor shaft | encoder speed control still visible | about $160–190 |
-
-PiShop shipping cost was not checked. Local pickup or a combined order keeps
-the total near $200. If you already own a breadboard kit, resistors and LEDs,
-row 12 is free and the total is about $160–185.
-
-## 3. Alternatives and substitutions
-
-| Instead of | You can use | Effect |
+| Issue | Resolution | Evidence |
 |---|---|---|
-| MLX90632 (row 3) | **MLX90614** module (GY-906, 3.3 V version, address 0x5A) | Firmware default (`pio run -e pico2`). Widely sold online, but no Canadian in-stock listing was verified. Elmwood Electronics, which used to stock it, has closed. Get the **3 V** version, or one with an on-board regulator. |
-| Adafruit BME280 | Pimoroni BME280 ($20.95 at PiShop, verified) | Its default address is 0x76. Change `ADDR_BME280` in `firmware/pico/src/main.cpp` or bridge the address pad. |
-| YL-69 probe | YL-83 / FC-37 rain plate | A flat plate that is better for a tile surface. It uses the same comparator board and wiring. Not listed at PiShop. |
-| Pico 2 | Pico (RP2040) | Will probably work: the core is the same Arduino-Pico. Not built or tested. |
-| TB6612 | DRV8871 or similar 3.6 A driver | More stall headroom. Needs a firmware pin change, and this substitute is not tested. |
-| Pi 5 | Pi 4 | QSTI supports both. UART setup differs; see `docs/QNX.md`. |
-| Pi + QNX hardware | QNX in QEMU (x86_64) | Allowed by the hackathon. You lose the "running on its device" demo strength. The Pico 2 would then connect over USB serial. |
+| Replace the L298N with an affordable, solderless driver that has hardware current limiting | **Not available.** The affordable solderless drivers we checked (L298N, TC1508A, DRV8871 boards, Motoron M1T/M2T) have no current limiting; Pololu lists current limiting only on the Motoron M2S/M2H (14–20 A, 6.5 V minimum, US$59.95+). **Chosen: Pololu Motoron M2T256 #5064**, header pins soldered, 1.8 A continuous / 6.4 A peak (< 1 s) per channel, 4.5–48 V, measures its own VIN. Current is limited in layers instead: firmware caps the average motor voltage at 6 V from the measured VIN, McuSafety cuts a stalled wheel after 0.5 s, and a 3 A time-lag fuse backs both up. | Pololu product and specs pages, read 2026-12-04: "Current limiting –", "Motor power supply (VIN) voltage measurement" |
+| Independent watchdog: pull-downs do not stop a Pico that hangs with PWM running | **The Motoron's own command timeout.** Firmware sets it to 250 ms with a coast response. It runs on the Motoron, so a hung Pico (pins driven or not) cannot keep the motors on. The RP2350 hardware watchdog (500 ms) and the E-stop in the battery line stay. A USB bench command (`H`) freezes the Pico to prove it (AC-4). The L298N is kept only as a fallback build (`car_l298n`), with this limitation written down. | Pololu: "Command timeout feature stops motors if the Motoron stops receiving commands" |
+| Chassis dimensions, payload, mounting space | **X2 Robotics 4WD clear chassis, two acrylic decks, 26 × 15 cm.** The BC Robotics single-deck 2WD kit (170 × 130 mm) is too small: the estimated footprint of the parts (~240 cm²) exceeds its deck (~220 cm²). Two FIT0450 drive the rear wheels; the front motors are left out and a ball caster carries the nose. Mass, torque and space in §4. | X2 page read 2026-12-04: 25.19 CAD, "In Stock", 26 × 15 × 7 cm |
+| Line sensors: pre-soldered and reliable at the chosen voltage | **DFRobot DFR0022 Gravity analog grayscale sensor ×3.** Connector already fitted (no header to solder), cable included, supply documented as **3.3–5 V**, run at 3.3 V so the output cannot exceed the ADC range. 22 × 30 mm, so they sit 24 mm apart and the track uses 25 mm tape. Firmware calibration handles either output polarity. Not documented: sensing height and the far end of the included cable (§4). The SparkFun QRE1113 boards are dropped: their headers may need soldering. | DFRobot wiki and product page, read 2026-12-04: "Supply Voltage 3.3V to 5V", "Analog cable x1", US$2.60, "In Stock" |
+| Secure E-stop mounting | **Omron A22E-M-01 in an Omron one-hole yellow control box (A22NZ-A-B101Y), screwed to the top deck.** The box is listed in Omron's A22E family line-up, "For 22.3-mm panel hole diameter"; it does not take two-contact blocks, and the A22E-M-01 has one NC contact. | Omron line-up page, read 2026-12-04 |
+| STEMMA QT cables, breadboards, connectors, mounting | Listed item by item in §2 (B, D) | |
+| Battery current, Pi power and cooling | 6 × AA **NiMH** (not alkaline); Pi 5 on a 5 V 3 A USB-C bank; **Raspberry Pi Active Cooler**. Figures in §4. | PiShop, read 2026-12-04: Active Cooler 7.15 CAD, "IN STOCK" |
+| Final stock, prices, delivery dates | Read where the seller shows them (§2). Digi-Key price and stock, the Pololu stock count and all delivery dates could not be read automatically and must be confirmed at checkout. | |
 
-## 4. Compatibility notes (checked against datasheets and listings)
+## 2. Shopping list
 
-* **Logic levels.** All sensors and the TB6612 logic run at 3.3 V from the Pico 2. The Pi 5 UART is 3.3 V, so it connects directly to the Pico UART0 (GP0/GP1).
-* **Encoder supply.** The Pololu encoder needs 3.5–20 V, so it is powered from 5 V (Pico VBUS). Its A/B outputs then swing to 5 V and go through **10 kΩ / 20 kΩ dividers** into GP10/GP11. Never connect them directly to the Pico.
-* **Motor current.** The motor's 2.1 A stall current is above the TB6612's 1.2 A continuous rating (3.2 A peak). The firmware limits PWM to ±1000 with slew limiting. It also has stall protection: commanded PWM with zero encoder motion cuts the drive. Keep the wheel unloaded. Do not hold it stalled.
-* **Motor-power sense.** The 12 V after the E-stop goes through a **22 kΩ / 6.8 kΩ divider** (12 V → 2.83 V) into GP20, so the MCU and QNX can tell that the E-stop is open.
-* **Shaft fit.** The gearmotor has a **4 mm D-shaft**. The Pololu 80 mm wheels press-fit onto 3 mm D-shafts, hence row 13.
-* **MLX90632 range.** The firmware uses the sensor in its default ("medical") measurement mode. Accuracy below 0 °C on a wet tile has **not** been characterised. The design treats IR as the fast signal and cross-checks it against the DS18B20 contact probe. A sustained disagreement above 2.5 °C is flagged, and the colder value is used.
-* **Rain module.** The comparator board's analog output falls as the probe gets wetter. The firmware inverts it so higher means wetter. Calibrate dry and wet readings on the bench (see `hardware/ASSEMBLY.md`).
+### A. Pololu (Las Vegas, USA): one order
 
-## 5. Buying locally in Edmonton
+| # | Part | Qty | Price | Availability | Link |
+|---|---|---:|---:|---|---|
+| A1 | Motoron M2T256 Dual I²C Motor Controller (Header Pins Soldered), #5064 | 1 | US$24.95 (read) | "Active and Preferred", "backorders allowed"; stock count not shown: **confirm it is in stock in the cart** | [pololu](https://www.pololu.com/product/5064) |
+| A2 | Ball caster with 3/4″ plastic ball, #955 (rides under the nose; shim with M3 standoffs) | 1 | ~US$3–4 (estimate) | check in cart | search "Pololu 955" on pololu.com |
+| | **Subtotal** | | **~US$29 ≈ 40 CAD** | | + shipping and any brokerage (estimate 15–40 CAD) |
 
-These were not checked against live stock. Call ahead.
+Pololu is the one cross-border order. Choose an expedited option at
+checkout and check its date. If the date lands after **Dec 10**, also order
+the BC Robotics L298N (E1) so the car can run on the fallback build.
 
-* **PiShop.ca** is the main online source. Shipping from Ontario takes several days, so order early.
-* **Princess Auto** stores carry latching mushroom E-stop switches in some locations.
-* **Home Depot / Rona / Lowe's** for the tile, and optionally a scrap of plywood for the bench base.
-* **Canada Computers** for jumper wires, breadboards and microSD cards.
-* **Solarbotics** (Calgary) is in-store only, so it is not useful for mail order.
+### B. Digi-Key Canada: one order
 
-## 6. Order of purchase
+**Prices are estimates; confirm stock and price in the cart.**
 
-1. Place the PiShop order (rows 1–10), plus the Pi 27 W supply if needed.
-2. Buy the E-stop (row 11) and the hub (row 13). These are the two parts most
-   likely to be out of stock.
-3. Get the tile and breadboard supplies locally.
+| # | Part | Manufacturer part | Qty | CAD (est.) | Link |
+|---|---|---|---:|---:|---|
+| B1 | TT gearmotor with quadrature Hall encoder, 6 V, 160 rpm, 120:1, motor and encoder cables included | DFRobot FIT0450 | 2 | 10–14 each | [digikey](https://www.digikey.com/en/products/detail/dfrobot/FIT0450/7597205) |
+| B2 | Gravity analog grayscale (line) sensor, 3.3–5 V, cable included | DFRobot DFR0022 | 3 | 4–6 each | [digikey](https://www.digikey.de/en/products/detail/dfrobot/DFR0022/6588504) (search "DFR0022" on digikey.ca) |
+| B3 | VL53L1X ToF breakout, STEMMA QT | Adafruit 3967 | 1 | 22–26 | [digikey](https://www.digikey.ca/en/products/detail/adafruit-industries-llc/3967/17039169) |
+| B4 | STEMMA QT to male header cable, 150 mm (ToF to breadboard; one spare) | Adafruit 4209 | 2 | 1–2 each | search "4209 Adafruit" |
+| B5 | E-stop, 40 mm, push-lock turn-reset, 1 NC | Omron A22E-M-01 | 1 | 35–50 | [digikey](https://www.digikey.ca/en/products/detail/omron-automation-and-safety/A22E-M-01/456041) |
+| B6 | One-hole control box for the A22E, yellow, 22.3 mm hole | Omron A22NZ-A-B101Y | 1 | 20–40 | search "A22NZ-A-B101Y". If Digi-Key does not stock it, search "A22Z-B101Y" and check that the datasheet lists the A22E. |
+| B7 | Optocoupler, 4-DIP | Sharp PC817X2NSZ9F | 2 | 1–2 each | [digikey](https://www.digikey.ca/en/products/detail/sharp-socle-technology/PC817X2NSZ9F/7942022) |
+| B8 | TVS 600 W, 10.2 V standoff | Vishay P6KE12A | 2 | 1–2 each | search "P6KE12A" |
+| B9 | In-line fuse holder, 5 × 20 mm, with leads | Littelfuse 01500274Z | 1 | 5–8 | [digikey](https://www.digikey.ca/en/products/detail/littelfuse-inc/01500274Z/29453) |
+| B10 | Fuse, 3 A time-lag, 5 × 20 mm | Littelfuse 0218003.MXP | 3 | 2–4 each | search "0218003.MXP" |
+| B11 | Electrolytic capacitor, 100 µF 35 V radial | e.g. Panasonic EEU-FR1V101 | 2 | 1–2 each | |
+| B12 | Resistors ¼ W: 1 kΩ ×1, 4.7 kΩ ×3, 10 kΩ ×4, 15 kΩ ×4, 330 Ω ×3 (or one assortment kit) | any | — | 3–10 | |
+| B13 | Diode 1N4148 | any | 2 | 1 | |
+| | **Subtotal (estimate)** | | | **~130–190** | |
 
-The software runs today without any hardware: `sg-sim` stands in for the
-Pico 2 and the sensors, and the dashboard labels that data as SIMULATION.
+### C. PiShop.ca: one order
+
+| # | Part | Qty | CAD each | Availability | Link |
+|---|---|---:|---:|---|---|
+| C1 | Raspberry Pi Pico 2 **with header** (car + RWU) | 2 | 8.95 | in stock (read Dec 3) | [pishop](https://www.pishop.ca/product/raspberry-pi-pico-2-with-header/) |
+| C2 | Adafruit BME280 (RWU air) | 1 | 23.95 | in stock (read Dec 3) | [pishop](https://www.pishop.ca/product/adafruit-bme280-i2c-or-spi-temperature-humidity-pressure-sensor/) |
+| C3 | Waterproof DS18B20 + 4.7 kΩ (RWU surface) | 1 | 9.95 | in stock (read Dec 3) | [pishop](https://www.pishop.ca/product/waterproof-ds18b20-digital-temperature-sensor-extras/) |
+| C4 | YL-69 conductivity probe + board (RWU water) | 1 | 4.95 | in stock (read Dec 3) | [pishop](https://www.pishop.ca/product/yl-69-soil-hygrometer-humidity-detection-module-soil-moisture-water-sensor-for-arduino/) |
+| C5 | Raspberry Pi Active Cooler (Pi 5) | 1 | 7.15 | "IN STOCK" (read Dec 4) | search "Active Cooler" on pishop.ca |
+| | **Subtotal** | | **63.90** | | + shipping (estimate 10–15) |
+
+### D. X2 Robotics: one order
+
+| # | Part | Qty | CAD | Availability | Link |
+|---|---|---:|---:|---|---|
+| D1 | 4WD Smart Robot Car Chassis Kit (Clear): two acrylic decks, 26 × 15 × 7 cm, 4 TT motors, 4 wheels, battery holder, encoder discs (deck standoffs and screws expected but not listed: check on arrival) | 1 | 25.19 | "In Stock" (read Dec 4) | [x2robotics](https://x2robotics.ca/robot-kits/robotics-kits-and-chassis/4wd-smart-robot-car-chassis-kit-clear) |
+| | **Subtotal** | | **25.19** | | + shipping (estimate 10–15) |
+
+The kit's TT motors are not used for driving (no encoders); keep two as
+spares.
+
+### E. BC Robotics (optional backup)
+
+| # | Part | Qty | CAD | Availability | Link |
+|---|---|---:|---:|---|---|
+| E1 | L298N Motor Driver Board, screw terminals (fallback driver, env `car_l298n`) | 1 | 7.00 | "In Stock" (read Dec 4) | [bc-robotics](https://bc-robotics.com/shop/l298n-motor-driver-board/) |
+
+Order E1 only if the Pololu checkout cannot promise delivery by about
+Dec 10. With the L298N, a hung Pico is stopped by the RP2350 watchdog
+(500 ms) or the E-stop, not by the driver.
+
+### F. Local in Edmonton (Canadian Tire, Canada Computers, Best Buy, Home Depot) or Amazon.ca
+
+| # | Part | Spec | Qty | CAD (est.) |
+|---|---|---|---:|---:|
+| F1 | Battery holder | 6 × AA with switch and wire leads | 1 | 5–10 |
+| F2 | Batteries | 6 × AA **NiMH** (2000 mAh+) and a charger. Not alkaline. | 6 | 20–35 |
+| F3 | Pi power bank | USB-C output **5 V 3 A**, ≥ 10 000 mAh, ≤ ~250 g (skip if owned) | 1 | 30–45 |
+| F4 | USB-C cable, short, 3 A | | 1 | 8–12 |
+| F5 | Lever connectors | Wago 221-413 (3-way) | 6 | 6–10 |
+| F6 | Breadboards | half-size (400 tie), one for the car, one for the RWU | 2 | 8–14 |
+| F7 | Jumper wires | 20 cm, M-M, M-F and F-F (one mixed kit). F-F leads are cut for the Motoron power and motor pins. | 1 kit | 6–12 |
+| F8 | LEDs | 5 mm green, amber, red | 3 | 1–3 |
+| F9 | Standoffs and screws | M3 nylon standoff kit (6–25 mm) with screws and nuts; M2.5 × 10 mm standoffs for the Pi | 1 set | 10–18 |
+| F10 | Fixing | double-sided foam tape, small zip ties | 1 each | 6–10 |
+| F11 | Track | **25 mm (1″) matte black gaffer tape**, white poster boards or a light matte floor | 1 roll | 10–18 |
+| F12 | RWU base | Matte ceramic floor tile ~30 × 30 cm | 1 | 5–10 |
+
+### Already owned (not in the budget)
+
+Raspberry Pi 5 with a microSD card, 2 × USB micro-B cables for the
+Picos, a laptop, a small screwdriver, a wire stripper and a multimeter
+(needed to check the FIT0450 pinout before connecting; ~25 CAD if not
+owned). A hand drill with a 4 mm bit is only needed if the E-stop box or
+caster holes do not line up with the deck's slots.
+
+## 3. Cost
+
+| Group | Cost |
+|---|---|
+| A. Pololu | ~40 CAD + shipping and brokerage, estimate 15–40 |
+| B. Digi-Key | ~130–190 CAD (estimate) |
+| C. PiShop | 63.90 CAD (read) + shipping, estimate 10–15 |
+| D. X2 Robotics | 25.19 CAD (read) + shipping, estimate 10–15 |
+| E. BC Robotics (optional) | 7.00 CAD + shipping, estimate 10–15 |
+| F. Local | ~115–195 CAD (estimate); ~70–125 if the power bank, breadboards and jumpers are owned |
+| **Total** | **about 410–575 CAD before tax**; **about 365–505** with the power bank, breadboards and jumpers already owned |
+| Earlier revision-4 draft | about 290–410 CAD |
+| Revision 3 | about 560–700 CAD |
+
+This is above the 180–300 CAD target. The issues added about 90–130 CAD:
+the Motoron and caster with cross-border shipping (~55–80), the E-stop
+box (~20–40) and the Pi cooler (7). The biggest items stay because they
+carry safety: the Omron E-stop (35–50) and the Motoron (the independent
+watchdog). Ways to save, each with a cost:
+
+* Skip the E-stop box (20–40) and clamp the A22E in a 22 mm hole in a
+  small aluminium bracket: less secure, not recommended.
+* Use the L298N fallback instead of the Motoron (saves ~50–75 including
+  shipping): loses the driver-side hang watchdog the owner asked for.
+
+## 4. Engineering checks
+
+### Mass and payload (estimates; no seller publishes a payload figure)
+
+| Item | Mass (estimate) |
+|---|---:|
+| X2 chassis: two decks, standoffs, 2 wheels, screws (front motors left out) | 250–350 g |
+| 2 × FIT0450 | ~100 g |
+| Power bank 10 000 mAh | 180–250 g |
+| 6 × AA NiMH + holder | ~190 g |
+| Pi 5 + Active Cooler | ~70 g |
+| E-stop + box | 100–150 g |
+| Pico, Motoron, breadboard, sensors, ToF, Wagos, wiring, caster | 100–150 g |
+| **Total** | **about 1.0–1.25 kg** |
+
+| Check | Figures | Result |
+|---|---|---|
+| Torque at 1.25 kg | Rolling resistance (C_rr 0.03 assumed) 0.37 N + 0.3 m/s² × 1.25 kg = 0.38 N → 0.37 N per wheel × 33 mm = **0.13 kgf·cm per motor**. FIT0450: rated 0.2, stall 0.8 kgf·cm at 6 V (DFRobot). | ~1.5× margin at rated torque; OK on a flat floor. The dry-road acceleration cap (400 rpm/s ≈ 1.4 m/s² at the wheel) is more than the motors deliver at this mass, so on dry ground the motors, not the envelope, limit acceleration; the weather-reduced caps are far lower. |
+| Speed | 160 rpm no load at 6 V × π × 66 mm = 0.55 m/s; software cap 110 rpm (0.38 m/s) | OK for a taped oval |
+| Mounting space, top deck (~26 × 15 cm, ~390 cm² outline; usable area less, estimate) | Pi 5 + cooler 85 × 56 (48 cm²), power bank ~140 × 70 (98), half breadboard 83 × 55 (46), E-stop box ~70 × 70 footprint (49), lamps on the breadboard | ~240 cm²: fits with margin (estimate; check the slot pattern on arrival) |
+| Mounting space, lower deck and between decks | 6 × AA holder ~60 × 47 × 15 mm, fuse holder, 3 Wagos, Motoron (15 × 20 mm), C1/D1 on the Wagos | Fits; deck gap is set by the kit standoffs (check it is ≥ 20 mm) |
+| Nose | 3 × DFR0022 (22 × 30 mm each, 24 mm pitch → ~70 mm row) on M3 standoffs under the front of the lower deck, VL53L1X on the front edge | Fits within the 15 cm width |
+| Caster | Axle height ≈ wheel radius 33 mm; the caster plus M3 standoffs must bring the lower deck level | Shim on the stand; see `ASSEMBLY.md` |
+| Motor current | FIT0450: 0.17 A no load, 2.8 A stall at 6 V (DFRobot). Motoron M2T256: 1.8 A continuous, 6.4 A peak < 1 s per channel (Pololu). | Normal running 0.3–0.6 A per motor (estimate) is well inside. A stall exceeds the continuous rating: the firmware cuts it after 0.5 s, within the 1 s peak allowance. |
+| Average motor voltage | 6 × NiMH: 8.4 V fresh, 7.2 V nominal, ~6 V near empty. Firmware scales demand by 6.0 V / VIN when VIN > 6 V. | Motors never see more than their 6 V rating on average. Motoron minimum 4.5 V is never reached with NiMH. |
+| Battery current | Peak with both wheels stalled at the 6 V cap: ≈ 2 × 2.8 A × 6/8.4 ≈ 4 A for ≤ 0.5 s; normal 0.6–1.2 A total (estimates). | NiMH AA cells handle these currents; alkaline AA sag heavily above 1 A, so NiMH only. The 3 A time-lag fuse does not open on a 0.5 s, 4 A pulse but does on a sustained fault. |
+| Runtime | 2000 mAh at ~0.6–1.2 A | ~1.5–3 h (estimate) |
+| Driver logic | Motoron logic 3.0–5.5 V ← Pico 3.3 V; I²C up to 400 kHz; 4.7 kΩ pull-ups to 3.3 V on I2C0 | OK |
+| Encoders | FIT0450 encoder supply 4.5–7.5 V ← Pico VBUS 5 V; outputs through 10 k/15 k dividers → 3.0 V | OK; DFRobot warns the printed pinout can be wrong: **check with a meter first** |
+| Encoder cables | JST-PH 4-pin to female DuPont (encoder) and JST-PH 2-pin to loose wire (motor), per earlier seller reading | Encoder: M-M jumpers into the breadboard. Motor: loose wires into Wagos with the Motoron leads. No soldering. |
+| Line sensor voltage | DFR0022: 3.3–5 V documented, analog output; at 3.3 V supply the output stays below the 3.3 V ADC limit | OK |
+| Line sensor height | Not documented by DFRobot | Start at ~10 mm and adjust on the stand (Diagnostics view); a bring-up step |
+| Line sensor cable | "Analog cable x1" included; its far end is not shown | If it ends in a 2.54 mm female housing, M-M jumpers go into it. If it is PH2.0 at both ends, cut one end and land the three wires in Wagos or the breadboard. No soldering either way. |
+| Line geometry | Sensors 24 mm apart, tape 25 mm: the centre sensor leaves the tape at 12.5 mm offset and a side sensor reaches it at 11.5 mm, so one sensor always sees it; all three never see it at once | Firmware unchanged; calibrate white/black on the real floor |
+| ToF | Adafruit VL53L1X on I2C1, 3.3 V, STEMMA QT → 4209 cable → breadboard | unchanged |
+| E-stop sense | 7.2–8.4 V after the E-stop → 1 kΩ → PC817 LED: ~6–7 mA | OK (PC817 max 50 mA) |
+| TVS | P6KE12A, 10.2 V standoff > 8.4 V fresh NiMH | OK |
+| Pi 5 power | 5 V 3 A USB-C bank. Without a 5 A supply the Pi 5 limits its USB ports to 600 mA in total; the Pico and both encoders need well under 100 mA (estimate). The QNX documentation lists a 5.1 V 3 A supply. | OK. The bank must not shut off at light load (the Pi draws far more than the typical ~100 mA cut-off). |
+| Pi 5 cooling | Active Cooler (heatsink + PWM fan on the fan header). StormGuard's CPU load is small. Whether QNX drives the fan is **not verified**. | The heatsink alone cools passively. If the fan does not spin under QNX and the Pi runs hot, it still runs; record the temperature in the timing runs. |
+| Wireless to QNX | QNX 8.0 image for the Pi 5: Wi-Fi interface `bcm0` from `wpa_supplicant.conf` on the boot partition (QNX documentation, read 2026-12-04) | OK; telemetry TCP 7600, RWU TCP 7601 |
+
+## 5. Options considered
+
+| Option | Why not chosen |
+|---|---|
+| L298N as the main driver (earlier draft) | No current limiting either, ~2 V drop, and its enable pull-downs only cover a reset Pico, not one that hangs with PWM running. Kept as the fallback build. |
+| Motoron M2S/M2H (current limiting) | US$59.95+, 14–20 A class, 6.5 V minimum: overkill and over budget |
+| Motoron M1T256 (2.2 A, one channel) | Headers ship unsoldered, and two are needed |
+| TC1508A, DRV8871 boards | No current limiting; TC1508A is 1.5 A; DRV8871 is out of stock and needs header soldering |
+| BC Robotics 2WD aluminum chassis (15 CAD, 1 left) | One 170 × 130 mm deck: not enough room for the Pi, bank, battery, breadboard and E-stop |
+| DFRobot Turtle 2WD (US$34.90) | Motors without encoders; cross-border from China |
+| Pololu Romi | Needs soldering (encoders, driver, battery contacts) |
+| SparkFun QRE1113 line sensors | Headers may not be soldered; 3 mm sensing height is touchy on a TT chassis |
+| Cytron Maker Line | "Re-stocking soon" at RobotShop on 2026-12-04 |
+| APEM enclosed E-stop station | Price and stock not readable; the Omron switch is already chosen and its box is a smaller change |
+
+## 6. Delivery to Edmonton (deadline Dec 15, 2026, noon MT)
+
+| Seller | Ships from | Expected (estimate) | Basis |
+|---|---|---|---|
+| Pololu | Las Vegas, USA | 3–7 business days with customs | estimate; pick expedited and check the date at checkout |
+| Digi-Key | Thief River Falls, MN | 1–3 business days | estimate; check the date at checkout |
+| PiShop | Canada | 3–6 business days | estimate |
+| X2 Robotics | Canadian seller (location not checked) | 3–6 business days | estimate; check the date |
+| BC Robotics (optional) | Nanaimo, BC | 2–4 business days | same-day dispatch before 3 PM PT (site) |
+
+Ordering on **Friday Dec 4** puts the Canadian and Digi-Key orders on
+track for about **Dec 8–10** and Pololu for about **Dec 9–14**. If
+Pololu's checkout date is later than Dec 10, add E1. Local items can be
+bought over the weekend.
+
+## 7. Order of purchase
+
+1. Pololu (A1–A2): the longest shipping.
+2. Digi-Key (B1–B13).
+3. X2 Robotics (D1).
+4. PiShop (C1–C5).
+5. BC Robotics (E1) only if Pololu cannot deliver by about Dec 10.
+6. Local items (F1–F12).
+
+The software runs today without hardware: `sg-sim` stands in for both
+Picos, and the console labels that data SIMULATION.

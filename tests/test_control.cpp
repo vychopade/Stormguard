@@ -2,6 +2,8 @@
 #include "stormguard/controller.hpp"
 #include "stormguard/mcu_safety.hpp"
 #include "stormguard/supervisor.hpp"
+#include <string>
+
 #include "test.hpp"
 
 using namespace sg;
@@ -27,6 +29,29 @@ TEST("supervisor: hazard escalation is debounced, E-stop and link loss are immed
   CHECK(s.reason() == ModeReason::LinkLoss);
   in.estop = true;
   s.update(in, t += from_ms(20), log);
+  CHECK(s.mode() == Mode::EStop);
+}
+
+TEST("supervisor: motor driver fault forces SafeStop immediately; E-stop still wins") {
+  SupervisorConfig cfg;
+  Supervisor s(cfg);
+  EventLog log;
+  SupervisorInputs in;
+  Micros t = 0;
+  for (; t <= cfg.recover_hold + from_ms(20); t += from_ms(20)) s.update(in, t, log);
+  CHECK(s.mode() == Mode::Normal);
+  in.driver_fault = true;
+  s.update(in, t += from_ms(20), log);  // no debounce
+  CHECK(s.mode() == Mode::SafeStop);
+  CHECK(s.reason() == ModeReason::DriverFault);
+  CHECK(std::string(mode_reason_name(ModeReason::DriverFault)) == "driver_fault");
+  in.estop = true;
+  s.update(in, t += from_ms(20), log);
+  CHECK(s.mode() == Mode::EStop);
+  in.estop = false;
+  in.driver_fault = false;
+  // Fault cleared: recovery still needs the full hold.
+  for (Micros end = t + cfg.estop_recover_hold - from_ms(100); t < end;) s.update(in, t += from_ms(20), log);
   CHECK(s.mode() == Mode::EStop);
 }
 

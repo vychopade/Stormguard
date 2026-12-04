@@ -36,6 +36,28 @@ struct HazardConfig {
   float surface_agreement_c = 2.5f;
   float ir_weight = 0.65f;            ///< IR sees the skin; contact probe lags
 
+  // IR emissivity correction. The MLX90614 reports a blackbody-equivalent
+  // temperature (factory emissivity 1.0, left unchanged in EEPROM). Water,
+  // ice and glazed/stone tile are 0.90-0.97, so the sensor also sees a share
+  // of radiation reflected from the surroundings; at 0 C under 20 C room air
+  // that reads about +1 C warm, i.e. it hides ice. Corrected in software with
+  // the air temperature as the reflected (background) temperature, so the
+  // value is set once here and verified against an ice-water bath.
+  float ir_emissivity = 0.95f;        ///< 1.0 disables the correction
+
+  // Phase-change (film freeze) detection. A conductive wetness sensor reads
+  // a frozen film as nearly dry, so a threshold-only model would *relax* at
+  // the moment the water turns to ice. A freeze is inferred when a film that
+  // was wet loses most of its conductivity while the surface is at or below
+  // freeze_detect_max_c. Latched until the surface is clearly above
+  // freezing for melt_clear_hold.
+  float freeze_detect_max_c = 0.5f;
+  float freeze_conductivity_drop = 0.5f;  ///< fraction of the wet peak that must be lost
+  Micros freeze_lookback = from_seconds(180);
+  float melt_clear_c = 1.5f;
+  Micros melt_clear_hold = from_seconds(15);  ///< bench value, like recover_hold
+  float plateau_max_slope_c_per_min = 0.15f;  ///< latent-heat plateau: |trend| below this near 0 C
+
   // Trend prediction.
   Micros trend_window = from_seconds(45);
   Micros trend_min_span = from_seconds(15);
@@ -49,6 +71,11 @@ struct HazardConfig {
 
   // Confidence below this forces Degraded.
   float min_confidence = 0.5f;
+  // With neither surface temperature nor film data: true on the bench (the
+  // sensors are local, so losing all of them is a failure: SAFE STOP); false
+  // on the car, where road weather is remote, advisory V2I data and its loss
+  // is handled by DEGRADED plus the envelope's uncertainty penalty.
+  bool no_awareness_stops = true;
 };
 
 struct SupervisorConfig {
@@ -81,6 +108,55 @@ struct ControlConfig {
   }};
 };
 
+/// Adaptive safety envelope (see envelope.hpp). The mu values are assumed
+/// class values within published ranges for asphalt (dry ~0.7-0.9, wet
+/// ~0.4-0.6, ice ~0.05-0.15), not measurements.
+struct EnvelopeConfig {
+  float mu_dry = 0.8f;
+  float mu_wet = 0.5f;
+  float mu_ice = 0.1f;
+  float film_evidence_full = 0.6f;     ///< moisture evidence treated as a full film (wet itself always is)
+  float lookahead_s = 600.0f;          ///< same horizon as the icing prediction
+  float uncertainty_weight = 0.6f;     ///< 0 ignores confidence, 1 = full lean to worst case at zero confidence
+  float nominal_accel_rpm_s = 400.0f;  ///< dry-road acceleration limit
+  float min_accel_rpm_s = 40.0f;
+  bool enabled = true;                 ///< false: fixed per-mode caps only (the original behaviour)
+  bool reactive_baseline = false;      ///< true: run the reactive baseline policy (for A/B comparison)
+};
+
+/// Per-channel reflectance calibration for the 3-channel line sensor
+/// (12-bit ADC). Either polarity works: QRE1113 reads higher on black, other
+/// sensors (DFRobot DFR0022) may read higher on white. Measured on the real
+/// track surface; the defaults are the QRE1113 values used by the simulator.
+struct LineCalibration {
+  std::array<float, 3> white{{350.0f, 350.0f, 350.0f}};
+  std::array<float, 3> black{{3300.0f, 3300.0f, 3300.0f}};
+};
+
+/// The two-wheel car (docs/VEHICLE.md). Disabled for the single-wheel bench
+/// configuration, which all bench scenarios use.
+struct VehicleConfig {
+  bool enabled = false;
+  float wheel_diameter_m = 0.066f;   ///< TT wheel, ~65-66 mm (estimate); measure the X2 kit wheel
+  float track_width_m = 0.15f;       ///< estimate for the X2 4WD chassis (15 cm wide); measure tyre centres after assembly
+  // Line following.
+  LineCalibration line{};
+  float line_seen = 0.45f;           ///< normalised darkness on any channel that counts as "line seen"
+  float steer_kp_rpm = 30.0f;        ///< wheel-speed difference (rpm, each side) per unit of line position
+  float steer_kd_rpm_s = 1.5f;       ///< per unit of position change per second
+  float steer_max_rpm = 45.0f;
+  float steer_ki = 3.0f;             ///< differential-loop PI gains (pwm per rpm, per rpm*s)
+  float steer_kp = 2.0f;
+  float curve_slowdown = 0.45f;      ///< forward speed scale at |position| = 1 is 1 - this
+  Micros line_lost_timeout = from_ms(300);
+  // Obstacle governor.
+  float obstacle_margin_m = 0.12f;   ///< stop this far short of the object
+  float obstacle_latency_s = 0.12f;  ///< sensing + control + actuation, used in the stopping distance
+  float obstacle_resume_m = 0.10f;   ///< extra clearance needed before driving off again
+  Micros obstacle_clear_hold = from_seconds(1);
+  float range_fail_cap_rpm = 40.0f;  ///< speed cap while the range sensor is unusable
+};
+
 struct WetCalibration {
   float dry_raw = 300.0f;   ///< ADC counts with the plate dry
   float wet_raw = 2600.0f;  ///< ADC counts with a continuous water film
@@ -95,13 +171,28 @@ struct CoreConfig {
       {-40.0f, 60.0f, 2.0f, from_seconds(3)},     // SurfaceContact (DS18B20 ~1 Hz)
       {0.0f, 1.2f, 0.0f, from_ms(600)},           // Wetness (~10 Hz)
       {-400.0f, 400.0f, 0.0f, from_ms(150)},      // WheelSpeed (every frame)
+      {-400.0f, 400.0f, 0.0f, from_ms(150)},      // WheelSpeedR (car, every frame)
+      {0.0f, 4.5f, 0.0f, from_ms(500)},           // Range (VL53L1X ~20-50 Hz; 4 m max)
   }};
   HazardConfig hazard{};
+  EnvelopeConfig envelope{};
   SupervisorConfig supervisor{};
   ControlConfig control{};
+  VehicleConfig vehicle{};
   WetCalibration wet{};
   Micros control_period = from_ms(20);  ///< 50 Hz
   Micros control_deadline = from_ms(5); ///< release -> command written
 };
+
+/// Turns a bench config into the car config: vehicle on, network-fed weather
+/// channels get a 2 s freshness budget (RWU frames arrive at 10 Hz over
+/// Wi-Fi), and the speed range suits a table-top track.
+inline void apply_vehicle_profile(CoreConfig& c) {
+  c.vehicle.enabled = true;
+  for (Channel ch : {Channel::SurfaceIr, Channel::Wetness})
+    c.channels[static_cast<std::size_t>(ch)].stale_after = from_seconds(2);
+  c.control.max_rpm = 110.0f;  // 0.38 m/s with 66 mm wheels; FIT0450 160 rpm no-load at 6 V
+  c.hazard.no_awareness_stops = false;
+}
 
 }  // namespace sg

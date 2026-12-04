@@ -8,8 +8,6 @@
 namespace sg::sim {
 namespace {
 
-constexpr double kCountsPerRev = 48.0 * 46.85;  // 48 CPR encoder on a 46.85:1 gearbox
-constexpr double kNoLoadRpm = 155.0;            // at 12 V, light wheel load
 constexpr Micros kUsPerByte = 87;               // 115200 baud, 8N1
 constexpr Micros kDriverLatency = 300;          // UART FIFO + driver wake-up (model)
 constexpr std::uint32_t kMcuClockOffset = 123456;
@@ -54,6 +52,13 @@ double* SimWorld::field(const std::string& key) {
   if (key == "pressure") return &truth_.pressure_hpa;
   if (key == "surface_temp") return &truth_.surface_c;
   if (key == "wetness") return &truth_.wetness;
+  if (key == "emissivity") return &truth_.emissivity;
+  if (key == "freeze_model") return &truth_.freeze_model;
+  if (key == "obstacle") return &obstacle_flag_;
+  if (key == "obstacle_s") return &obstacle_s_;
+  if (key == "lift") return &lift_flag_;
+  if (key == "place_s") return &place_s_;
+  if (key == "obstacle_ahead") return &obstacle_ahead_;
   return nullptr;
 }
 
@@ -72,6 +77,10 @@ SensorFault* SimWorld::fault_for(const std::string& t) {
   if (t == "surface_contact" || t == "contact") return &f_contact_;
   if (t == "wetness" || t == "wet") return &f_wet_;
   if (t == "encoder") return &f_enc_;
+  if (t == "encoder_r") return &f_enc_r_;
+  if (t == "line") return &f_line_;
+  if (t == "range" || t == "tof") return &f_tof_;
+  if (t == "rwu") return &f_rwu_;
   return nullptr;
 }
 
@@ -79,8 +88,17 @@ bool SimWorld::set(const std::string& key, double value) {
   double* f = field(key);
   if (!f) return false;
   *f = value;
-  ramp_for(key)->active = false;
-  if (key == "surface_temp") contact_c_ = value;  // a "set" means already equilibrated
+  if (Ramp* r = ramp_for(key)) r->active = false;  // emissivity/freeze_model are set-only
+  if (key == "surface_temp") contact_c_ = truth_.skin_c = value;  // a "set" means already equilibrated
+  if (key == "obstacle" || key == "obstacle_s") car_.set_obstacle(obstacle_flag_ > 0.5, obstacle_s_);
+  if (key == "lift") car_.set_lifted(lift_flag_ > 0.5);
+  if (key == "obstacle_ahead") {
+    // Drops a box `value` metres ahead of the car along the track.
+    obstacle_s_ = car_.arc(car_.x(), car_.y()) + value;
+    obstacle_flag_ = 1.0;
+    car_.set_obstacle(true, obstacle_s_);
+  }
+  if (key == "place_s") car_.place(place_s_);
   return true;
 }
 
@@ -88,6 +106,7 @@ bool SimWorld::ramp(const std::string& key, double target, double over_s, Micros
   double* f = field(key);
   if (!f) return false;
   Ramp* r = ramp_for(key);
+  if (!r) return false;  // set-only key
   r->active = true;
   r->from = *f;
   r->to = target;
@@ -125,7 +144,8 @@ bool SimWorld::clear_fault(const std::string& target) {
     return true;
   }
   if (target == "all") {
-    for (auto* f : {&f_bme_, &f_ir_, &f_contact_, &f_wet_, &f_enc_}) *f = SensorFault{};
+    for (auto* f : {&f_bme_, &f_ir_, &f_contact_, &f_wet_, &f_enc_, &f_enc_r_, &f_line_, &f_tof_, &f_rwu_})
+      *f = SensorFault{};
     link_drop_until_ = corrupt_until_ = 0;
     return true;
   }
@@ -170,16 +190,147 @@ void SimWorld::apply_ramps(Micros now) {
 
 void SimWorld::physics(double dt) {
   // Contact probe: first-order lag behind the surface (thermal mass + tape).
+  // Film phase change (opt-in): freezing holds the skin at the freezing
+  // point until the film is solid; melting likewise on the way up.
+  double skin_target = truth_.surface_c;
+  if (truth_.freeze_model > 0.5 && truth_.wetness > 0.15) {
+    constexpr double kFreezeS = 40.0, kMeltS = 25.0, kPlateauC = -0.1;
+    if (truth_.surface_c < 0.0) truth_.ice_fraction = std::min(1.0, truth_.ice_fraction + dt / kFreezeS);
+    else if (truth_.surface_c > 0.3) truth_.ice_fraction = std::max(0.0, truth_.ice_fraction - dt / kMeltS);
+    if (truth_.ice_fraction > 0.0 && truth_.ice_fraction < 1.0) {
+      skin_target = truth_.surface_c < 0.0 ? std::max(truth_.surface_c, kPlateauC) : std::min(truth_.surface_c, 0.1);
+    }
+  } else if (truth_.wetness <= 0.15) {
+    truth_.ice_fraction = 0.0;
+  }
+  if (truth_.freeze_model > 0.5) {
+    // The film's skin relaxes toward the substrate once the latent heat is
+    // spent, rather than jumping (film + tile thermal mass, ~8 s).
+    truth_.skin_c += (skin_target - truth_.skin_c) * (1.0 - std::exp(-dt / 8.0));
+  } else {
+    truth_.skin_c = truth_.surface_c;
+  }
   constexpr double kProbeTau = 12.0;
-  contact_c_ += (truth_.surface_c - contact_c_) * (1.0 - std::exp(-dt / kProbeTau));
+  contact_c_ += (truth_.skin_c - contact_c_) * (1.0 - std::exp(-dt / kProbeTau));
 
   // Wheel drive: first-order response to applied PWM; coasts when power is cut.
   const bool powered = !truth_.estop_pressed;
-  const double target = powered ? kNoLoadRpm * safety_.applied() / 1000.0 : 0.0;
+  const double target = powered ? no_load_rpm_ * safety_.applied() / 1000.0 : 0.0;
   const double tau = powered ? 0.12 : 0.45;
   motor_rpm_ += (target - motor_rpm_) * (1.0 - std::exp(-dt / tau));
   truth_.wheel_rpm = motor_rpm_;
-  encoder_pos_ += motor_rpm_ / 60.0 * kCountsPerRev * dt;
+  encoder_pos_ += motor_rpm_ / 60.0 * counts_per_rev_ * dt;
+  if (vehicle_) {
+    const double target_r = powered ? no_load_rpm_ * safety_r_.applied() / 1000.0 : 0.0;
+    motor_r_rpm_ += (target_r - motor_r_rpm_) * (1.0 - std::exp(-dt / tau));
+    encoder_r_pos_ += motor_r_rpm_ / 60.0 * counts_per_rev_ * dt;
+    car_.step(dt, motor_rpm_, motor_r_rpm_);
+    truth_.wheel_rpm = 0.5 * (motor_rpm_ + motor_r_rpm_);  // forward speed, for the safety metrics
+  }
+}
+
+void SimWorld::enable_vehicle() {
+  vehicle_ = true;
+  // Hardware revision 4: DFRobot FIT0450 (160 rpm no-load at 6 V, the
+  // Motoron's average-voltage cap; ~150 under the car's light load is an
+  // estimate) with 8 PPR x 4 edges x 120:1 = 3840 counts per wheel rev.
+  counts_per_rev_ = 8.0 * 4.0 * 120.0;
+  no_load_rpm_ = 150.0;
+  // The car firmware cuts a stall after 0.5 s (firmware/pico/src/car.cpp).
+  McuSafetyConfig mcu;
+  mcu.stall_us = 500000;
+  safety_ = McuSafety(mcu);
+  safety_r_ = McuSafety(mcu);
+  car_.place(place_s_);
+  car_.set_obstacle(obstacle_flag_ > 0.5, obstacle_s_);
+}
+
+std::vector<proto::SensorFrame> SimWorld::rwu_read(Micros now) {
+  std::vector<proto::SensorFrame> out;
+  while (!rwu_q_.empty() && rwu_q_.front().first <= now) {
+    out.push_back(rwu_q_.front().second);
+    rwu_q_.pop_front();
+  }
+  return out;
+}
+
+void SimWorld::emit_vehicle_frames(Micros now) {
+  using namespace proto;
+  constexpr std::uint16_t kEnvValid = kFlagBmeValid | kFlagIrValid | kFlagContactValid | kFlagWetValid;
+  constexpr std::uint16_t kEnvFresh = kFlagFreshBme | kFlagFreshIr | kFlagFreshContact | kFlagFreshWet;
+  rwu_fresh_ = static_cast<std::uint16_t>(rwu_fresh_ | (cur_.flags & kEnvFresh));
+
+  // ---- car frame (UART, 50 Hz): no weather on the car ----
+  SensorFrame f = cur_;
+  f.flags = static_cast<std::uint16_t>(f.flags & ~(kEnvValid | kEnvFresh));
+  f.air_temp_cC = 0; f.humidity_cPct = 0; f.pressure_dhPa = 0;
+  f.surface_ir_cC = 0; f.surface_contact_cC = 0; f.wet_raw = 0;
+  f.flags2 = kF2Vehicle | kF2VbatValid;
+  const auto set2 = [&](std::uint16_t bit, bool on) {
+    f.flags2 = static_cast<std::uint16_t>(on ? (f.flags2 | bit) : (f.flags2 & ~bit));
+  };
+  // Right wheel.
+  const auto count_r = static_cast<std::int32_t>(std::floor(encoder_r_pos_));
+  const double rpm_r = (count_r - last_enc_r_count_) / counts_per_rev_ / (0.020 / 60.0);
+  last_enc_r_count_ = count_r;
+  double rpm_r_out = rpm_r;
+  bool enc_r_valid = true;
+  if (!sample_channel(f_enc_r_, rpm_r, 0.0, rpm_r_out, enc_r_valid, now)) rpm_r_out = 0;
+  f.wheel_r_drpm = to_i16(rpm_r_out * 10);
+  f.encoder_count_r = count_r;
+  f.pwm_applied_r = safety_r_.applied();
+  cur_.wheel_r_drpm = f.wheel_r_drpm;  // the virtual MCU's stall check reads it
+  set2(kF2EncoderRValid, enc_r_valid);
+  // Line sensors: 12-bit ADC, white ~350, black ~3300, plus noise.
+  const auto dark = car_.darkness();
+  double dummy = 0;
+  bool line_valid = true;
+  if (sample_channel(f_line_, 0.0, 0.0, dummy, line_valid, now)) {
+    for (std::size_t i = 0; i < kLineChannels; ++i)
+      f.line_raw[i] = to_u16(std::clamp(350.0 + 2950.0 * dark[i] + noise(30.0), 0.0, 4095.0));
+    set2(kF2LineValid, line_valid);
+  }
+  // ToF at 25 Hz; no target reads as the 4 m maximum (valid).
+  if ((car_frames_ & 1) == 0) {
+    double r = 0;
+    bool tof_valid = true;
+    if (sample_channel(f_tof_, car_.tof(4.0), 0.004, r, tof_valid, now)) {
+      f.tof_mm = to_u16(std::clamp(r, 0.0, 4.0) * 1000.0);
+      set2(kF2TofValid, tof_valid);
+      set2(kF2FreshTof, true);
+    }
+  } else {
+    f.tof_mm = cur_.tof_mm;
+    set2(kF2TofValid, (cur_.flags2 & kF2TofValid) != 0);
+  }
+  cur_.tof_mm = f.tof_mm;
+  cur_.flags2 = static_cast<std::uint16_t>((cur_.flags2 & ~kF2TofValid) | (f.flags2 & kF2TofValid));
+  f.vbat_mV = truth_.estop_pressed ? 0 : 9600;
+  set2(kF2MotorNoPower, truth_.estop_pressed);
+  f.motor_current_mA = 0;
+  f.flags = static_cast<std::uint16_t>(f.flags & ~kFlagCurrentValid);  // Motoron M2T256: no current sense
+  ++car_frames_;
+  std::uint8_t buf[kMaxEncoded + 1];
+  push_bytes(to_host_, buf, encode_sensor(f, buf, sizeof buf), now, true);
+
+  // ---- RWU frame (network, 10 Hz, 40-70 ms latency) ----
+  if (car_frames_ % 5 == 0) {
+    SensorFrame w;
+    w.seq = rwu_seq_++;
+    w.mcu_time_us = cur_.mcu_time_us;
+    w.flags = static_cast<std::uint16_t>((cur_.flags & kEnvValid) | rwu_fresh_);
+    w.flags2 = kF2Rwu;
+    w.air_temp_cC = cur_.air_temp_cC; w.humidity_cPct = cur_.humidity_cPct; w.pressure_dhPa = cur_.pressure_dhPa;
+    w.surface_ir_cC = cur_.surface_ir_cC; w.surface_contact_cC = cur_.surface_contact_cC; w.wet_raw = cur_.wet_raw;
+    rwu_fresh_ = 0;
+    double dummy2 = 0;
+    bool ok = true;
+    const bool delivered = sample_channel(f_rwu_, 0.0, 0.0, dummy2, ok, now) && ok;
+    if (delivered) {
+      const Micros latency = from_ms(40) + static_cast<Micros>(std::uniform_int_distribution<int>(0, 30000)(rng_));
+      rwu_q_.emplace_back(now + latency, w);
+    }
+  }
 }
 
 bool SimWorld::sample_channel(SensorFault& f, double truth_value, double sigma, double& out,
@@ -241,7 +392,11 @@ void SimWorld::emit_frame(Micros now) {
   }
   if (now >= next_ir_) {
     next_ir_ = now + from_ms(100);
-    if (sample_channel(f_ir_, truth_.surface_c, 0.08, v, valid, now)) {
+    // Blackbody-equivalent reading: eps*T_s^4 + (1-eps)*T_air^4 (kelvin).
+    const double ts = truth_.skin_c + 273.15, tb = truth_.air_temp_c + 273.15;
+    const double e = std::clamp(truth_.emissivity, 0.5, 1.0);
+    const double read_c = std::sqrt(std::sqrt(e * ts * ts * ts * ts + (1.0 - e) * tb * tb * tb * tb)) - 273.15;
+    if (sample_channel(f_ir_, read_c, 0.08, v, valid, now)) {
       cur_.surface_ir_cC = to_i16(v * 100);
       set_flag(kFlagIrValid, valid);
       set_flag(kFlagFreshIr, true);
@@ -258,7 +413,9 @@ void SimWorld::emit_frame(Micros now) {
   }
   if (now >= next_wet_) {
     next_wet_ = now + from_ms(100);
-    if (sample_channel(f_wet_, 300.0 + 2300.0 * truth_.wetness, 25.0, v, valid, now)) {
+    // Ice conducts far less than liquid water: a frozen film reads nearly dry.
+    const double conductive = truth_.wetness * (1.0 - 0.85 * truth_.ice_fraction);
+    if (sample_channel(f_wet_, 300.0 + 2300.0 * conductive, 25.0, v, valid, now)) {
       cur_.wet_raw = to_u16(std::clamp(v, 0.0, 4095.0));
       set_flag(kFlagWetValid, valid);
       set_flag(kFlagFreshWet, true);
@@ -268,7 +425,7 @@ void SimWorld::emit_frame(Micros now) {
   const auto count = static_cast<std::int32_t>(std::floor(encoder_pos_));
   const std::int32_t delta = count - last_enc_count_;
   last_enc_count_ = count;
-  double rpm = delta / kCountsPerRev / (0.020 / 60.0);
+  double rpm = delta / counts_per_rev_ / (0.020 / 60.0);
   bool enc_valid = true;
   double rpm_out = rpm;
   if (!sample_channel(f_enc_, rpm, 0.0, rpm_out, enc_valid, now)) {
@@ -286,7 +443,23 @@ void SimWorld::emit_frame(Micros now) {
   cur_.cmd_seq_echo = safety_.last_seq();
   const std::uint32_t age = safety_.command_age_us(mcu_now);
   cur_.cmd_age_us = static_cast<std::uint16_t>(std::min<std::uint32_t>(age, 0xFFFF));
+  // Armature model for the Pololu #4865 (12 V, 1.8 A stall, 0.10 A / 170 rpm
+  // no-load): I = (V*duty - Ke*w) / R, clamped at the DRV8874 current limit
+  // set on the bench (about 1.47 A). Deterministic: no noise term, so the
+  // seeded scenarios and their exact replays are unaffected.
+  {
+    constexpr double kR = 12.0 / 1.8, kKe = (12.0 - 0.10 * kR) / 170.0, kLimit = 1.47;
+    const double volts = std::abs(safety_.applied()) / 1000.0 * 12.0;
+    double i = truth_.estop_pressed ? 0.0 : std::max(0.0, (volts - kKe * std::abs(motor_rpm_)) / kR);
+    if (volts > 0 && !truth_.estop_pressed) i = std::max(i, 0.10 * volts / 12.0);
+    cur_.motor_current_mA = static_cast<std::uint16_t>(std::lround(std::min(i, kLimit) * 1000.0));
+    set_flag(kFlagCurrentValid, true);
+  }
 
+  if (vehicle_) {
+    emit_vehicle_frames(now);
+    return;
+  }
   std::uint8_t buf[kMaxEncoded + 1];
   const std::size_t n = encode_sensor(cur_, buf, sizeof buf);
   push_bytes(to_host_, buf, n, now, true);
@@ -298,10 +471,12 @@ void SimWorld::mcu_step(Micros now) {
     proto::Decoded d;
     if (mcu_rx_.push(to_mcu_.front().second, d) && d.type == proto::MsgType::Command) {
       safety_.on_command(d.command.seq, d.command.motor_enable != 0, d.command.pwm, mcu_now);
+      if (vehicle_) safety_r_.on_command(d.command.seq, d.command.motor_enable != 0, d.command.pwm_r, mcu_now);
     }
     to_mcu_.pop_front();
   }
   safety_.tick(mcu_now, truth_.estop_pressed, static_cast<std::int16_t>(cur_.wheel_drpm));
+  if (vehicle_) safety_r_.tick(mcu_now, truth_.estop_pressed, static_cast<std::int16_t>(cur_.wheel_r_drpm));
   if (now >= next_frame_) {
     next_frame_ += from_ms(20);
     if (next_frame_ <= now) next_frame_ = now + from_ms(20);

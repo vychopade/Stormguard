@@ -58,9 +58,28 @@ void Estimator::accept(Channel c, float v, bool valid_flag, bool fresh, Micros r
   }
 }
 
-void Estimator::ingest(const proto::SensorFrame& f, Micros rx) {
+void Estimator::ingest_weather(const proto::SensorFrame& f, Micros rx) {
   using namespace proto;
   const auto has = [&](std::uint16_t bit) { return (f.flags & bit) != 0; };
+  const bool bme = has(kFlagBmeValid), fresh_bme = has(kFlagFreshBme);
+  accept(Channel::AirTemp, f.air_temp_cC / 100.0f, bme, fresh_bme, rx);
+  accept(Channel::Humidity, f.humidity_cPct / 100.0f, bme, fresh_bme, rx);
+  accept(Channel::Pressure, f.pressure_dhPa / 10.0f, bme, fresh_bme, rx);
+  accept(Channel::SurfaceIr, f.surface_ir_cC / 100.0f, has(kFlagIrValid), has(kFlagFreshIr), rx);
+  accept(Channel::SurfaceContact, f.surface_contact_cC / 100.0f, has(kFlagContactValid),
+         has(kFlagFreshContact), rx);
+  accept(Channel::Wetness, normalise_wetness(f.wet_raw, cfg_.wet), has(kFlagWetValid),
+         has(kFlagFreshWet), rx);
+}
+
+void Estimator::ingest(const proto::SensorFrame& f, Micros rx) {
+  using namespace proto;
+  if ((f.flags2 & kF2Rwu) != 0) {
+    ingest_weather(f, rx);
+    return;
+  }
+  const auto has = [&](std::uint16_t bit) { return (f.flags & bit) != 0; };
+  const auto has2 = [&](std::uint16_t bit) { return (f.flags2 & bit) != 0; };
   const bool bme = has(kFlagBmeValid), fresh_bme = has(kFlagFreshBme);
   accept(Channel::AirTemp, f.air_temp_cC / 100.0f, bme, fresh_bme, rx);
   accept(Channel::Humidity, f.humidity_cPct / 100.0f, bme, fresh_bme, rx);
@@ -74,8 +93,28 @@ void Estimator::ingest(const proto::SensorFrame& f, Micros rx) {
   motor_power_ = has(kFlagMotorPowerPresent);
   estop_sense_ = has(kFlagEStopSense);
   mcu_failsafe_ = has(kFlagMcuFailsafe);
+  driver_fault_ = has(kFlagDriverFault);
+  current_valid_ = has(kFlagCurrentValid);
+  motor_current_mA_ = f.motor_current_mA;
   pwm_applied_ = f.pwm_applied;
   encoder_count_ = f.encoder_count;
+
+  vehicle_ = has2(kF2Vehicle);
+  if (vehicle_) {
+    accept(Channel::WheelSpeedR, f.wheel_r_drpm / 10.0f, has2(kF2EncoderRValid), true, rx);
+    accept(Channel::Range, f.tof_mm / 1000.0f, has2(kF2TofValid), has2(kF2FreshTof), rx);
+    line_valid_ = has2(kF2LineValid);
+    if (line_valid_) {
+      for (std::size_t i = 0; i < kLineChannels; ++i) line_raw_[i] = f.line_raw[i];
+      line_updated_ = rx;
+    }
+    motor_no_power_ = has2(kF2MotorNoPower);
+    motor_timeout_ = has2(kF2MotorTimeout);
+    vbat_valid_ = has2(kF2VbatValid);
+    vbat_mV_ = f.vbat_mV;
+    pwm_applied_r_ = f.pwm_applied_r;
+    encoder_count_r_ = f.encoder_count_r;
+  }
 }
 
 void Estimator::refresh(Micros now) {

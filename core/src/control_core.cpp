@@ -28,11 +28,26 @@ ControlCore::ControlCore(const CoreConfig& cfg, DataSource source)
       est_(cfg),
       hazard_(cfg),
       sup_(cfg.supervisor),
-      ctl_(cfg.control) {
+      ctl_(cfg.control),
+      guide_(cfg.vehicle),
+      diff_(cfg.vehicle, cfg.control) {
   prev_health_.fill(Health::Missing);
 }
 
+void ControlCore::on_rwu_frame(const proto::SensorFrame& f, Micros rx) {
+  if (have_rwu_ && f.seq != static_cast<std::uint16_t>(last_rwu_seq_ + 1)) ++rwu_.seq_gaps;
+  have_rwu_ = true;
+  last_rwu_seq_ = f.seq;
+  rwu_.last_frame = rx;
+  ++rwu_.frames;
+  est_.ingest_weather(f, rx);
+}
+
 void ControlCore::on_sensor_frame(const proto::SensorFrame& f, Micros rx) {
+  if ((f.flags2 & proto::kF2Rwu) != 0) {
+    on_rwu_frame(f, rx);
+    return;
+  }
   if (have_frame_) {
     const auto expected = static_cast<std::uint16_t>(last_rx_seq_ + 1);
     if (f.seq != expected) ++link_.seq_gaps;
@@ -93,6 +108,59 @@ void ControlCore::track_health_events(Micros now) {
     }
     prev_predicted_ = a.icing_predicted;
   }
+  if (a.freeze_observed != prev_freeze_) {
+    if (a.freeze_observed) {
+      log_.push(now, EventSeverity::Warning, "freeze",
+                "Film conductivity fell %.0f%% at %.1f C: film likely frozen", a.conductivity_drop * 100.0f,
+                a.surface_c);
+    } else {
+      log_.push(now, EventSeverity::Info, "freeze", "Film-freeze latch cleared: surface held above melt threshold");
+    }
+    prev_freeze_ = a.freeze_observed;
+  }
+}
+
+void ControlCore::track_vehicle_events(Micros now) {
+  const Guidance& g = guidance_;
+  if (g.line_lost != prev_line_lost_) {
+    if (g.line_lost)
+      log_.push(now, EventSeverity::Critical, "line", "Track line lost for %lld ms",
+                static_cast<long long>(g.line_missing_for / kMicrosPerMs));
+    else
+      log_.push(now, EventSeverity::Info, "line", "Track line found again");
+    prev_line_lost_ = g.line_lost;
+  }
+  if (g.obstacle_hold != prev_hold_) {
+    if (g.obstacle_hold)
+      log_.push(now, EventSeverity::Warning, "obstacle", "Holding: object %.2f m ahead (margin %.2f m)",
+                static_cast<double>(g.free_m + cfg_.vehicle.obstacle_margin_m),
+                static_cast<double>(cfg_.vehicle.obstacle_margin_m));
+    else
+      log_.push(now, EventSeverity::Info, "obstacle", "Path clear: resuming");
+    prev_hold_ = g.obstacle_hold;
+  }
+  if (g.range_fallback != prev_range_fb_) {
+    if (g.range_fallback)
+      log_.push(now, EventSeverity::Warning, "range", "Range sensor unusable: speed capped at %.0f rpm",
+                static_cast<double>(cfg_.vehicle.range_fail_cap_rpm));
+    else
+      log_.push(now, EventSeverity::Info, "range", "Range sensor back: obstacle governor active");
+    prev_range_fb_ = g.range_fallback;
+  }
+  if (est_.motor_timeout() != prev_motor_timeout_) {
+    prev_motor_timeout_ = est_.motor_timeout();
+    if (prev_motor_timeout_)
+      log_.push(now, EventSeverity::Critical, "motor_ctl", "Motor controller command timeout: motors coasting");
+  }
+  const bool rwu_alive = have_rwu_ && now - rwu_.last_frame <= from_seconds(2);
+  if (rwu_.alive && !rwu_alive) {
+    ++rwu_.losses;
+    log_.push(now, EventSeverity::Warning, "rwu",
+              "Roadside weather data lost: envelope treats the road as unknown");
+  } else if (!rwu_.alive && rwu_alive) {
+    log_.push(now, EventSeverity::Info, "rwu", "Roadside weather data received");
+  }
+  rwu_.alive = rwu_alive;
 }
 
 proto::CommandFrame ControlCore::tick(Micros now) {
@@ -121,23 +189,64 @@ proto::CommandFrame ControlCore::tick(Micros now) {
   const Assessment& a = hazard_.update(est_, forecast_, now);
 
   // 3. Mode supervision.
+  const auto& ec = cfg_.envelope;
+  env_ = compute_envelope(a, ec, cfg_.control,
+                          ec.reactive_baseline ? EnvelopePolicy::Reactive : EnvelopePolicy::Predictive);
+  const bool car = cfg_.vehicle.enabled;
+  const bool wl_ok = est_.usable(Channel::WheelSpeed);
+  const bool wr_ok = est_.usable(Channel::WheelSpeedR);
+  const float wl = est_.channel(Channel::WheelSpeed).value;
+  const float wr = est_.channel(Channel::WheelSpeedR).value;
+  if (car) {
+    // Guidance first: its line-lost flag is a supervisor input. "Driving"
+    // uses the mode of the previous cycle (one tick of lag, 20 ms).
+    line_ = est_.line_valid() && now - est_.line_updated() <= from_ms(100)
+                ? read_line(est_.line_raw(), cfg_.vehicle.line, cfg_.vehicle.line_seen)
+                : LineReading{};
+    GuidanceInputs gi;
+    gi.now = now;
+    gi.driving = sup_.mode() != Mode::SafeStop && sup_.mode() != Mode::EStop;
+    gi.demand_rpm = demand_rpm_;
+    gi.line = line_;
+    gi.range_usable = est_.usable(Channel::Range);
+    gi.range_m = est_.channel(Channel::Range).value;
+    gi.speed_rpm = wl_ok && wr_ok ? 0.5f * (wl + wr) : 0.0f;
+    gi.accel_rpm_s = ec.enabled ? env_.accel_rpm_s : cfg_.control.limits[0].accel_rpm_s;
+    guidance_ = guide_.update(gi);
+  }
+
   SupervisorInputs in;
   in.recommended = a.recommended;
   in.link_alive = alive;
-  in.estop = alive && (est_.estop_sense() || !est_.motor_power_present());
+  in.estop = alive && (est_.estop_sense() || !est_.motor_power_present() || (car && est_.motor_no_power()));
+  in.driver_fault = alive && est_.driver_fault();
+  in.line_lost = car && guidance_.line_lost;
   in.mcu_failsafe = false;  // MCU failsafe is a consequence of link loss; reported, not an input
   const Mode mode = sup_.update(in, now, log_);
   track_health_events(now);
 
   // 4. Control.
-  const auto& ws = est_.channel(Channel::WheelSpeed);
-  last_out_ = ctl_.step(mode, demand_rpm_, ws.value, est_.usable(Channel::WheelSpeed), dt);
-
   proto::CommandFrame c;
+  if (car) {
+    track_vehicle_events(now);
+    const bool both = wl_ok && wr_ok;
+    const float fwd_demand = (mode == Mode::SafeStop || mode == Mode::EStop) ? 0.0f : guidance_.forward_demand_rpm;
+    last_out_ = ctl_.step(mode, fwd_demand, both ? 0.5f * (wl + wr) : 0.0f, both, dt,
+                          ec.enabled ? &env_ : nullptr);
+    last_out_.demand_rpm = demand_rpm_;
+    const float steer = (mode == Mode::SafeStop || mode == Mode::EStop) ? 0.0f : guidance_.steer_rpm;
+    wheels_ = diff_.step(last_out_.pwm, steer, wl, wr, both, dt, last_out_.motor_enable);
+    if (both) odometer_m_ += std::fabs(rpm_to_mps(0.5f * (wl + wr), cfg_.vehicle.wheel_diameter_m)) * dt;
+    c.pwm = static_cast<std::int16_t>(std::lround(wheels_.left));
+    c.pwm_r = static_cast<std::int16_t>(std::lround(wheels_.right));
+  } else {
+    const auto& ws = est_.channel(Channel::WheelSpeed);
+    last_out_ = ctl_.step(mode, demand_rpm_, ws.value, wl_ok, dt, ec.enabled ? &env_ : nullptr);
+    c.pwm = static_cast<std::int16_t>(std::lround(last_out_.pwm));
+  }
   c.seq = ++cmd_seq_;
   c.mode = static_cast<std::uint8_t>(mode);
   c.motor_enable = last_out_.motor_enable ? 1 : 0;
-  c.pwm = static_cast<std::int16_t>(std::lround(last_out_.pwm));
   c.lamp = static_cast<std::uint8_t>(lamp_for(mode));
   return c;
 }
@@ -184,6 +293,27 @@ void ControlCore::fill_snapshot(Snapshot& s) const {
   s.motor_power = est_.motor_power_present();
   s.estop = est_.estop_sense() || (link_.alive && !est_.motor_power_present());
   s.mcu_failsafe = est_.mcu_failsafe();
+  s.driver_fault = est_.driver_fault();
+  s.motor_current_a = est_.motor_current_a();
+  s.envelope_enabled = cfg_.envelope.enabled;
+  s.envelope = env_;
+  s.car.enabled = cfg_.vehicle.enabled;
+  if (s.car.enabled) {
+    s.car.line = line_;
+    s.car.guidance = guidance_;
+    s.car.wheels = wheels_;
+    s.car.left_rpm = est_.channel(Channel::WheelSpeed).value;
+    s.car.right_rpm = est_.channel(Channel::WheelSpeedR).value;
+    s.car.speed_mps = rpm_to_mps(0.5f * (s.car.left_rpm + s.car.right_rpm), cfg_.vehicle.wheel_diameter_m);
+    s.car.odometer_m = odometer_m_;
+    s.car.range_m = est_.usable(Channel::Range) ? est_.channel(Channel::Range).value : -1.0;
+    s.car.pwm_applied_l = est_.pwm_applied();
+    s.car.pwm_applied_r = est_.pwm_applied_r();
+    s.car.motor_no_power = est_.motor_no_power();
+    s.car.motor_timeout = est_.motor_timeout();
+    s.car.vbat_v = est_.vbat_v();
+    s.car.rwu = rwu_;
+  }
   s.forecast = forecast_;
   s.link = link_;
   s.timing.period_error = period_err_.summary();

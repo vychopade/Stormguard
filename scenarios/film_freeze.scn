@@ -1,0 +1,21 @@
+# Wet film freezing on the tile (phase-change model enabled).
+# Demonstrates the case a threshold-only model gets wrong: as the film turns to
+# ice its conductivity collapses, so the wetness sensor reads "drying" at the
+# exact moment the surface becomes most dangerous. The film-freeze detector
+# keeps the hazard at icing_likely and says why. The skin also holds near 0 C
+# while the latent heat is released (plateau), which the trend shows.
+name: Film freeze
+description: Wet tile cooled below 0 C; the film freezes, reads nearly dry, then melts.
+seed: 7
+duration: 260
+
+0    set air_temp=3.0 humidity=80 pressure=1010 surface_temp=3.0 wetness=0.0 demand=120 freeze_model=1
+0    note Dry tile at +3 C, phase-change model on
+10   ramp wetness=0.8 over=5
+30   expect hazard=wet mode=caution
+35   ramp surface_temp=-3.0 over=60
+110  expect freeze=true hazard=icing_likely mode=severe
+160  expect freeze=true hazard=icing_likely
+170  ramp surface_temp=5.0 over=30
+170  ramp wetness=0.0 over=40
+250  expect freeze=false mode=normal

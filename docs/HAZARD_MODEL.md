@@ -13,7 +13,7 @@ The wording is deliberate. The top class is **"Icing likely"**, never "ice detec
 
 | Input | Sensor | Rate | Used for |
 |---|---|---|---|
-| Surface temperature (IR) | MLX90632 / MLX90614 | ≥ 4 Hz | Fast surface skin temperature |
+| Surface temperature (IR) | MLX90614ESF-BCC (MLX90632 build option) | 10 Hz | Fast surface skin temperature, emissivity-corrected |
 | Surface temperature (contact) | DS18B20 taped to the tile | 1 Hz | Independent cross-check; lags the skin |
 | Surface water | Conductivity probe (YL-69), normalised 0–1 | 10 Hz | Water film present or not |
 | Air temperature, humidity | BME280 | 1 Hz | Dew point / frost point |
@@ -34,6 +34,14 @@ dashboard and logged as events.
 ## Steps, in order
 
 1. **Surface fusion.**
+   * The IR reading is first **emissivity-corrected**. The sensor reports a
+     blackbody-equivalent temperature; a real surface (ε ≈ 0.9–0.97) also
+     reflects its surroundings. With T in kelvin,
+     `T_read⁴ = ε·T_s⁴ + (1−ε)·T_bg⁴`, solved for `T_s` with the BME280 air
+     temperature as `T_bg` (`ir_emissivity_correct`). Uncorrected, a 0 °C
+     surface with ε = 0.95 under 20 °C air reads about +1.1 °C: the error
+     hides ice. The applied correction is reported as `ir_correction_c`.
+     ε is set by the ice-bath procedure in `docs/CALIBRATION.md`.
    * When IR and contact agree within 2.5 °C, the surface temperature is
      0.65 × IR + 0.35 × contact. Confidence is 1.0.
    * When they disagree, the system uses the **colder** reading, sets
@@ -46,6 +54,26 @@ dashboard and logged as events.
    * If the probe becomes unusable, the last wet/dry decision is kept
      (the conservative choice).
    * The filtered value is then reported as `null`, never as 0.
+3b. **Film-freeze (phase change) signature.** Liquid water conducts; ice
+   barely does. A conductivity probe therefore reads a film that has
+   *frozen* as nearly **dry**, so a threshold-only model would relax at the
+   exact moment the surface becomes most dangerous.
+   * The engine remembers the peak wetness of the current film.
+   * If that film loses ≥ 50 % of its conductivity while the surface is at
+     or below +0.5 °C, the film is inferred to have **frozen**
+     (`freeze_observed`). This raises the class to Icing likely, and the
+     explanation says "water film likely frozen, not dried".
+   * A film that disappears on a surface above +1.5 °C (dried or drained)
+     clears that memory, so a dry road that later cools is not flagged.
+   * The latch clears when the surface has held ≥ +1.5 °C for 15 s
+     (melted).
+   * A **latent-heat plateau** (surface trend within ±0.15 °C/min between
+     −1 and +0.5 °C during the freeze) is reported as supporting evidence
+     (`freeze_plateau`). It is not required, because it can be brief.
+   * This detector is a **hypothesis to validate on the bench**
+     (`docs/CALIBRATION.md` §5). It is demonstrated in simulation by
+     `scenarios/film_freeze.scn`, whose sim model freezes a wet film over
+     ~40 s at a −0.1 °C plateau and drops its conductivity by 85 %.
 4. **Forecast usability.** A forecast counts only if it is younger than 3 h,
    and it signals precipitation only if precip probability ≥ 50 % or
    freezing precipitation is forecast.
@@ -64,7 +92,7 @@ dashboard and logged as events.
 
    | Class | Condition |
    |---|---|
-   | Icing likely | wet and surface ≤ 0.0 °C |
+   | Icing likely | wet and surface ≤ 0.0 °C, **or** a film freeze observed and surface ≤ 1.5 °C |
    | Icing possible | (wet or forecast precipitation) and surface ≤ 1.0 °C |
    | Frost risk | surface within 0.5 °C of the dew/frost point and surface ≤ 1.0 °C |
    | Wet | wet |
@@ -82,6 +110,7 @@ dashboard and logged as events.
    | Surface minus dew point | 8 × cold, when condensing | derived |
    | Surface temperature trend | 10, when freezing is predicted | derived |
    | Forecast precipitation | ≤ 15 (5 × probability, + 7 if freezing, + 3 if alert ≥ 2) | forecast |
+   | Film conductivity loss below 0.5 °C | 30 while a freeze is observed (replaces the water points the frozen film no longer gives) | derived |
 
    * "cold" rises linearly from 0 at +3 °C to 1 at 0 °C.
    * "moisture" is the strongest of: wetness, condensation (0.6), or
@@ -124,12 +153,19 @@ dashboard and logged as events.
 ## Limitations
 
 * A conductivity probe senses water **at the probe**, not across the tile.
-  Melting snow, salt brine and plain water all read as "wet". Black ice
-  that has already frozen is not conductive and reads **dry**. This is one
-  reason the system reasons about *conditions for* ice, not ice itself.
-* The IR sensor's accuracy on a wet, sub-zero tile, and its emissivity there,
-  has not been characterised yet. The contact probe cross-check exists for
-  this reason.
+  Melting snow, salt brine and plain water all read as "wet". Ice that
+  formed **while the system watched** is caught by the film-freeze
+  signature (step 3b). Ice that was already there before the film was
+  seen wet still reads **dry**. This is why the system reasons about
+  *conditions for* ice, not ice itself.
+* Salt lowers the freezing point (brine at −5 °C can be liquid). The
+  freeze detector then fires later or not at all, which is correct
+  behaviour for brine, but the "wet and ≤ 0 °C → icing likely" rule is
+  conservative (it warns for brine too).
+* The IR emissivity correction assumes the T⁴ law over the sensor's
+  5.5–14 µm band and the air temperature as the background. Both are
+  approximations; the ice-bath calibration absorbs the residual. A wet,
+  sub-zero tile has not been measured yet.
 * All thresholds are engineering judgment for a bench demo, not values
   validated on roads. They are configuration, not constants.
 * The forecast is regional, not road-specific. It can only add caution, and

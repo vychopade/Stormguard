@@ -37,10 +37,17 @@ struct Forecast {
 /// Named contributors to the risk score. An enum (not strings) so that an
 /// Assessment is position-independent and can cross a process boundary in a
 /// QNX message unchanged.
-enum class FactorId : std::uint8_t { SurfaceTemp = 0, SurfaceWater, DewMargin, SurfaceTrend, ForecastPrecip };
+enum class FactorId : std::uint8_t { SurfaceTemp = 0, SurfaceWater, DewMargin, SurfaceTrend, ForecastPrecip, FilmFreeze };
 const char* factor_code(FactorId f);
 const char* factor_label(FactorId f);
 const char* factor_unit(FactorId f);
+
+/// Corrects a blackbody-equivalent IR reading for surface emissivity `eps`
+/// with background (reflected) temperature `t_refl_c`, using the total
+/// radiance balance T_read^4 = eps*T_s^4 + (1-eps)*T_refl^4 (kelvin).
+/// The MLX90614's 5.5-14 um band is approximated by the T^4 law; the
+/// residual is covered by the ice-bath calibration (docs/CALIBRATION.md).
+float ir_emissivity_correct(float t_read_c, float t_refl_c, float eps);
 
 struct Factor {
   FactorId id = FactorId::SurfaceTemp;
@@ -62,6 +69,7 @@ struct Assessment {
   bool surface_valid = false;
   float surface_c = 0.0f;
   bool surface_disagree = false;
+  float ir_correction_c = 0.0f;  ///< emissivity correction applied to the IR reading (negative = colder)
   bool dew_valid = false;
   float dew_point_c = 0.0f;
   bool wetness_valid = false;  ///< false while the wetness channel is unusable
@@ -72,6 +80,9 @@ struct Assessment {
   float time_to_freeze_s = -1.0f;  ///< -1 when no crossing predicted
   float moisture = 0.0f;           ///< 0..1 combined moisture evidence
   float cold = 0.0f;               ///< 0..1 proximity to freezing
+  bool freeze_observed = false;    ///< film-freeze signature seen (latched until melt)
+  bool freeze_plateau = false;     ///< latent-heat plateau near 0 C seen during the freeze
+  float conductivity_drop = 0.0f;  ///< 0..1 loss of film conductivity vs the recent wet peak
 
   std::array<Factor, 8> factors{};
   std::uint8_t n_factors = 0;
@@ -101,6 +112,12 @@ class HazardEngine {
   Hazard prev_hazard_ = Hazard::Clear;
   bool pred_state_ = false;
   Micros pred_absent_since_ = 0;
+  // Film-freeze detector state.
+  float wet_peak_ = 0.0f;
+  Micros wet_seen_ = -1;
+  bool freeze_state_ = false;
+  bool freeze_plateau_ = false;
+  Micros warm_since_ = 0;
   Assessment a_{};
 };
 

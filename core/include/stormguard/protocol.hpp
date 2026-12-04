@@ -15,12 +15,12 @@
 
 namespace sg::proto {
 
-constexpr std::uint8_t kVersion = 1;
+constexpr std::uint8_t kVersion = 3;  // v3: vehicle fields (second wheel, line, ToF, battery), RWU frames
 constexpr std::size_t kMaxFrame = 64;        // decoded bytes, including CRC
 constexpr std::size_t kMaxEncoded = kMaxFrame + kMaxFrame / 254 + 2;
 
 enum class MsgType : std::uint8_t {
-  Sensor = 0x01,   ///< MCU -> host, 50 Hz
+  Sensor = 0x01,   ///< MCU -> host, 50 Hz (also RWU -> bridge -> host, 10 Hz, kF2Rwu set)
   Command = 0x02,  ///< host -> MCU, 50 Hz (also the heartbeat)
 };
 
@@ -38,7 +38,24 @@ enum SensorFlag : std::uint16_t {
   kFlagFreshIr = 1u << 9,
   kFlagFreshContact = 1u << 10,
   kFlagFreshWet = 1u << 11,
+  kFlagDriverFault = 1u << 12,       ///< motor driver FAULT output asserted (DRV8874 nFAULT low)
+  kFlagCurrentValid = 1u << 13,      ///< motor_current_mA holds a real CS measurement
 };
+
+/// Second status word (v3), SensorFrame::flags2.
+enum SensorFlag2 : std::uint16_t {
+  kF2Vehicle = 1u << 0,          ///< frame from the car MCU: vehicle fields are meaningful
+  kF2Rwu = 1u << 1,              ///< frame from the Roadside Weather Unit: only weather fields are meaningful
+  kF2EncoderRValid = 1u << 2,
+  kF2LineValid = 1u << 3,        ///< line_raw holds fresh ADC readings
+  kF2TofValid = 1u << 4,         ///< tof_mm is a valid range (0 = target closer than the sensor can measure)
+  kF2FreshTof = 1u << 5,         ///< new ToF measurement in this frame
+  kF2VbatValid = 1u << 6,
+  kF2MotorNoPower = 1u << 7,     ///< motor controller reports no motor supply (second, independent E-stop sense)
+  kF2MotorTimeout = 1u << 8,     ///< motor controller's own command timeout has tripped
+};
+
+constexpr std::size_t kLineChannels = 3;
 
 /// MCU -> host. All temperatures in centi-degC, humidity in centi-%RH,
 /// pressure in deci-hPa, wheel speed in deci-rpm.
@@ -57,8 +74,18 @@ struct SensorFrame {
   std::int16_t pwm_applied = 0;       ///< -1000..1000 after MCU limits
   std::uint16_t cmd_seq_echo = 0;     ///< seq of the last valid command applied
   std::uint16_t cmd_age_us = 0;       ///< time since that command arrived (saturates)
+  std::uint16_t motor_current_mA = 0; ///< driver current-sense reading (magnitude; see kFlagCurrentValid)
+  // ---- v3 vehicle fields. Left wheel = wheel_drpm / encoder_count / pwm_applied above.
+  std::uint16_t flags2 = 0;            ///< SensorFlag2
+  std::int16_t wheel_r_drpm = 0;       ///< right wheel, deci-rpm
+  std::int32_t encoder_count_r = 0;
+  std::int16_t pwm_applied_r = 0;
+  std::uint16_t line_raw[kLineChannels] = {};  ///< 12-bit ADC, left/centre/right; polarity per LineCalibration
+  std::uint16_t tof_mm = 0;            ///< forward range
+  std::uint16_t vbat_mV = 0;           ///< motor battery after the E-stop
 };
-constexpr std::size_t kSensorBodySize = 2 + 4 + 2 + 2 + 2 + 2 + 2 + 2 + 2 + 2 + 4 + 2 + 2 + 2;
+constexpr std::size_t kSensorBodySize =
+    2 + 4 + 2 + 2 + 2 + 2 + 2 + 2 + 2 + 2 + 4 + 2 + 2 + 2 + 2 + (2 + 2 + 4 + 2 + 2 * kLineChannels + 2 + 2);
 
 /// Lamp pattern requested by the host; rendered on the MCU's indicator LEDs.
 enum class Lamp : std::uint8_t { Off = 0, Green, Amber, AmberFlash, Red, RedFlash };
@@ -71,8 +98,9 @@ struct CommandFrame {
   std::int16_t pwm = 0;         ///< -1000..1000 requested duty
   std::uint8_t lamp = 0;        ///< Lamp
   std::uint8_t reserved = 0;
+  std::int16_t pwm_r = 0;       ///< v3: right wheel duty (vehicle); 0 on the bench
 };
-constexpr std::size_t kCommandBodySize = 2 + 1 + 1 + 2 + 1 + 1;
+constexpr std::size_t kCommandBodySize = 2 + 1 + 1 + 2 + 1 + 1 + 2;
 
 // ---- primitives --------------------------------------------------------
 
