@@ -13,7 +13,11 @@ if [[ -z "${QNX_HOST:-}" || -z "${QNX_TARGET:-}" ]]; then
   exit 1
 fi
 command -v qcc >/dev/null || { echo "error: qcc not on PATH" >&2; exit 1; }
-cmake -S "$root" -B "$root/build-qnx" \
+# Ninja when available (needed on a Windows host, where CMake would otherwise
+# pick a Visual Studio generator); CMAKE_GENERATOR in the environment wins.
+gen=()
+if [[ -z "${CMAKE_GENERATOR:-}" ]] && command -v ninja >/dev/null; then gen=(-G Ninja); fi
+cmake -S "$root" -B "$root/build-qnx" "${gen[@]}" \
   -DCMAKE_TOOLCHAIN_FILE="$root/qnx/cmake/qnx-aarch64le.cmake" \
   -DCMAKE_BUILD_TYPE=Release -DSG_BUILD_TESTS=ON
 cmake --build "$root/build-qnx" -j"$(nproc 2>/dev/null || echo 4)"
