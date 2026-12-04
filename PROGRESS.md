@@ -32,7 +32,7 @@ GitHub waits for the owner's approval.
   standing in for the serial device.
 * **Any vehicle behaviour on hardware** (AC-1 to AC-11). The car exists only
   in simulation; the parts are not yet ordered (revision-4 final list
-  written 2026-12-04, awaiting the owner's go-ahead).
+  approved for ordering by the owner 2026-12-04; the owner places the orders).
 * **MLX90632 temperature accuracy** on a wet, sub-zero tile.
 * **GitHub Actions.** The workflow is written but has never run. The
   firmware job uses the PlatformIO registry, which was blocked in the

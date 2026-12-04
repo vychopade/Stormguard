@@ -5,8 +5,8 @@ an affordable two-deck TT-motor robot chassis. Architecture:
 `docs/VEHICLE.md`. Wiring: `WIRING.md`. Assembly and bring-up:
 `ASSEMBLY.md`.
 
-> **Status: final list, 2026-12-04, awaiting the owner's go-ahead to
-> order.** Revision 4 was approved in principle on 2026-12-04; this
+> **Status: final list, approved for ordering by the owner on
+> 2026-12-04.** Revision 4 was approved in principle on 2026-12-04; this
 > version resolves the owner's final hardware issues (§1). It replaces the
 > revision-3 list, which must **not** be ordered. Nothing has been ordered
 > by this project; the owner places every order.
