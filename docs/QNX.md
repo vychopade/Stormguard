@@ -56,7 +56,46 @@ reports a QNX measurement.
 | `name_attach` / `MsgSend` / `MsgReceive` / `MsgReply` | `controld` server ↔ `telemetryd` | Synchronous message passing. The server thread runs at the client's priority, so telemetry requests do not steal time from control. Fixed-size, trivially copyable messages (`qnx/common/sg_ipc.hpp`, with static_asserts). |
 | Process isolation | `controld` vs `telemetryd` | If telemetryd crashes, `MsgSend` fails cleanly on its side. Control is unaffected. The demo kills telemetryd live to show this. |
 | `TraceEvent(_NTO_TRACE_INSERTUSRSTREVENT)` | `controld --trace` | Cycle start/end markers visible in a kernel trace (`tracelogger` + System Profiler), to show scheduling on the real system. |
+| **Our own resource manager** (`resmgr_attach`, `iofunc_*`, `_RESMGR_NOREPLY`) | `sg-devd`, `qnx/devd/main.cpp` | `/dev/stormguard/*`: the car's state as files any shell tool can read, a writable `demand_rpm`, and an `events` file whose `read()` blocks until the next event. Clients use plain `open`/`read`/`write`; the server unblocks a waiting reader on a signal (`io_unblock`). |
+| Heartbeat supervisor (`posix_spawn`, `waitpid`, pulses) | `sg-supervisor`, `qnx/supervisor/main.cpp` | The control loop sends a pulse every cycle. A process that crashes **or hangs** (no beat for 250 ms) is killed and restarted with back-off. Isolation is not just claimed but used: the rest of the system keeps running while one process is replaced. |
+| Least privilege (`procmgr_ability`, `setuid`) | `qnx/common/privilege.hpp`, every daemon | Each process keeps only the abilities it needs (e.g. `PUBLIC_CHANNEL`, `PRIORITY` above 63), locks them, denies everything else, then runs as a non-root uid. The supervisor keeps only `SPAWN`, `WAIT`, `SIGNAL`, `PUBLIC_CHANNEL`. |
 | Resource manager UART driver (`devc-serpl011-rpi5`) | system | `write()` to `/dev/ser1` is itself a message to the driver, served at the caller's priority. |
+
+## Supervisor, `/dev/stormguard` and least privilege
+
+**Status (2026-12-04):** written and type-checked against stub headers
+(`scripts/check_qnx_syntax.sh`); the SDP 8.0 build and the on-target run
+(`scripts/qnx/qnx_features_test.sh`) are in progress in the QNX VM. This
+section is updated with the transcript when it has passed.
+
+One command starts the whole runtime under supervision:
+
+```sh
+bin/sg-supervisor --run-as 1000:1000 -- -d /dev/ser1 --vehicle
+```
+
+It spawns `sg-controld --heartbeat`, `sg-telemetryd` and `sg-devd`, each
+dropping to uid 1000 after it has opened what it needs. Then, from any
+shell on the target:
+
+```sh
+cat /dev/stormguard/state        # mode, surface class, speed cap, reason
+cat /dev/stormguard/envelope     # assumed friction, caps, what drives them
+cat /dev/stormguard/timing       # wake latency, deadline misses (measured=1 on QNX)
+cat /dev/stormguard/processes    # pid, restarts, hangs, last exit, per process
+cat /dev/stormguard/events       # blocks; prints each mode change as it happens
+echo 60 > /dev/stormguard/demand_rpm    # range-checked; "fast" or 500 → EINVAL
+echo 1  > /dev/stormguard/reset_timing
+```
+
+| Fault | Detection | Response |
+|---|---|---|
+| `kill -9` of any child | `waitpid` reports the exit | Restart after 0.5 s, doubling to 8 s if it keeps failing |
+| `sg-controld` hung (`kill -STOP`) | No heartbeat pulse for 250 ms | `SIGKILL`, counted as a hang, restarted; the Pico's 200 ms command watchdog has already stopped the wheels |
+| `sg-devd` or `sg-telemetryd` down | — | Control is unaffected; `/dev/stormguard` reads return `EIO` while `sg-controld` is down |
+
+`scripts/qnx/qnx_features_test.sh` exercises all of the above on the
+target with the simulated car and prints PASS/FAIL for each check.
 
 ## Bringing up the Pi 5 UART
 
@@ -234,6 +273,7 @@ supervisor's link and deadline monitoring has to catch.
 | Unplug a sensor | physically | Channel `stale` or `missing` → confidence drops → Degraded |
 | Kill `sg-telemetryd` | `slay sg-telemetryd` | Dashboard shows runtime disconnected; control continues; lamps keep showing the mode |
 | Kill `sg-controld` | `slay sg-controld` | After 200 ms without commands the Pico failsafe ramps the motor to zero (≤ 250 ms more); red lamp flashes |
+| Hang `sg-controld` | `slay -s STOP sg-controld` (under `sg-supervisor`) | Supervisor sees no heartbeat for 250 ms, kills and restarts it; meanwhile the Pico failsafe has stopped the wheels |
 | Link drop | Diagnostics → "Drop link for 2 s" (`inject_link_drop`) | Link loss detected within 150 ms → Safe stop; logged as injected |
 | UART unplugged | physically | Same as link drop, plus the Pico failsafe |
 | E-stop | press | Motor power cut in hardware; QNX latches E-STOP |
