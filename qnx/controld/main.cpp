@@ -139,6 +139,7 @@ struct Shared {
   SpscRing<std::uint8_t, 1 << 16> rec_ring;
   std::atomic<std::uint64_t> rec_overflow{0};
   SpscRing<std::uint8_t, 1 << 14> rwu_ring;  // encoded RWU frames for the recorder
+  SpscRing<std::uint8_t, 1 << 14> cmd_ring;  // operator commands (server thread) for the recorder
   int rwu_listen_fd = -1;
   // per-cycle log for benchmarks (preallocated; written on exit)
   std::vector<ipc::CycleRecord> cycles;
@@ -409,11 +410,32 @@ int open_rwu_listener(int port) {
   return fd;
 }
 
+// Commands that change the controller's decisions are recorded with the
+// time they were applied, so sg-replay reproduces a hardware run exactly.
+void record_command(Micros t, const char* json) {
+  if (g->opt.record_path.empty()) return;
+  const std::size_t n = std::strlen(json);
+  if (n == 0 || n > 255 ||
+      !g->cmd_ring.push_block(reinterpret_cast<const std::uint8_t*>(&t), sizeof t, static_cast<std::uint8_t>(n),
+                              reinterpret_cast<const std::uint8_t*>(json)))
+    g->rec_overflow.fetch_add(1, std::memory_order_relaxed);
+}
+
 std::string handle_command(const char* json) {
   auto j = parse_flat_json(json);
   if (!j) return "malformed json";
   const std::string c = json_string(*j, "cmd");
   Lock l(g->mtx);
+  const Micros t = now_us();
+  // Operator commands: arm, disarm/stop, drive_mode, manual. The core
+  // enforces every rule (arming preconditions, dead-man, latch); this
+  // process only forwards them. Bounded work under the lock.
+  std::string err;
+  if (apply_operator_command(*g->core, *j, t, err)) {
+    record_command(t, json);
+    return err;
+  }
+  if (c == "set_demand" || c == "forecast") record_command(t, json);
   if (c == "set_demand") {
     g->core->set_demand_rpm(static_cast<float>(json_number(*j, "rpm", 0)));
   } else if (c == "forecast") {
@@ -536,6 +558,12 @@ void* recorder_thread(void*) {
       rec.command(t, line + "\"}");
       any = true;
     }
+    if (g->cmd_ring.pop_block(ts, sizeof ts, n, data)) {
+      Micros t;
+      std::memcpy(&t, ts, sizeof t);
+      rec.command(t, std::string(reinterpret_cast<const char*>(data), n));
+      any = true;
+    }
     if (!any) usleep(5000);
   }
   return nullptr;
@@ -634,6 +662,9 @@ int main(int argc, char** argv) {
   shared.cfg.control_period = from_ms(o.period_ms);
   shared.core = std::make_unique<ControlCore>(shared.cfg, DataSource::Hardware);
   shared.core->set_timing_measured(true);
+  // --demand is the AUTO cruise speed. It never moves the car by itself:
+  // the controller starts STOPPED and disarmed (operator.hpp), also after a
+  // restart by sg-supervisor.
   shared.core->set_demand_rpm(o.demand_rpm);
   shared.cycles.resize(o.cycle_csv.empty() ? 0 : 200000);  // ~66 min at 50 Hz
 
@@ -693,6 +724,12 @@ int main(int argc, char** argv) {
   }
 
   pthread_t rx, ctl, srv, rec;
+  {
+    // The start-up cruise demand, so a replay of this recording starts alike.
+    char dem[64];
+    std::snprintf(dem, sizeof dem, "{\"cmd\":\"set_demand\",\"rpm\":%.3f}", static_cast<double>(o.demand_rpm));
+    record_command(now_us(), dem);
+  }
   pthread_create(&rx, nullptr, rx_thread, nullptr);
   pthread_create(&ctl, nullptr, control_thread, nullptr);
   pthread_create(&srv, nullptr, server_thread, nullptr);
