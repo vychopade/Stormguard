@@ -1,28 +1,33 @@
-# Demo checklist
+# Demo checklist (vehicle)
 
 ## The day before
-- [ ] Tile outside (below −5 °C) at least 30 minutes before recording, or in a freezer
-- [ ] Spray bottle with room-temperature water; towel
-- [ ] Wetness calibration done (`hardware/ASSEMBLY.md`)
-- [ ] `sg_tests` passes on the Pi (run natively on QNX)
-- [ ] Benchmark results in `docs/BENCHMARKS.md`, or segment 9 replaced
-- [ ] Laptop: `npm run build` done; bridge starts with `--lat 53.55 --lon -113.49`
-- [ ] Forecast cache exists (`dashboard/bridge/.cache/forecast.json`) in case the venue network fails
+- [ ] NiMH cells charged; spare set charged; spare 3 A time-lag fuse
+- [ ] Power bank charged
+- [ ] Track taped (25 mm matte gaffer), box ready, placed on a straight
+- [ ] RWU tile in a freezer (or outside, below −5 °C) ≥ 20 min before recording; spray bottle and towel
+- [ ] Line-sensor and wetness calibration done (`hardware/ASSEMBLY.md` §6)
+- [ ] `sg_tests` passes on the Pi under QNX
+- [ ] AC-1 to AC-11 passed on hardware for every segment you plan to show (`demo/storyboard.md`, "Needs")
+- [ ] Benchmark results in `docs/BENCHMARKS.md`, or segment 10 shows only the A/B table (marked simulation if it is)
+- [ ] Laptop: `npm run build` done
 
 ## Setup
-- [ ] E-stop released; 12 V connected; wheel clear of cables
-- [ ] Pi boots QNX; UART driver started (`docs/QNX.md`)
-- [ ] `sg-controld -d /dev/ser1 --record runs/demo.sglog &` and `sg-telemetryd --port 7600 &`
-- [ ] Console shows **HARDWARE** in the top bar, all sensors `ok`, link alive
-- [ ] Theme: dark; browser zoom 100 %; window 1920 × 1080; notifications off
-- [ ] Screen recorder running; second camera on the bench
+- [ ] Car on the stand first: E-stop released, wheels clear
+- [ ] Pi boots QNX, Wi-Fi up (`qnxpi.local`), UART driver started (`docs/QNX.md`)
+- [ ] `sg-controld -d /dev/ser1 --vehicle --record runs/demo.sglog &` and `sg-telemetryd --port 7600 &`
+- [ ] Laptop: `node dashboard/bridge/server.mjs --runtime qnxpi.local:7600 --rwu <RWU serial port>`
+- [ ] Console shows **HARDWARE**, car link and RWU `alive`, all channels `ok`
+- [ ] Short stand test: small demand, both wheels forward, E-stop stops them
+- [ ] Theme dark; browser zoom 100 %; 1920 × 1080; notifications off
+- [ ] Screen recorder and both cameras running
 
 ## During
-- [ ] Each segment matches the storyboard; say "simulation" if any simulated footage is used
+- [ ] Low demand for the first lap
+- [ ] Each segment matches the storyboard; say "simulation" for any simulated footage
 - [ ] After the E-stop, wait for the 2 s hold before continuing
-- [ ] Keep the recording (`runs/demo.sglog`) for replay and as evidence
+- [ ] Keep `runs/demo.sglog` for replay and as evidence
 
 ## After
-- [ ] `sg-replay runs/demo.sglog --realtime --port 7600` reproduces the run in the console (source shows REPLAY)
-- [ ] Video under 3:00; uploaded to YouTube (public or unlisted, as the rules require)
+- [ ] `sg-replay runs/demo.sglog --realtime --port 7600` reproduces the run (source shows REPLAY)
+- [ ] Video under 3:00; uploaded as the rules require
 - [ ] Repository public (owner approval) and linked in Devpost
