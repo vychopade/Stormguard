@@ -63,6 +63,10 @@ export interface Car {
 
 export interface EventT { type: 'event'; seq: number; t: number; severity: 'info' | 'warning' | 'critical'; code: string; text: string; source: Source }
 
+export interface ProcRow { name: string; pid: number; restarts: number; hangs: number; critical: boolean; up_s: number | null; heartbeat_age_ms: number | null; last_exit: string | null }
+/** sg-supervisor's process table, sent by sg-telemetryd on QNX at 2 Hz. */
+export interface Processes { type: 'processes'; supervisor: boolean; run_as_uid?: number; procs?: ProcRow[] }
+
 export interface Gateway {
   type: 'gateway';
   runtime: string;

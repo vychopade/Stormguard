@@ -9,6 +9,7 @@
 
 #include <cerrno>
 #include <csignal>
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <string>
@@ -28,6 +29,58 @@ using namespace sg;
 namespace {
 volatile std::sig_atomic_t g_stop = 0;
 void on_signal(int) { g_stop = 1; }
+
+std::string json_str(const char* p, std::size_t max) {
+  std::string o = "\"";
+  for (std::size_t i = 0; i < max && p[i]; ++i) {
+    const char c = p[i];
+    if (c == '"' || c == '\\') o += '\\';
+    if (static_cast<unsigned char>(c) >= 0x20) o += c;
+  }
+  return o + "\"";
+}
+
+// One NDJSON line with the supervisor's process table, or {"supervisor":false}
+// when the runtime was started without sg-supervisor. Bounded at 100 ms so a
+// stuck supervisor cannot stall telemetry.
+std::string processes_json(int& sup_coid) {
+  if (sup_coid < 0) sup_coid = name_open(ipc::kSupervisorName, 0);
+  static ipc::SupervisorStatusReply rep;
+  const ipc::Header req{static_cast<std::uint16_t>(ipc::MsgType::GetSupervisorStatus), 0};
+  const std::uint64_t timeout = 100'000'000;
+  bool ok = false;
+  if (sup_coid >= 0) {
+    TimerTimeout(CLOCK_MONOTONIC, _NTO_TIMEOUT_SEND | _NTO_TIMEOUT_REPLY, nullptr, &timeout, nullptr);
+    ok = MsgSend(sup_coid, &req, sizeof req, &rep, sizeof rep) != -1 && rep.status == 0;
+    if (!ok) {
+      name_close(sup_coid);
+      sup_coid = -1;
+    }
+  }
+  if (!ok) return "{\"type\":\"processes\",\"supervisor\":false}";
+  std::string o = "{\"type\":\"processes\",\"supervisor\":true,\"run_as_uid\":" + std::to_string(rep.run_as_uid) + ",\"procs\":[";
+  char buf[96];
+  for (int i = 0; i < rep.count && i < ipc::kMaxProcs; ++i) {
+    const ipc::ProcStatus& p = rep.procs[i];
+    if (i) o += ',';
+    o += "{\"name\":" + json_str(p.name, sizeof p.name);
+    std::snprintf(buf, sizeof buf, ",\"pid\":%d,\"restarts\":%u,\"hangs\":%u,\"critical\":%s", static_cast<int>(p.pid),
+                  static_cast<unsigned>(p.restarts), static_cast<unsigned>(p.hangs), p.critical ? "true" : "false");
+    o += buf;
+    if (p.pid > 0)
+      std::snprintf(buf, sizeof buf, ",\"up_s\":%.1f", static_cast<double>(rep.now_ms - p.up_since_ms) / 1000.0);
+    else
+      std::snprintf(buf, sizeof buf, ",\"up_s\":null");
+    o += buf;
+    if (p.last_beat_ms >= 0)
+      std::snprintf(buf, sizeof buf, ",\"heartbeat_age_ms\":%lld", static_cast<long long>(rep.now_ms - p.last_beat_ms));
+    else
+      std::snprintf(buf, sizeof buf, ",\"heartbeat_age_ms\":null");
+    o += buf;
+    o += ",\"last_exit\":" + (p.last_exit[0] ? json_str(p.last_exit, sizeof p.last_exit) : std::string("null")) + "}";
+  }
+  return o + "]}";
+}
 
 std::string platform() {
   utsname u{};
@@ -89,7 +142,17 @@ int main(int argc, char** argv) {
   };
 
   const long period_ms = 1000 / (rate_hz > 0 ? rate_hz : 10);
+  int sup_coid = -1;
+  timespec last_proc{};
   while (!g_stop) {
+    // Process health at 2 Hz, before anything that needs sg-controld: it is
+    // most interesting exactly while the controller is being restarted.
+    timespec now{};
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    if ((now.tv_sec - last_proc.tv_sec) * 1000 + (now.tv_nsec - last_proc.tv_nsec) / 1000000 >= 500) {
+      last_proc = now;
+      server.broadcast(processes_json(sup_coid));
+    }
     if (coid < 0) {
       coid = name_open(ipc::kServiceName, 0);
       if (coid < 0) {
@@ -121,5 +184,6 @@ int main(int argc, char** argv) {
     server.poll(static_cast<int>(period_ms));
   }
   if (coid >= 0) name_close(coid);
+  if (sup_coid >= 0) name_close(sup_coid);
   return 0;
 }

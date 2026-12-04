@@ -3,7 +3,7 @@
 Draft text for the QNX Global Hackathon form, Automotive & Mobility. Every
 number here comes from the repository; anything not yet measured on the
 Raspberry Pi is marked **PENDING** and must be filled from a real run or cut
-before submitting. Draft 1, 2026-12-04.
+before submitting. Draft 2, 2026-12-04.
 
 ---
 
@@ -54,6 +54,16 @@ are inferred, and the friction values are assumptions per surface class.
 | **Microkernel isolation + a heartbeat supervisor** | `qnx/supervisor/main.cpp` | The control loop pulses the supervisor every cycle. A crashed *or hung* process is detected (250 ms) and restarted; the car's MCU watchdog has already stopped the wheels |
 | **Least privilege** with `procmgr_ability` | `qnx/common/privilege.hpp` | Each process keeps only the abilities it needs, locks out the rest, and runs as a non-root user |
 | `TraceEvent` cycle markers | `controld --trace` | The 50 Hz loop visible in a kernel trace (System Profiler) |
+
+The resource manager, the supervisor and least privilege are tested on QNX,
+not only written: `scripts/qnx/qnx_features_test.sh` passes every check in
+an x86_64 QNX 8.0 VM (`benchmarks/results/qnx-vm-features-2026-12-04.txt`).
+It reads and writes `/dev/stormguard`, confirms all three daemons run at
+uid 1000 with their abilities locked, kills processes with `kill -9`, and
+freezes the controller with `SIGSTOP`; the supervisor caught the frozen
+controller after 294 ms and restarted it. The first run on QNX found three
+bugs that no host test could (an include order only the SDP headers
+expose, a stale connection after a restart, interleaved logs); all fixed.
 
 Determinism is measured, not asserted. In an x86_64 QNX 8.0 VM with four
 CPU hogs at FIFO 30, the control thread at FIFO 40 had a p99 wake latency of
@@ -117,9 +127,7 @@ No hardware is needed to see the software work:
 ```sh
 git clone https://github.com/vychopade/Stormguard && cd Stormguard
 cmake -S . -B build && cmake --build build -j && ctest --test-dir build
-cd dashboard && npm ci && npm run build && cd ..
-./build/sim/sg-sim scenarios/vehicle_freeze.scn --realtime --speed 4 --port 7600 &
-node dashboard/bridge/server.mjs --runtime 127.0.0.1:7600 --port 8080   # http://localhost:8080
+scripts/demo.sh            # builds the console, runs the simulated car: http://localhost:8080
 ```
 
 On QNX 8.0 (an x86_64 VM from `mkqnximage` or a Pi 5), build with

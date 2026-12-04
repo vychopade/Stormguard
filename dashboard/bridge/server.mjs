@@ -37,6 +37,7 @@ const HISTORY = 3000; // 5 min of 10 Hz telemetry
 const ALLOWED = new Set(['set_demand', 'sim_set', 'fault', 'clear_fault', 'estop', 'reset_timing', 'inject_link_drop']);
 
 const history = [];
+let lastProcesses = null; // latest sg-supervisor process table (QNX runtime only)
 const events = [];
 let runtimeUp = false;
 let sock = null;
@@ -72,6 +73,8 @@ function connect() {
       if (line.startsWith('{"type":"telemetry"')) {
         history.push(line);
         if (history.length > HISTORY) history.shift();
+      } else if (line.startsWith('{"type":"processes"')) {
+        lastProcesses = line;
       } else if (line.startsWith('{"type":"event"')) {
         events.push(line);
         if (events.length > 500) events.shift();
@@ -80,6 +83,7 @@ function connect() {
     }
   });
   const retry = () => {
+    lastProcesses = null;
     if (runtimeUp) {
       runtimeUp = false;
       broadcast(gatewayLine());
@@ -131,6 +135,7 @@ server.on('upgrade', (req, socket, head) => {
 wss.on('connection', (ws) => {
   ws.send(gatewayLine());
   ws.send(JSON.stringify({ type: 'history', telemetry: history.slice(-HISTORY).map((l) => JSON.parse(l)), events: events.map((l) => JSON.parse(l)) }));
+  if (lastProcesses) ws.send(lastProcesses);
   ws.on('message', (m) => {
     let j;
     try { j = JSON.parse(String(m)); } catch { return; }

@@ -63,7 +63,7 @@ Keep every raw take, even failed ones, and note the file name in the
 
 ## 4. Order on the recording day
 
-1. Stand: power up, `sg-supervisor` with `car.args` (INTEGRATION §1),
+1. Stand: power up, `sh start_stormguard.sh --record` with `car.args` (INTEGRATION §1),
    console HARDWARE. Record segments 8 and 9 on the stand first (they need
    the wheels in the air).
 2. Put the tile in the freezer (≥ 20 min).

@@ -1,6 +1,6 @@
 // WebSocket client + in-memory telemetry history. Holds only what the runtime
 // sent; nothing here synthesises values.
-import type { EventT, Gateway, Telemetry } from './types';
+import type { EventT, Gateway, Processes, Telemetry } from './types';
 
 export const HISTORY_S = 180;
 
@@ -27,6 +27,7 @@ export interface Series {
 export interface State {
   connected: boolean;
   gateway: Gateway | null;
+  processes: Processes | null;
   latest: Telemetry | null;
   events: EventT[];
   series: Series;
@@ -42,7 +43,7 @@ const ch = (tm: Telemetry, id: string) => {
 };
 
 export class Store {
-  state: State = { connected: false, gateway: null, latest: null, events: [], series: emptySeries(), lastMessageAt: 0, version: 0 };
+  state: State = { connected: false, gateway: null, processes: null, latest: null, events: [], series: emptySeries(), lastMessageAt: 0, version: 0 };
   private listeners = new Set<() => void>();
   private ws: WebSocket | null = null;
   private pending = false;
@@ -88,7 +89,10 @@ export class Store {
     this.state.lastMessageAt = performance.now();
     if (msg.type === 'telemetry') this.addTelemetry(msg as Telemetry);
     else if (msg.type === 'event') this.addEvent(msg as EventT);
-    else if (msg.type === 'gateway') this.state.gateway = msg as Gateway;
+    else if (msg.type === 'gateway') {
+      this.state.gateway = msg as Gateway;
+      if (!this.state.gateway.runtime_connected) this.state.processes = null;
+    } else if (msg.type === 'processes') this.state.processes = msg as Processes;
     else if (msg.type === 'history') {
       this.state.series = emptySeries();
       this.state.events = [];

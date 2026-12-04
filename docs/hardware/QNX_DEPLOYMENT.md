@@ -253,26 +253,30 @@ Prerequisites: §5 passed, the car Pico flashed and wired, U1–U3 connected
 **Start (supervised, unprivileged).** **[Pi, root]**
 ```sh
 cd /home/qnxuser/stormguard
+sh start_stormguard.sh --record      # checks /dev/ser1, starts the supervisor, prints the process table
+```
+
+`start_stormguard.sh` (copied by `deploy_pi.sh`) starts `sg-supervisor`,
+which starts `sg-controld --heartbeat`, `sg-telemetryd` (TCP 7600) and
+`sg-devd` (`/dev/stormguard`), each opening what it needs as root and then
+dropping to uid 1000. If `car.args` exists in the same folder, its
+calibration options are passed to `sg-controld` (`INTEGRATION_GUIDE.md`
+§1). `--record` writes `runs/<time>.sglog`, the raw link log used by the
+calibration and benchmark tools. `--sim` runs against a simulated car;
+`--stop` stops everything. Log: `/tmp/stormguard.log`.
+
+The same by hand:
+```sh
 mkdir -p runs && chown qnxuser runs
-bin/sg-supervisor --run-as 1000:1000 -- -d /dev/ser1 --vehicle \
+bin/sg-supervisor --run-as 1000:1000 -- -d /dev/ser1 --vehicle $(grep -v '^#' car.args 2>/dev/null) \
     --record runs/$(date +%Y%m%d-%H%M%S).sglog > /tmp/stormguard.log 2>&1 &
 sleep 3
 cat /dev/stormguard/processes
 ```
 
-The supervisor starts `sg-controld --heartbeat` (with the arguments after
-`--`), `sg-telemetryd` (TCP 7600) and `sg-devd` (`/dev/stormguard`), each
-opening what it needs as root and then dropping to the `--run-as` user.
-`--record` writes the raw link log used by the calibration and benchmark
-tools.
-
-If the open PR #2 (`scripts/qnx/start_stormguard.sh`) has been merged, the
-same thing is one command: `sh start_stormguard.sh --record` (and
-`--stop`). It also checks that `/dev/ser1` exists first.
-
 **Stop.** **[Pi, root]**
 ```sh
-slay sg-supervisor        # SIGTERM; the supervisor stops its children
+sh start_stormguard.sh --stop     # or: slay sg-supervisor (SIGTERM stops its children)
 pidin | grep sg-          # nothing left
 ```
 
@@ -360,7 +364,7 @@ place for additions. 🔍 Not tried. Add one line at the end, **after**
 anything that starts the UART driver:
 
 ```sh
-(cd /home/qnxuser/stormguard && bin/sg-supervisor --run-as 1000:1000 -- -d /dev/ser1 --vehicle > /tmp/stormguard.log 2>&1 &)
+sh /home/qnxuser/stormguard/start_stormguard.sh > /tmp/stormguard-boot.log 2>&1 &
 ```
 
 Keep a copy of the original file first (`cp post_startup.sh post_startup.sh.orig`).

@@ -1,4 +1,4 @@
-import type { Telemetry } from '../types';
+import type { Processes, Telemetry } from '../types';
 import { CHANNEL_LABEL, fmtUs } from '../util';
 import { StatusLabel } from '../components/StatusIcon';
 import { store } from '../store';
@@ -90,6 +90,7 @@ export function Diagnostics({ tm }: { tm: Telemetry }) {
             <dd class="num">{tm.cycle}</dd>
           </dl>
         </section>
+        <ProcessPanel p={store.state.processes} source={tm.source} />
         <section class="section">
           <h2 class="section-title">
             <span>Channel validation counters</span>
@@ -149,5 +150,66 @@ export function Diagnostics({ tm }: { tm: Telemetry }) {
         </section>
       </div>
     </div>
+  );
+}
+
+// sg-supervisor's view of the QNX processes: who is running, how often each
+// was restarted, and why the last one ended. Only the QNX runtime has this.
+function ProcessPanel({ p, source }: { p: Processes | null; source: Telemetry['source'] }) {
+  const aside = p?.supervisor ? (p.run_as_uid != null && p.run_as_uid >= 0 ? `sg-supervisor · services as uid ${p.run_as_uid}` : 'sg-supervisor') : '';
+  return (
+    <section class="section">
+      <h2 class="section-title">
+        <span>QNX processes</span>
+        <span class="aside">{aside}</span>
+      </h2>
+      {!p ? (
+        <p class="note">
+          {source === 'hardware'
+            ? 'Waiting for the process table from sg-telemetryd.'
+            : 'Process supervision belongs to the QNX runtime (sg-supervisor restarts a crashed or hung process). The simulator is one process, so there is nothing to show.'}
+        </p>
+      ) : !p.supervisor ? (
+        <p class="note">The runtime was started without sg-supervisor: a crashed or hung controller would not be restarted. The car's MCU watchdog still stops the wheels.</p>
+      ) : (
+        <table class="grid">
+          <thead>
+            <tr>
+              <th>Process</th>
+              <th>State</th>
+              <th class="r">PID</th>
+              <th class="r">Up</th>
+              <th class="r">Restarts</th>
+              <th class="r">Hangs</th>
+              <th class="r">Heartbeat</th>
+              <th>Last exit</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(p.procs ?? []).map((r) => {
+              const late = r.heartbeat_age_ms != null && r.heartbeat_age_ms > 100;
+              return (
+                <tr key={r.name}>
+                  <td class="mono">{r.name}</td>
+                  <td>
+                    {r.pid > 0 ? (
+                      <StatusLabel status={late ? 'warn' : 'ok'}>{late ? 'late heartbeat' : 'running'}</StatusLabel>
+                    ) : (
+                      <StatusLabel status={r.critical ? 'crit' : 'serious'}>restarting</StatusLabel>
+                    )}
+                  </td>
+                  <td class="r num">{r.pid > 0 ? r.pid : '—'}</td>
+                  <td class="r num">{r.up_s != null ? `${r.up_s.toFixed(0)} s` : '—'}</td>
+                  <td class={`r num${r.restarts ? ' st-serious' : ''}`}>{r.restarts}</td>
+                  <td class={`r num${r.hangs ? ' st-crit' : ''}`}>{r.hangs}</td>
+                  <td class="r num">{r.heartbeat_age_ms != null ? `${r.heartbeat_age_ms} ms` : '—'}</td>
+                  <td>{r.last_exit ?? '—'}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+    </section>
   );
 }

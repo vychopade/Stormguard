@@ -71,6 +71,16 @@ Read next:
 
 Requirements: CMake ≥ 3.20 (for `ctest --test-dir`), a C++17 compiler, Node 22, Python 3.
 
+One command builds what is missing and opens the simulated car in the
+console at http://localhost:8080:
+
+```sh
+scripts/demo.sh                     # car in freezing drizzle, looping
+scripts/demo.sh obstacle            # or track, faults; --interactive; --policy reactive
+```
+
+Step by step:
+
 ```sh
 cmake -S . -B build && cmake --build build -j
 ctest --test-dir build --output-on-failure        # unit, scenario and replay tests
