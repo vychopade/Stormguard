@@ -43,7 +43,11 @@ def main(argv):
     out_path = opts[opts.index("--out") + 1] if "--out" in opts else None
     check = "--check" in opts
     min_mob = float(opts[opts.index("--min-mobility") + 1]) if "--min-mobility" in opts else 0.75
-    scns = sorted(os.path.join(scdir, f) for f in os.listdir(scdir) if f.endswith(".scn"))
+    # A scenario marked "# policy_ab: skip" is driven by an operator, not by a
+    # speed policy, so comparing policies on it says nothing.
+    scns = sorted(os.path.join(scdir, f) for f in os.listdir(scdir)
+                  if f.endswith(".scn")
+                  and "# policy_ab: skip" not in open(os.path.join(scdir, f)).read())
     rows, failures, better = [], [], 0
     with tempfile.TemporaryDirectory() as tmp:
         for scn in scns:

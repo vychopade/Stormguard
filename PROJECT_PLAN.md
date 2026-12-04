@@ -44,7 +44,7 @@ short note in `PROGRESS.md`). Nothing counts until it has run.
 | AC-10 | RWU stream stale > 5 s → envelope falls to its conservative value, shown with the reason | console | sim ✓ (`vehicle_faults`: degraded, μ ≤ 0.5 within 4 s), hw open |
 | AC-11 | Film-freeze on the chilled RWU tile is detected and the car slows before the reactive baseline would | recorded run | sim ✓, hw open |
 | AC-12 | Control-loop period median / p95 / p99 / max reported idle and under `hogs` CPU stress on QNX; no deadline miss at 50 Hz | `docs/BENCHMARKS.md` | open |
-| AC-13 | Predictive vs reactive A/B: lower overspeed exposure at ≥ 75 % of the reactive safe mobility (mean of min(speed, safe speed)), in sim and in one hardware run | `benchmarks/policy_comparison.md` (`policy_ab` ctest) | sim ✓ (vehicle drizzle, roadside unit as built without IR: 4843.5 → 9.2 rpm·s at 81 %), hw open |
+| AC-13 | Predictive vs reactive A/B: lower overspeed exposure at ≥ 75 % of the reactive safe mobility (mean of min(speed, safe speed)), in sim and in one hardware run | `benchmarks/policy_comparison.md` (`policy_ab` ctest) | sim ✓ (vehicle drizzle, roadside unit as built without IR: 4850.9 → 1.5 rpm·s at 81 %), hw open |
 | AC-14 | All unit, scenario and replay tests pass under gcc, clang and ASan/UBSan | `ctest` | ✓ all ctest entries under gcc, clang and ASan/UBSan (2026-12-04) |
 
 ## Risks

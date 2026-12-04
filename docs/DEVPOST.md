@@ -83,7 +83,7 @@ engineering console.
 Same scenario, same seed, ground truth from the simulator, the weather unit as
 built (contact surface probe, no IR thermometer): with the car in freezing
 drizzle, overspeed exposure (rpm·s above the safe speed for the true surface)
-falls from 4843.5 → 9.2 rpm·s against a reactive baseline that waits for
+falls from 4850.9 → 1.5 rpm·s against a reactive baseline that waits for
 "wet and below 0 °C", while keeping 81 % of the reactive car's safe mobility
 (`benchmarks/policy_comparison.md`, checked on every build). Simulation, not
 road data. Hardware run on the chilled tile: **PENDING**.

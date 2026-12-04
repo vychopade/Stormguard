@@ -46,6 +46,7 @@ cmake -S . -B build && cmake --build build -j && ctest --test-dir build
 cmake -S . -B build-asan -DSG_SANITIZE=ON && cmake --build build-asan -j && ctest --test-dir build-asan
 scripts/check_qnx_syntax.sh            # type-check of QNX sources with stub headers (NOT a QNX build)
 python3 scripts/eval_policies.py       # predictive vs reactive A/B, writes benchmarks/policy_comparison.md
+scripts/validate_all.sh [--tidy] [--firmware]   # every check that runs without hardware, PASS/FAIL/SKIP summary
 (cd dashboard && npm ci && npm test && npm run build)
 scripts/fetch_firmware_libs.sh && (cd firmware/pico && pio run -e car_vendored -e rwu_vendored)
 ```
@@ -66,6 +67,25 @@ open-meteo; use the `*_vendored` firmware envs (`PROGRESS.md`).
 * UI follows `docs/DESIGN_SYSTEM.md`; refresh `docs/img/` screenshots when
   the console changes visibly, and look at them before committing.
 * Docs say what has and has not been verified, with dates.
+
+## Operating modes and safety invariants (hardening pass, 2026-12-04)
+
+`docs/OPERATING_MODES.md` is the reference. Invariants that every change
+must keep (each has a test or scenario):
+
+* The car starts STOPPED and disarmed, also after a controller restart;
+  `--demand` alone never moves it.
+* Critical stops latch (E-stop, link loss or MCU failsafe, driver fault,
+  line lost in AUTO, operator lost in MANUAL); only `arm` + a mode select
+  drives again, and `arm` is refused while SAFE STOP / E-STOP holds.
+* MANUAL and AUTO share guidance, envelope, obstacle governor, lateral
+  limit, controller and MCU limits. Never add a path around them.
+* The MCU accepts only in-window sequence numbers and leaves failsafe only
+  on in-order `motor_enable`-clear commands.
+* Operator commands go through `apply_operator_command()` in every runtime
+  and are recorded, so replays stay exact.
+
+Hardening record (done / pending / hardware-dependent): `docs/HARDENING.md`.
 
 ## Hardware integration
 

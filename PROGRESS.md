@@ -7,10 +7,11 @@ github.com/vychopade/stormguard (Apache-2.0); CI runs on every push to main.
 
 | What | How it was checked | Result |
 |---|---|---|
-| Unit tests | `sg_tests` (gcc, Release), 2026-12-04 | 100 unit test cases pass |
+| Unit tests | `sg_tests` (gcc, Release), 2026-12-04 | 100 unit test cases pass (operating modes, MCU sequence window, lateral limit, line search, seeded fuzzing of the decoder and command parser added in the hardening pass) |
+| Hardening pass (2026-12-04) | `scripts/validate_all.sh --tidy` in the development container | Release, ASan + UBSan and clang: 28 / 28 ctest entries each; QNX stub type-check; dashboard tests and build; clang-tidy (bugprone, clang-analyzer) clean on `core/`. New scenarios `vehicle_manual` and `vehicle_link_faults` with exact replays. **Simulation and host only**: the new code has not been built with qcc or run on QNX |
 | Scenario tests | 10 scenarios (6 bench, 4 vehicle: track, obstacle, faults, freeze), all `expect` lines | pass |
 | Exact replay | `replay_*` ctest entries via `scripts/compare_runs.py`, including recorded RWU frames | 10 / 10 identical |
-| Predictive vs reactive A/B | `policy_ab` ctest entry (`scripts/eval_policies.py --check`, 75 % of reactive safe mobility), with IR and again with every scenario forced to no IR | pass; the car in freezing drizzle with the roadside unit as built (no IR): overspeed 4843.5 → 9.2 rpm·s at 81 % safe mobility (sim) |
+| Predictive vs reactive A/B | `policy_ab` ctest entry (`scripts/eval_policies.py --check`, 75 % of reactive safe mobility), with IR and again with every scenario forced to no IR | pass; the car in freezing drizzle with the roadside unit as built (no IR): overspeed 4850.9 → 1.5 rpm·s at 81 % safe mobility (sim) |
 | Sanitizers | `build-asan` (ASan + UBSan), same suite, 2026-12-04 | 24 / 24 ctest entries pass (re-run 2026-12-04 with the calibration options and the hardware-tool test) |
 | Clang | Release build with clang++, `-Werror`, 2026-12-04 | 24 / 24 pass |
 | QNX sources | `scripts/check_qnx_syntax.sh` (stub headers, g++), including the `--vehicle` RWU listener | type-check passes. **This is not a QNX build** |
@@ -63,6 +64,15 @@ Unverified until the parts arrive: TT wheel fit on the FIT0450 shaft and
 the FIT0450 cable ends; caster height; QNX on the 1 GB Pi 5.
 
 ## Not yet verified
+
+* **The hardening pass on QNX** (operating modes, manual driving, CPU and
+  skipped-slot timing, `sg-ipcbench`): stub type-check only. Next: qcc
+  build and `sg_tests` in the QNX VM, then `sg-ipcbench` idle and under
+  `sg-load`.
+* **Manual driving and the lateral-acceleration limit on the car**
+  (0.8 m/s² dry is an estimate) and the bounded line search on real tape.
+* **The MCU sequence window in the firmware on a Pico** (same source as the
+  simulated MCU, which is tested).
 
 * **Running on a Pi under QNX.** The binaries build with SDP 8.0
   (2026-12-04) and run in an x86_64 QNX VM, but have never run on a Pi;

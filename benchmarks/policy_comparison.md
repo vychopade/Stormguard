@@ -15,36 +15,39 @@ the second table repeats every icy scenario without it.
 
 | Scenario | Policy | Overspeed exposure (rpm·s) | Max overspeed (rpm) | Time over (s) | Speed at ice onset / safe (rpm) | Safe mobility (rpm) | Mean speed (rpm) |
 |---|---|---:|---:|---:|---:|---:|---:|
-| Demo timeline | fixed | 76.7 | 14.5 | 5.8 | 68 / 53 | 72.2 | 72.4 |
-| Demo timeline | reactive | 374.1 | 65.6 | 12.5 | 119 / 53 | 93.0 | 94.2 |
-| Demo timeline | predictive | 33.6 | 11.5 | 5.2 | 53 / 53 | 80.3 | 80.4 |
-| Film freeze | fixed | 86.3 | 14.5 | 7.5 | 68 / 53 | 65.2 | 65.6 |
+| Demo timeline | fixed | 76.7 | 14.5 | 5.8 | 68 / 53 | 72.1 | 72.4 |
+| Demo timeline | reactive | 374.1 | 65.6 | 12.5 | 119 / 53 | 92.9 | 94.2 |
+| Demo timeline | predictive | 33.6 | 11.5 | 5.2 | 53 / 53 | 80.2 | 80.4 |
+| Film freeze | fixed | 86.3 | 14.5 | 7.5 | 68 / 53 | 65.2 | 65.5 |
 | Film freeze | reactive | 7889.9 | 68.4 | 121.1 | 119 / 53 | 86.3 | 116.6 |
 | Film freeze | predictive | 2.2 | 1.5 | 1.4 | 53 / 53 | 71.3 | 71.3 |
-| Freezing drizzle onset | fixed | 55.1 | 14.5 | 5.7 | 68 / 53 | 75.0 | 75.2 |
-| Freezing drizzle onset | reactive | 398.5 | 65.6 | 11.7 | 119 / 53 | 100.7 | 102.4 |
+| Freezing drizzle onset | fixed | 55.1 | 14.5 | 5.7 | 68 / 53 | 74.9 | 75.1 |
+| Freezing drizzle onset | reactive | 398.5 | 65.6 | 11.7 | 119 / 53 | 100.6 | 102.3 |
 | Freezing drizzle onset | predictive | 7.5 | 5.2 | 3.0 | 53 / 53 | 77.5 | 77.5 |
-| Radiative frost | fixed | 0.0 | 0.0 | 0.0 | no ice | 83.7 | 83.7 |
-| Radiative frost | reactive | 0.0 | 0.0 | 0.0 | no ice | 116.9 | 116.9 |
+| Radiative frost | fixed | 0.0 | 0.0 | 0.0 | no ice | 83.6 | 83.6 |
+| Radiative frost | reactive | 0.0 | 0.0 | 0.0 | no ice | 116.8 | 116.8 |
 | Radiative frost | predictive | 0.0 | 0.0 | 0.0 | no ice | 74.6 | 74.6 |
-| Link loss and E-stop | fixed | 0.0 | 0.0 | 0.0 | no ice | 112.3 | 112.3 |
-| Link loss and E-stop | reactive | 0.0 | 0.0 | 0.0 | no ice | 112.3 | 112.3 |
-| Link loss and E-stop | predictive | 0.0 | 0.0 | 0.0 | no ice | 112.3 | 112.3 |
+| Link loss and E-stop | fixed | 0.0 | 0.0 | 0.0 | no ice | 112.1 | 112.1 |
+| Link loss and E-stop | reactive | 0.0 | 0.0 | 0.0 | no ice | 112.1 | 112.1 |
+| Link loss and E-stop | predictive | 0.0 | 0.0 | 0.0 | no ice | 112.1 | 112.1 |
 | Sensor faults | fixed | 0.0 | 0.0 | 0.0 | no ice | 80.8 | 80.8 |
-| Sensor faults | reactive | 14.5 | 4.6 | 3.9 | no ice | 105.7 | 105.8 |
-| Sensor faults | predictive | 0.0 | 0.0 | 0.0 | no ice | 84.6 | 84.6 |
-| Vehicle faults | fixed | 0.0 | 0.0 | 0.0 | no ice | 55.0 | 55.0 |
-| Vehicle faults | reactive | 0.0 | 0.0 | 0.0 | no ice | 60.5 | 60.5 |
-| Vehicle faults | predictive | 0.0 | 0.0 | 0.0 | no ice | 60.2 | 60.2 |
-| Vehicle in freezing drizzle | fixed | 10.8 | 12.5 | 1.3 | 27 / 39 | 45.6 | 45.7 |
-| Vehicle in freezing drizzle | reactive | 4843.5 | 62.0 | 97.2 | 38 / 39 | 62.1 | 80.7 |
-| Vehicle in freezing drizzle | predictive | 9.2 | 11.2 | 1.1 | 39 / 39 | 50.4 | 50.4 |
+| Sensor faults | reactive | 14.5 | 4.6 | 3.8 | no ice | 105.6 | 105.7 |
+| Sensor faults | predictive | 0.0 | 0.0 | 0.0 | no ice | 84.5 | 84.5 |
+| Vehicle faults | fixed | 0.0 | 0.0 | 0.0 | no ice | 46.9 | 46.9 |
+| Vehicle faults | reactive | 0.0 | 0.0 | 0.0 | no ice | 52.4 | 52.4 |
+| Vehicle faults | predictive | 0.0 | 0.0 | 0.0 | no ice | 52.1 | 52.1 |
+| Vehicle in freezing drizzle | fixed | 1.3 | 6.0 | 0.3 | 27 / 39 | 45.3 | 45.4 |
+| Vehicle in freezing drizzle | reactive | 4850.9 | 62.0 | 96.1 | 38 / 39 | 61.8 | 80.4 |
+| Vehicle in freezing drizzle | predictive | 1.5 | 2.4 | 0.1 | 39 / 39 | 50.1 | 50.1 |
+| Vehicle link faults | fixed | 0.0 | 0.0 | 0.0 | no ice | 59.9 | 59.9 |
+| Vehicle link faults | reactive | 0.0 | 0.0 | 0.0 | no ice | 59.9 | 59.9 |
+| Vehicle link faults | predictive | 0.0 | 0.0 | 0.0 | no ice | 59.9 | 59.9 |
 | Vehicle obstacle stop | fixed | 98.2 | 38.2 | 2.7 | 77 / 39 | 27.1 | 28.1 |
 | Vehicle obstacle stop | reactive | 108.3 | 48.2 | 3.7 | 81 / 39 | 31.8 | 32.9 |
 | Vehicle obstacle stop | predictive | 104.8 | 48.1 | 2.7 | 81 / 39 | 31.6 | 32.6 |
-| Vehicle on the track | fixed | 0.0 | 0.0 | 0.0 | no ice | 66.9 | 66.9 |
-| Vehicle on the track | reactive | 0.0 | 0.0 | 0.0 | no ice | 66.9 | 66.9 |
-| Vehicle on the track | predictive | 0.0 | 0.0 | 0.0 | no ice | 66.9 | 66.9 |
+| Vehicle on the track | fixed | 0.0 | 0.0 | 0.0 | no ice | 66.5 | 66.5 |
+| Vehicle on the track | reactive | 0.0 | 0.0 | 0.0 | no ice | 66.5 | 66.5 |
+| Vehicle on the track | predictive | 0.0 | 0.0 | 0.0 | no ice | 66.5 | 66.5 |
 
 ## Without the IR sensor (roadside unit as built)
 
@@ -59,5 +62,5 @@ measured on the real tile.
 | Demo timeline | 47.8 | 25.2 | 23.7 | 83 % |
 | Film freeze | 6817.0 | 4.5 | 2.5 | 83 % |
 | Freezing drizzle onset | 168.8 | 5.2 | 3.8 | 78 % |
-| Vehicle in freezing drizzle | 4843.5 | 9.8 | 9.2 | 81 % |
+| Vehicle in freezing drizzle | 4850.9 | 2.2 | 1.5 | 81 % |
 | Vehicle obstacle stop | 108.3 | 106.2 | 104.8 | 99 % |

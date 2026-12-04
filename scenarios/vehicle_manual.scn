@@ -1,3 +1,4 @@
+# policy_ab: skip (operator-driven; the A/B compares speed policies)
 # Manual driving through the same safety layers as AUTO.
 # Demonstrates: nothing moves before ARM; the dead-man (command stream
 # stops -> request zero, then STOPPED and disarmed); reverse is capped
