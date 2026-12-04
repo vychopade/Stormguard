@@ -38,6 +38,10 @@ reports a QNX measurement.
   RWU only makes the envelope more conservative (stale after 2 s). It is
   not authenticated: run the car on a private network or an Ethernet
   tether.
+* **sg-telemetryd** also asks `sg-supervisor` for its process table twice a
+  second (bounded at 100 ms) and sends it as a `processes` line; the
+  console's Diagnostics view shows it as "QNX processes" (restarts, hangs,
+  heartbeat age, last exit).
 * **sg-telemetryd** asks for snapshots over QNX message passing and serves
   NDJSON on TCP. Because it is a separate process, a dashboard, a network
   stall or a bug in the JSON code cannot block or crash the control loop.
@@ -226,6 +230,33 @@ the hypervisor's, so this checks QNX behaviour and code paths, not Pi
 timing.
 
 ## Run on the target
+
+One command, as root, in `~/stormguard` after `scripts/qnx/deploy_pi.sh`:
+
+```sh
+sh start_stormguard.sh            # car Pico on /dev/ser1; add --record to keep a .sglog
+sh start_stormguard.sh --sim      # simulated car on a pty, no Pico needed
+sh start_stormguard.sh --stop
+```
+
+It starts `sg-supervisor`, which starts the controller, telemetry and
+`/dev/stormguard` as uid 1000, waits for `/dev/stormguard/state`, and
+prints the process table. **Not yet run on a target** (written
+2026-12-04); `qnx_features_test.sh` covers the same start-up path.
+
+### Start at boot
+
+Call the launcher from the end of the image's start-up script, after the
+network and the UART driver are up, with output to a log:
+
+```sh
+sh /data/home/qnxuser/stormguard/start_stormguard.sh > /tmp/stormguard-boot.log 2>&1 &
+```
+
+Which start-up file the QNX quick start image runs last, and the home
+directory path, must be checked on the Pi itself; neither is verified yet.
+
+Or by hand, without the supervisor:
 
 ```sh
 cd ~/stormguard
