@@ -19,6 +19,16 @@ an affordable two-deck TT-motor robot chassis. Architecture:
 > the delivery date in each cart before paying. On Digi-Key, "In stock" is
 > what ships; "manufacturer lead time" only applies beyond that stock.
 
+> **Ordering plan (owner, 2026-12-04, fewest sites):** Digi-Key, RobotShop,
+> PiShop and Mouser. Pololu is dropped (shipping cost). RobotShop: Hiwonder
+> chassis (D1), ball caster #954 (A2) and, if in stock, its L298N listing
+> (driver for the `car_l298n` build). If the RobotShop L298N is not in
+> stock: Motoron (Pololu 5064) through the Digi-Key Marketplace, else the BC
+> Robotics L298N (E1). Mouser: 3 × DFR0022 (426-DFR0022), because no other
+> site had 3 in stock. Local items (F) after the online orders.
+
+
+
 ## 1. The owner's final issues, resolved
 
 | Issue | Resolution | Evidence |
