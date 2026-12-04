@@ -20,7 +20,12 @@ LineReading read_line(const std::uint16_t (&raw)[proto::kLineChannels], const Li
     sum += n;
     peak = std::fmax(peak, n);
   }
-  r.seen = peak >= seen_threshold;
+  // All three dark at once is not a 19 mm tape under 15 mm-spaced sensors:
+  // it is a lifted car (no reflection reads as black) or a cross mark. Either
+  // way the position is meaningless, so it does not count as "line seen".
+  const bool all_dark = r.darkness[0] >= seen_threshold && r.darkness[1] >= seen_threshold &&
+                        r.darkness[2] >= seen_threshold;
+  r.seen = peak >= seen_threshold && !all_dark;
   r.position = sum > 1e-3f ? clampf((r.darkness[2] - r.darkness[0]) / sum, -1.0f, 1.0f) : 0.0f;
   return r;
 }

@@ -49,6 +49,7 @@ std::optional<Scenario> parse_scenario(const std::string& text, ParseError& err)
       else if (key == "description") sc.description = val;
       else if (key == "seed" && parse_double(val, d)) sc.seed = static_cast<std::uint64_t>(d);
       else if (key == "duration" && parse_double(val, d) && d > 0) sc.duration = d;
+      else if (key == "profile" && (val == "bench" || val == "vehicle")) sc.profile = val;
       else {
         err = {lineno, "unknown or invalid header '" + key + "'"};
         return std::nullopt;

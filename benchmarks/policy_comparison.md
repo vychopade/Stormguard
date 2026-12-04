@@ -26,4 +26,16 @@ is scored only as lost mobility. Lower overspeed is better; higher mean speed is
 | Link loss and E-stop | predictive | 0.0 | 0.0 | 0.0 | no ice | 112.3 |
 | Sensor faults | fixed | 0.0 | 0.0 | 0.0 | no ice | 80.8 |
 | Sensor faults | reactive | 14.5 | 4.6 | 3.9 | no ice | 105.8 |
-| Sensor faults | predictive | 2.0 | 1.1 | 0.3 | no ice | 86.4 |
+| Sensor faults | predictive | 0.0 | 0.0 | 0.0 | no ice | 84.6 |
+| Vehicle faults | fixed | 0.0 | 0.0 | 0.0 | no ice | 54.4 |
+| Vehicle faults | reactive | 0.0 | 0.0 | 0.0 | no ice | 59.5 |
+| Vehicle faults | predictive | 0.0 | 0.0 | 0.0 | no ice | 59.3 |
+| Vehicle in freezing drizzle | fixed | 52.2 | 13.4 | 4.4 | 50 / 39 | 45.2 |
+| Vehicle in freezing drizzle | reactive | 5364.4 | 62.0 | 117.9 | 80 / 39 | 82.2 |
+| Vehicle in freezing drizzle | predictive | 48.3 | 13.4 | 8.2 | 39 / 39 | 49.7 |
+| Vehicle obstacle stop | fixed | 39.2 | 45.7 | 1.1 | 80 / 39 | 15.0 |
+| Vehicle obstacle stop | reactive | 36.3 | 47.6 | 1.1 | 80 / 39 | 16.8 |
+| Vehicle obstacle stop | predictive | 36.3 | 47.6 | 1.1 | 80 / 39 | 16.8 |
+| Vehicle on the track | fixed | 0.0 | 0.0 | 0.0 | no ice | 66.2 |
+| Vehicle on the track | reactive | 0.0 | 0.0 | 0.0 | no ice | 66.2 |
+| Vehicle on the track | predictive | 0.0 | 0.0 | 0.0 | no ice | 66.2 |

@@ -319,7 +319,7 @@ const Assessment& HazardEngine::update(const Estimator& est, const Forecast& fc,
   }
   if (a_.icing_predicted && severity(m) < severity(Mode::Restricted)) m = Mode::Restricted;
   if (a_.awareness_degraded && severity(m) < severity(Mode::Degraded)) m = Mode::Degraded;
-  if (!a_.surface_valid && !wet_ok) m = Mode::SafeStop;  // no road-state awareness at all
+  if (!a_.surface_valid && !wet_ok && hc.no_awareness_stops) m = Mode::SafeStop;  // no road-state awareness at all
   a_.recommended = m;
 
   explain(fc, fc_ok);

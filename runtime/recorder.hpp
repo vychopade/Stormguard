@@ -17,7 +17,7 @@ namespace sg::rt {
 class Recorder {
  public:
   bool open(const std::string& path, const std::string& source, const std::string& label,
-            std::string& err);
+            std::string& err, const std::string& profile = "bench");
   void rx(std::int64_t t_us, const std::uint8_t* b, std::size_t n);
   void command(std::int64_t t_us, const std::string& json);
 

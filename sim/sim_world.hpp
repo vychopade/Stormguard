@@ -10,7 +10,9 @@
 #include <random>
 #include <string>
 #include <utility>
+#include <vector>
 
+#include "car_model.hpp"
 #include "stormguard/mcu_safety.hpp"
 #include "stormguard/protocol.hpp"
 #include "stormguard/types.hpp"
@@ -65,6 +67,15 @@ class SimWorld {
     corrupt_until_ = now + from_seconds(duration_s);
   }
 
+  /// Switches the world to the car (two wheels, line sensors, ToF, Motoron)
+  /// with weather sensing moved to a Roadside Weather Unit whose frames
+  /// travel over a separate, lossy network path (rwu_read).
+  void enable_vehicle();
+  bool vehicle() const { return vehicle_; }
+  const CarModel& car() const { return car_; }
+  /// RWU frames that have arrived over the network by `now`.
+  std::vector<proto::SensorFrame> rwu_read(Micros now);
+
   /// Advance physics and the virtual MCU to `now` (call at 1 kHz).
   void step(Micros now);
 
@@ -99,6 +110,21 @@ class SimWorld {
   double encoder_pos_ = 0.0;
 
   SensorFault f_bme_, f_ir_, f_contact_, f_wet_, f_enc_;
+
+  // car
+  bool vehicle_ = false;
+  CarModel car_;
+  double motor_r_rpm_ = 0.0;
+  double encoder_r_pos_ = 0.0;
+  std::int32_t last_enc_r_count_ = 0;
+  McuSafety safety_r_;
+  SensorFault f_line_, f_tof_, f_rwu_, f_enc_r_;
+  double obstacle_flag_ = 0.0, obstacle_s_ = 1.2, lift_flag_ = 0.0, place_s_ = 0.3, obstacle_ahead_ = 0.0;
+  std::uint16_t car_frames_ = 0;
+  std::uint16_t rwu_seq_ = 0;
+  std::uint16_t rwu_fresh_ = 0;  ///< fresh bits accumulated since the last RWU frame
+  std::deque<std::pair<Micros, proto::SensorFrame>> rwu_q_;
+  void emit_vehicle_frames(Micros now);
 
   // virtual MCU state
   McuSafety safety_;

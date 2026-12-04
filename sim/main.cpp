@@ -89,6 +89,7 @@ int main(int argc, char** argv) {
   }
 
   static CoreConfig cfg;  // static: shared by reference with the runner
+  if (sc->profile == "vehicle") apply_vehicle_profile(cfg);
   if (policy == "reactive") cfg.envelope.reactive_baseline = true;
   else if (policy == "fixed") cfg.envelope.enabled = false;
   else if (policy != "predictive") { std::fprintf(stderr, "unknown --policy %s\n", policy.c_str()); return 2; }
@@ -102,7 +103,7 @@ int main(int argc, char** argv) {
     if (!record_path.empty()) {
       rec = std::make_unique<rt::Recorder>();
       std::string err;
-      if (!rec->open(record_path, "simulation", sc->name, err)) {
+      if (!rec->open(record_path, "simulation", sc->name, err, sc->profile)) {
         std::fprintf(stderr, "record: %s\n", err.c_str());
         return 2;
       }
@@ -166,7 +167,14 @@ int main(int argc, char** argv) {
     if (!metrics_path.empty()) {
       std::ofstream m(metrics_path);
       m << "{\"scenario\":\"" << sc->name << "\",\"policy\":\"" << policy << "\",\"expect_failed\":" << failed
-        << ",\"metrics\":" << runner.metrics().json() << "}\n";
+        << ",\"metrics\":" << runner.metrics().json();
+      if (sc->profile == "vehicle") {
+        const auto& cm = runner.car_metrics();
+        m << ",\"car\":{\"laps\":" << runner.world().car().laps() << ",\"collided\":"
+          << (cm.collided ? "true" : "false") << ",\"min_gap_m\":" << (cm.min_gap_m > 1e8 ? -1.0 : cm.min_gap_m)
+          << ",\"max_lateral_m\":" << cm.max_lateral_m << "}";
+      }
+      m << "}\n";
     }
     if (!loop) return failed == 0 ? 0 : 1;
   } while (loop);

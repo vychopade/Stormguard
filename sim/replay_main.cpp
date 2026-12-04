@@ -49,6 +49,8 @@ int main(int argc, char** argv) {
   }
 
   static CoreConfig cfg;
+  if (const auto h = parse_flat_json(header); h && json_string(*h, "profile") == "vehicle")
+    apply_vehicle_profile(cfg);
   auto core = std::make_unique<ControlCore>(cfg, DataSource::Replay);
   core->set_timing_measured(false);
   // Header is `{"format":"sglog/1","source":...,"label":...}`; show its label.
@@ -105,6 +107,16 @@ int main(int argc, char** argv) {
         const std::string c = json_string(*j, "cmd");
         if (c == "set_demand") core->set_demand_rpm(static_cast<float>(json_number(*j, "rpm", 0)));
         else if (c == "forecast") core->on_forecast(forecast_from_json(*j, r.t_us));
+        else if (c == "rwu") {
+          // Roadside Weather Unit frame (COBS bytes without the delimiter, hex).
+          const std::string hex = json_string(*j, "hex");
+          std::vector<std::uint8_t> b;
+          for (std::size_t i = 0; i + 1 < hex.size(); i += 2)
+            b.push_back(static_cast<std::uint8_t>(std::stoi(hex.substr(i, 2), nullptr, 16)));
+          const proto::Decoded d = proto::decode_frame(b.data(), b.size());
+          if (d.error == proto::DecodeError::None && d.type == proto::MsgType::Sensor)
+            core->on_rwu_frame(d.sensor, r.t_us);
+        }
       }
     }
     if (now >= next_tick) {

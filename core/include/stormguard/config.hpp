@@ -71,6 +71,11 @@ struct HazardConfig {
 
   // Confidence below this forces Degraded.
   float min_confidence = 0.5f;
+  // With neither surface temperature nor film data: true on the bench (the
+  // sensors are local, so losing all of them is a failure: SAFE STOP); false
+  // on the car, where road weather is remote, advisory V2I data and its loss
+  // is handled by DEGRADED plus the envelope's uncertainty penalty.
+  bool no_awareness_stops = true;
 };
 
 struct SupervisorConfig {
@@ -185,6 +190,7 @@ inline void apply_vehicle_profile(CoreConfig& c) {
   for (Channel ch : {Channel::SurfaceIr, Channel::Wetness})
     c.channels[static_cast<std::size_t>(ch)].stale_after = from_seconds(2);
   c.control.max_rpm = 110.0f;  // 0.46 m/s with 80 mm wheels
+  c.hazard.no_awareness_stops = false;
 }
 
 }  // namespace sg

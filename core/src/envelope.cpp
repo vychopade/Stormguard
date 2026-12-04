@@ -59,8 +59,9 @@ Envelope compute_envelope(const Assessment& a, const EnvelopeConfig& ec, const C
       }
     }
     // Uncertainty: with low confidence, lean toward the worst plausible
-    // state (ice when it is cold enough to freeze, otherwise wet).
-    const float worst = c > 0.0f ? ice : std::min(mu, wet);
+    // state: ice when it is cold enough to freeze or when the surface
+    // temperature is unknown (it cannot then be ruled out), otherwise wet.
+    const float worst = (c > 0.0f || !a.surface_valid) ? ice : std::min(mu, wet);
     const float u = ec.uncertainty_weight * clampf(1.0f - a.confidence, 0.0f, 1.0f);
     const float mu_u = mu - u * (mu - worst);
     if (mu_u < mu) {

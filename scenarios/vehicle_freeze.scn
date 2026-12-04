@@ -1,0 +1,19 @@
+# The car laps while the roadside unit reports a wet road cooling through
+# 0 C (freezing drizzle). This is the vehicle A/B case: the predictive
+# envelope slows the car from the surface trend before the film freezes; the
+# reactive baseline waits for "wet and below 0 C". Compare with
+#   sg-sim scenarios/vehicle_freeze.scn --policy reactive --metrics m.json
+name: Vehicle in freezing drizzle
+description: Wet road cooling from +3 C to -2 C while the car follows the track.
+profile: vehicle
+seed: 31
+duration: 260
+
+0    set air_temp=1.5 humidity=88 pressure=1008 surface_temp=3.0 wetness=0 demand=100 freeze_model=1
+15   expect mode=normal speed_mps>=0.25
+20   ramp wetness=0.75 over=10
+40   expect hazard>=wet
+40   ramp surface_temp=-2.0 over=150 air_temp=-1.0
+110  expect predicted=true mode>=restricted
+200  expect hazard>=icing_likely mode=severe mu<=0.15
+250  expect collision=false lateral<=0.03 laps>=4

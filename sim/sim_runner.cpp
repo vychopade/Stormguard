@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "sim_runner.hpp"
 
+#include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <sstream>
 
@@ -32,6 +34,7 @@ SimRunner::SimRunner(const Scenario& sc, const CoreConfig& cfg)
     : sc_(sc), cfg_(cfg), world_(sc.seed),
       core_(std::make_unique<ControlCore>(cfg, DataSource::Simulation)) {
   core_->set_timing_measured(false);
+  if (sc.profile == "vehicle") world_.enable_vehicle();
 }
 
 bool SimRunner::all_passed() const {
@@ -146,6 +149,42 @@ void SimRunner::evaluate(const ScenarioStep& st) {
     } else if (k == "degraded") {
       r.actual = a.awareness_degraded ? "true" : "false";
       r.pass = r.actual == want;
+    } else if (k == "reason") {
+      r.actual = mode_reason_name(snap.reason);
+      r.pass = r.actual == want;
+    } else if (k == "laps") {
+      r.actual = std::to_string(world_.car().laps());
+      r.pass = cmp(world_.car().laps(), std::strtod(want.c_str(), nullptr));
+    } else if (k == "collision") {
+      r.actual = car_metrics_.collided ? "true" : "false";
+      r.pass = r.actual == want;
+    } else if (k == "min_gap") {
+      r.actual = std::to_string(car_metrics_.min_gap_m);
+      r.pass = cmp(car_metrics_.min_gap_m, std::strtod(want.c_str(), nullptr));
+    } else if (k == "lateral") {
+      r.actual = std::to_string(car_metrics_.max_lateral_m);
+      r.pass = cmp(car_metrics_.max_lateral_m, std::strtod(want.c_str(), nullptr));
+    } else if (k == "speed_mps") {
+      r.actual = std::to_string(world_.car().speed_mps());
+      r.pass = cmp(world_.car().speed_mps(), std::strtod(want.c_str(), nullptr));
+    } else if (k == "gap") {
+      r.actual = std::to_string(world_.car().gap());
+      r.pass = cmp(world_.car().gap(), std::strtod(want.c_str(), nullptr));
+    } else if (k == "obstacle_hold") {
+      r.actual = snap.car.guidance.obstacle_hold ? "true" : "false";
+      r.pass = r.actual == want;
+    } else if (k == "line_lost") {
+      r.actual = snap.car.guidance.line_lost ? "true" : "false";
+      r.pass = r.actual == want;
+    } else if (k == "range_fallback") {
+      r.actual = snap.car.guidance.range_fallback ? "true" : "false";
+      r.pass = r.actual == want;
+    } else if (k == "rwu") {
+      r.actual = snap.car.rwu.alive ? "alive" : "lost";
+      r.pass = r.actual == want;
+    } else if (k == "mu") {
+      r.actual = std::to_string(core_->envelope().mu_assumed);
+      r.pass = cmp(core_->envelope().mu_assumed, std::strtod(want.c_str(), nullptr));
     } else {
       r.actual = "unknown key";
       r.pass = false;
@@ -184,6 +223,28 @@ bool SimRunner::step() {
       if (dec_.push(buf[i], d) && d.type == proto::MsgType::Sensor) core_->on_sensor_frame(d.sensor, now_);
     }
     core_->on_decode_stats(dec_.stats());
+  }
+  if (world_.vehicle()) {
+    // Roadside Weather Unit frames arrive over the network, not the UART.
+    // They are recorded as command lines so that replays reproduce them.
+    for (const auto& f : world_.rwu_read(now_)) {
+      if (on_command_line) {
+        std::uint8_t b[proto::kMaxEncoded + 1];
+        const std::size_t len = proto::encode_sensor(f, b, sizeof b);
+        static const char* hex = "0123456789abcdef";
+        std::string line = "{\"cmd\":\"rwu\",\"hex\":\"";
+        for (std::size_t i = 0; i + 1 < len; ++i) {  // without the 0x00 delimiter
+          line += hex[b[i] >> 4];
+          line += hex[b[i] & 15];
+        }
+        on_command_line(now_, line + "\"}");
+      }
+      core_->on_rwu_frame(f, now_);
+    }
+    const auto& car = world_.car();
+    car_metrics_.min_gap_m = std::min(car_metrics_.min_gap_m, car.gap());
+    car_metrics_.max_lateral_m = std::max(car_metrics_.max_lateral_m, std::fabs(car.lateral_error()));
+    car_metrics_.collided = car_metrics_.collided || car.collided();
   }
 
   if (now_ >= next_control_) {

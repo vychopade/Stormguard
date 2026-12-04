@@ -75,7 +75,7 @@ duration: 240
 | `estop on\|off` | |
 | `demand rpm=` | |
 | `note` | Free text, appears in the event log |
-| `expect` | Checks `mode`, `hazard`, `predicted`, `link`, `risk`, `wheel_rpm`, `mcu_failsafe` or `degraded` with `=`, `>=` or `<=` (modes and hazards are ordered by severity) |
+| `expect` | Checks `mode`, `hazard`, `predicted`, `link`, `risk`, `wheel_rpm`, `mcu_failsafe`, `freeze`, `degraded`, `reason` or `mu` with `=`, `>=` or `<=` (modes and hazards are ordered by severity). Car only: `laps`, `collision`, `min_gap`, `gap`, `lateral`, `speed_mps`, `obstacle_hold`, `line_lost`, `range_fallback`, `rwu` |
 
 Every scenario runs as a ctest case and must meet all its `expect` lines.
 
@@ -84,6 +84,28 @@ Every scenario runs as a ctest case and must meet all its `expect` lines.
 ./build/sim/sg-sim scenarios/demo_full.scn --realtime --port 7600 [--speed 4] [--loop]
 ./build/sim/sg-sim --interactive --port 7600                 # UI drives the world
 ```
+
+## The car profile (`profile: vehicle`)
+
+A scenario header `profile: vehicle` runs the car instead of the
+single-wheel bench (`docs/VEHICLE.md`). `sg-sim` then applies
+`apply_vehicle_profile()` to the configuration and the world adds:
+
+| Model | Detail | Not modelled |
+|---|---|---|
+| Track | Oval of 19 mm tape: two 1.5 m straights, 0.5 m curve radius, 6.14 m per lap | Tape joins, floor texture, lighting |
+| Car | Differential drive, 80 mm wheels, 0.17 m track, two motors with the bench motor's first-order lag, two encoders, two `McuSafety` instances (as in the firmware) | Wheel slip, chassis inertia, caster drag |
+| Line sensors | Three spots 15 mm apart, 85 mm ahead of the axle; darkness from tape coverage; 12-bit raw values with noise. A lifted car reads all-black, as a QRE1113 does with no reflection | Ambient IR |
+| ToF | 27° beam from the nose, one 8 cm box on the track; no target reads 4 m (valid) | Multipath, dark targets |
+| Roadside Weather Unit | Weather sensors sampled as before, sent as separate frames at 10 Hz with 40–70 ms network latency. In recordings they appear as `{"cmd":"rwu","hex":...}` lines so replays reproduce them exactly | Wi-Fi bursts |
+
+Car keys for `set`: `obstacle=1|0`, `obstacle_s=` (m along the track),
+`obstacle_ahead=` (m ahead of the car), `lift=1|0` (on the stand / off the
+track), `place_s=` (put the car back on the tape). Fault targets: `line`,
+`range`, `encoder_r`, `rwu`.
+
+Car scenarios: `vehicle_track`, `vehicle_obstacle`, `vehicle_faults`,
+`vehicle_freeze` (the vehicle A/B case for `scripts/eval_policies.py`).
 
 ## Record and replay
 

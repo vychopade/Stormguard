@@ -39,6 +39,7 @@ TEST("vehicle: line position is the darkness centroid, signed left -1 / right +1
   CHECK_NEAR(line_at(0, 0.5f, 0.5f).position, 0.5, 2e-3);
   CHECK(line_at(0, 1, 0).seen);
   CHECK(!line_at(0.1f, 0.2f, 0.1f).seen);  // all white-ish: no line
+  CHECK(!line_at(1, 1, 1).seen);           // lifted car (no reflection) or cross mark
 }
 
 TEST("vehicle: stopping distance and its inverse agree; zero free distance gives zero speed") {

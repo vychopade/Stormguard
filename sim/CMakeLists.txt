@@ -3,7 +3,7 @@ add_library(sg_runtime STATIC ../runtime/ndjson_server.cpp ../runtime/recorder.c
 target_include_directories(sg_runtime PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/../runtime)
 target_compile_options(sg_runtime PRIVATE ${SG_WARNINGS})
 
-add_library(sg_sim STATIC scenario.cpp sim_world.cpp sim_runner.cpp safety_metrics.cpp)
+add_library(sg_sim STATIC scenario.cpp car_model.cpp sim_world.cpp sim_runner.cpp safety_metrics.cpp)
 target_include_directories(sg_sim PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(sg_sim PUBLIC sg_core)
 target_compile_options(sg_sim PRIVATE ${SG_WARNINGS})

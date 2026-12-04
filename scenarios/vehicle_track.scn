@@ -1,0 +1,16 @@
+# Car on the taped oval in dry, mild weather.
+# Demonstrates: line following on the real ControlCore (PD steering,
+# curve slow-down, differential wheel loop), RWU weather over the network,
+# and lap completion.
+name: Vehicle on the track
+description: Five laps of the 1.5 m x 0.5 m-radius oval in dry weather, then a controlled stop.
+profile: vehicle
+seed: 21
+duration: 140
+
+0    set air_temp=8.0 humidity=55 pressure=1015 surface_temp=9.0 wetness=0 demand=90
+10   expect mode=normal rwu=alive
+20   expect speed_mps>=0.25 lateral<=0.03
+120  expect laps>=5 lateral<=0.03 collision=false
+120  demand rpm=0
+130  expect speed_mps<=0.02 mode=normal

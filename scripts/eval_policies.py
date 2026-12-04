@@ -6,9 +6,11 @@ Runs every scenario under three policies with the same seed:
   reactive    envelope from the measured-now state only (rain-triggered baseline)
   predictive  StormGuard envelope (trend, film freeze, forecast, uncertainty)
 
-and writes a Markdown table. With --check it fails unless, on every scenario
-where the truth contains ice, predictive has less overspeed exposure than
-reactive and keeps at least --min-mobility of the reactive mean speed.
+and writes a Markdown table. With --check it fails if, on any scenario where
+the truth contains ice, predictive has more overspeed exposure than reactive
+or keeps less than --min-mobility of the reactive mean speed, or if predictive
+is not strictly better on at least one such scenario. (A step change to ice
+gives nothing to predict, so both policies tie there.)
 
   scripts/eval_policies.py build/sim/sg-sim scenarios [--out benchmarks/policy_comparison.md] [--check]
 """
@@ -36,7 +38,7 @@ def main(argv):
     check = "--check" in opts
     min_mob = float(opts[opts.index("--min-mobility") + 1]) if "--min-mobility" in opts else 0.6
     scns = sorted(os.path.join(scdir, f) for f in os.listdir(scdir) if f.endswith(".scn"))
-    rows, failures = [], []
+    rows, failures, better = [], [], 0
     with tempfile.TemporaryDirectory() as tmp:
         for scn in scns:
             res = {p: run(sim, scn, p, tmp) for p in POLICIES}
@@ -46,8 +48,10 @@ def main(argv):
                 rows.append((name, p, m))
             r, q = res["reactive"]["metrics"], res["predictive"]["metrics"]
             if check and r["time_on_ice_s"] > 0:
-                if not q["overspeed_rpm_s"] < r["overspeed_rpm_s"]:
-                    failures.append(f"{name}: predictive overspeed {q['overspeed_rpm_s']} >= reactive {r['overspeed_rpm_s']}")
+                if q["overspeed_rpm_s"] > r["overspeed_rpm_s"] + 0.5:
+                    failures.append(f"{name}: predictive overspeed {q['overspeed_rpm_s']} > reactive {r['overspeed_rpm_s']}")
+                if q["overspeed_rpm_s"] < r["overspeed_rpm_s"] - 0.5:
+                    better += 1
                 if r["mean_speed_rpm"] > 0 and q["mean_speed_rpm"] < min_mob * r["mean_speed_rpm"]:
                     failures.append(f"{name}: predictive mobility {q['mean_speed_rpm']} < {min_mob} x reactive {r['mean_speed_rpm']}")
     lines = [
@@ -73,6 +77,8 @@ def main(argv):
             f.write(text)
     else:
         sys.stdout.write(text)
+    if check and better == 0:
+        failures.append("predictive is not strictly better than reactive on any icy scenario")
     for f in failures:
         print("FAIL", f, file=sys.stderr)
     return 1 if failures else 0

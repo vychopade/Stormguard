@@ -7,14 +7,14 @@
 namespace sg::rt {
 
 bool Recorder::open(const std::string& path, const std::string& source, const std::string& label,
-                    std::string& err) {
+                    std::string& err, const std::string& profile) {
   f_.open(path, std::ios::out | std::ios::trunc);
   if (!f_) {
     err = "cannot open " + path;
     return false;
   }
   f_ << "# {\"format\":\"sglog/1\",\"source\":\"" << source << "\",\"label\":\"" << label
-     << "\"}\n";
+     << "\",\"profile\":\"" << profile << "\"}\n";
   return true;
 }
 
