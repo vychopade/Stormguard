@@ -53,18 +53,18 @@ the BC Robotics L298N (E1) so the car can run on the fallback build.
 | # | Part | Manufacturer part | Qty | CAD (est.) | Link |
 |---|---|---|---:|---:|---|
 | B1 | TT gearmotor with quadrature Hall encoder, 6 V, 160 rpm, 120:1, motor and encoder cables included | DFRobot FIT0450 | 2 | 10–14 each | [digikey](https://www.digikey.com/en/products/detail/dfrobot/FIT0450/7597205) |
-| B2 | Gravity analog grayscale (line) sensor, 3.3–5 V, cable included | DFRobot DFR0022 | 3 | 4–6 each | [digikey](https://www.digikey.de/en/products/detail/dfrobot/DFR0022/6588504) (search "DFR0022" on digikey.ca) |
+| B2 | Gravity analog grayscale (line) sensor: **order from Mouser, not Digi-Key** (Digi-Key showed 1 in stock and 2 on backorder to 2027-02-04 in the owner's cart, 2026-12-04) | DFRobot DFR0022 | 3 | 3.74 each at Mouser (read) | [mouser.ca](https://www.mouser.ca/c/sensors/sensor-development-tools/optical-sensor-development-tools/?m=DFRobot), Mouser 426-DFR0022, 41 in stock (read 2026-12-04) |
 | B3 | VL53L1X ToF breakout, STEMMA QT | Adafruit 3967 | 1 | 22–26 | [digikey](https://www.digikey.ca/en/products/detail/adafruit-industries-llc/3967/17039169) |
 | B4 | STEMMA QT to male header cable, 150 mm (ToF to breadboard; one spare) | Adafruit 4209 | 2 | 1–2 each | search "4209 Adafruit" |
-| B5 | E-stop, 40 mm, push-lock turn-reset, 1 NC | Omron A22E-M-01 | 1 | 35–50 | [digikey](https://www.digikey.ca/en/products/detail/omron-automation-and-safety/A22E-M-01/456041) |
+| B5 | E-stop, 40 mm, push-lock turn-reset, 1 NC | Omron A22E-M-01 | 1 | 103.35 (owner's cart, 2026-12-04) | [digikey](https://www.digikey.ca/en/products/detail/omron-automation-and-safety/A22E-M-01/456041) |
 | B6 | One-hole control box for the A22E, yellow, 22.3 mm hole | Omron A22NZ-A-B101Y | 1 | 20–40 | search "A22NZ-A-B101Y". If Digi-Key does not stock it, search "A22Z-B101Y" and check that the datasheet lists the A22E. |
 | B7 | Optocoupler, 4-DIP | Sharp PC817X2NSZ9F | 2 | 1–2 each | [digikey](https://www.digikey.ca/en/products/detail/sharp-socle-technology/PC817X2NSZ9F/7942022) |
 | B8 | TVS 600 W, 10.2 V standoff | Vishay P6KE12A | 2 | 1–2 each | search "P6KE12A" |
-| B9 | In-line fuse holder, 5 × 20 mm, with leads | Littelfuse 01500274Z | 1 | 5–8 | [digikey](https://www.digikey.ca/en/products/detail/littelfuse-inc/01500274Z/29453) |
+| B9 | In-line fuse holder, 5 × 20 mm, with leads (one only) | Littelfuse 01500274Z(XU) | 1 | 5–8 | [digikey](https://www.digikey.ca/en/products/detail/littelfuse-inc/01500274Z/29453) |
 | B10 | Fuse, 3 A time-lag, 5 × 20 mm | Littelfuse 0218003.MXP | 3 | 2–4 each | search "0218003.MXP" |
 | B11 | Electrolytic capacitor, 100 µF 35 V radial | e.g. Panasonic EEU-FR1V101 | 2 | 1–2 each | |
 | B12 | Resistors ¼ W: 1 kΩ ×1, 4.7 kΩ ×3, 10 kΩ ×4, 15 kΩ ×4, 330 Ω ×3 (or one assortment kit) | any | — | 3–10 | |
-| B13 | Diode 1N4148 | any | 2 | 1 | |
+| B13 | Diode 1N4148, through-hole DO-35 (not the 1N4148UBCA surface-mount array) | e.g. Vishay 1N4148-TAP | 2 | 1 | |
 | | **Subtotal (estimate)** | | | **~130–190** | |
 
 ### C. PiShop.ca: one order
