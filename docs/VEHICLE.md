@@ -1,4 +1,4 @@
-# Vehicle architecture (revision 3)
+# Vehicle architecture (revision 4)
 
 StormGuard is a small autonomous car that drives a taped track under QNX
 8.0 and adapts its speed and acceleration limits to the road-weather risk
@@ -6,17 +6,17 @@ it estimates. The weather sensing lives in a separate, stationary Roadside
 Weather Unit (RWU), so water and ice never come near the car's
 electronics.
 
-Status as of 2026-12-03: designed, simulated and unit-tested on a Linux
+Status as of 2026-12-04: designed, simulated and unit-tested on a Linux
 host. **Nothing has been built, flashed or run on QNX yet.** Parts are not
-ordered. This document is the target that `PROJECT_PLAN.md` measures
+ordered (final revision-4 list in `hardware/PURCHASING_GUIDE.md`). This document is the target that `PROJECT_PLAN.md` measures
 against.
 
 ## 1. The three physical pieces
 
 ```
    ┌──────────────── Roadside Weather Unit (RWU) ────────────────┐
-   │ Pico 2 #2: BME280 (air), MLX90614 IR (surface), DS18B20      │
-   │ (contact), YL-69 film probe, on a ceramic road tile.         │
+   │ Pico 2 #2: BME280 (air), DS18B20 (surface contact), YL-69    │
+   │ film probe, on a ceramic road tile (IR sensor optional).     │
    │ Water, spray and the freezer tile stay here.                 │
    └───────────── USB ──► laptop: sg-bridge forwards frames ──────┘
                                      │  Wi-Fi / Ethernet, TCP :7601
@@ -34,15 +34,16 @@ against.
    │   Motoron M2T256 (I2C), E-stop sense, lamps,                 │
    │   200 ms command watchdog + 500 ms RP2350 hardware watchdog  │
    │ Motoron M2T256: own 250 ms command timeout → coast           │
-   │ 2 × Pololu 25D 47:1 gearmotors with 48 CPR encoders          │
-   │ Latching E-stop in series with the 8×AA motor battery        │
+   │ 2 × DFRobot FIT0450 TT gearmotors with quadrature encoders   │
+   │ on a two-deck acrylic chassis, caster at the nose            │
+   │ Latching E-stop in series with the 6×AA NiMH motor battery   │
    └──────────────────────────────────────────────────────────────┘
 ```
 
 * **Test stand.** Two wood blocks under the deck lift both wheels clear of
   the table. Every timing, watchdog, envelope and fault-injection
   measurement is taken here first, where the car cannot run away.
-* **Track.** 19 mm black electrical tape on a light floor or poster board:
+* **Track.** 25 mm matte black gaffer tape on a light floor or poster board:
   an oval with one straight long enough to reach the envelope's cap, a
   box placed on the straight as the obstacle.
 
@@ -54,7 +55,7 @@ against.
 | RWU data over the network, not the safety link | The UART link carries only what the car needs to stop safely. Weather is advisory to the envelope; if it goes stale the envelope falls back to a conservative assumed road, it never blocks control. |
 | Line following with a reflectance array, no camera | Deterministic, 1 kHz-capable, a few microseconds of CPU, trivially explainable. A camera adds a vision stack and lighting sensitivity for no judged benefit. No SLAM, LiDAR or ROS 2 (see `docs/DECISIONS.md` D19). |
 | One forward ToF sensor for obstacles | Enough to stop for an object on the track; gives a measured distance that the envelope's stopping distance can be checked against. |
-| Motoron over I2C instead of a PWM driver | An independent controller with its own command timeout: if the Pico stops talking for 250 ms the Motoron coasts both motors by itself. It also reports a "no power" flag and VIN, a second E-stop sense. Its headers come soldered. |
+| Motoron over I2C instead of a PWM driver | An independent controller with its own command timeout: if the Pico stops talking for 250 ms the Motoron coasts both motors by itself. It also reports a "no power" flag and VIN, a second E-stop sense. Its headers come soldered. Neither it nor any affordable solderless driver limits current in hardware, so the firmware caps the average motor voltage from VIN and cuts a stall after 0.5 s, backed by a 3 A fuse (D23). |
 | Separate motor battery | Motor current and E-stop transients stay off the Pi's supply. The Pi runs from a USB-C power bank. |
 
 ## 3. Safety layers (outermost first)

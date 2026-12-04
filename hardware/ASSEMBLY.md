@@ -1,43 +1,55 @@
-# Assembly, bring-up and calibration (revision 3: car + Roadside Weather Unit)
+# Assembly, bring-up and calibration (revision 4 final: car + Roadside Weather Unit)
 
 Pins and wiring: `WIRING.md`. Parts: `PURCHASING_GUIDE.md`. Architecture:
 `docs/VEHICLE.md`. Nothing here has been built yet (2026-12-04); the
-dimensions are the design values the simulator and the firmware assume
+dimensions are design estimates that the simulator and the firmware assume
 (`core/include/stormguard/config.hpp`, `VehicleConfig`). Measure at
 assembly and change the config if the build differs.
 
-## 1. Car layout (top view, nose up)
+## 1. Car layout (X2 Robotics 4WD clear chassis, two decks, nose up)
 
 ```
-            ┌──────────────── deck ~22 × 16 cm ────────────────┐
-   nose ──► │  VL53L1X on the nose edge, looking forward,       │
-            │  ~3–5 cm above the floor, nothing in its 27° cone │
-            │  3 × QRE1113 under the nose: 15 mm apart, ~3 mm   │
-            │  above the floor, centred on the car's axis       │
-            │                                                   │
-            │  Pico 2 #1 + breadboard        lamps G / A / R    │
-            │  E-stop (22 mm hole), reachable from above        │
-            │  Pi 5 on M3 standoffs     power bank under the Pi │
-            │  ═══ motor ═══╗                   ╔═══ motor ═══  │
-            │  [wheel]  bracket   8×AA holders   bracket [wheel]│  ← axle line
-            │               Wagos, fuse, Motoron                │
-            │                   caster (#955)                   │
-            └───────────────────────────────────────────────────┘
+ TOP DECK (~26 × 15 cm)                      LOWER DECK and below
+ ┌──────────────── nose ────────────────┐    ┌──────────────── nose ────────────────┐
+ │ VL53L1X on the front edge, looking   │    │ ball caster (#955) on M3 standoffs   │
+ │ forward, nothing in its 27° cone     │    │ 3 × DFR0022 under the nose, 24 mm    │
+ │ breadboard: Pico 2 #1, lamps G/A/R,  │    │ apart, ~10 mm above the floor,       │
+ │ dividers, PC817, pull-ups            │    │ centred on the car's axis            │
+ │ E-stop box (screwed down)            │    │ Motoron on foam tape, Wagos, fuse,   │
+ │ Pi 5 + Active Cooler on standoffs    │    │ C1/D1 on the Wagos                   │
+ │ power bank (strapped)                │    │ 6×AA NiMH holder, switch reachable   │
+ │                                      │    │ [wheel] FIT0450 ═══ ═══ FIT0450 [wheel] │ ← rear axle
+ └──────────────────────────────────────┘    └──────────────────────────────────────┘
 ```
 
-* **Wheel track** (centre to centre of the tyres): 170 mm in the config.
-  **Wheel diameter**: 80 mm (#3690). If yours differ, change
-  `VehicleConfig::track_width_m` / `wheel_diameter_m`.
-* **Line sensors ahead of the axle** give the steering loop look-ahead.
-  About 8–10 cm in front of the axle is a good start.
-* **Caster height.** The axle sits about 40 mm above the floor; the #955
-  caster is about 21 mm without its spacers. Shim it with M3 nylon
-  standoffs until the deck is level or slightly nose-down, so the line
-  sensors keep their ~3 mm gap.
-* **Weight low and between the wheels.** Batteries and the power bank go
-  near the axle line so the caster carries little load.
-* **Motor power stays on the Wagos** (battery, fuse, E-stop, C1, D1), not on
-  the breadboard. Keep motor cables away from the encoder and I2C wires.
+* **Drive.** Mount the two FIT0450 in the kit's **rear** motor positions;
+  leave the front motor positions empty (keep the kit motors as spares).
+  Check that the kit wheels fit the FIT0450 shaft before final assembly.
+* **Wheel track and diameter.** The config assumes 150 mm (tyre centre to
+  centre) and 66 mm. Measure and change `VehicleConfig::track_width_m` /
+  `wheel_diameter_m`.
+* **Caster.** The axle sits about 33 mm above the floor. Shim the caster
+  with M3 nylon standoffs until the lower deck is level or slightly
+  nose-down. Use the deck's slots; drill two 3 mm holes only if none line
+  up (acrylic drills easily; go slowly).
+* **Line sensors ahead of the axle** give the steering loop look-ahead:
+  put them at the very front, roughly 15–20 cm ahead of the axle on this
+  chassis. Hang them from the lower deck on M3 standoffs so their height
+  can be changed. DFRobot does not state a sensing height; start at
+  ~10 mm.
+* **E-stop.** Screw the Omron control box to the top deck through its base
+  holes and the deck's slots (M3 or M4 screws with nuts), button up and
+  reachable from any side. Battery leads enter through the box's cable
+  entry; strain-relieve them with a zip tie. Never mount it with tape only.
+* **Weight low and between the wheels.** Battery holder and power bank go
+  near the rear axle so the caster carries little load. Strap the power
+  bank with zip ties or a hook-and-loop strap.
+* **Pi.** Active Cooler fitted, Pi on M2.5 standoffs with the cooler's
+  air gap clear. Route the UART jumpers (Pi pins 6, 8, 10) to the
+  breadboard.
+* **Motor power stays on the Wagos** (battery, fuse, E-stop, C1, D1,
+  Motoron VIN), never on the breadboard. Keep motor leads away from the
+  encoder and I2C wires.
 
 ## 2. Test stand
 
@@ -48,8 +60,8 @@ run away. Keep the E-stop reachable.
 
 ## 3. Track
 
-* 19 mm black electrical tape on a light, matte floor or white poster
-  board. The simulated oval is two 1.5 m straights joined by 0.5 m radius
+* **25 mm (1″) matte black gaffer tape** on a light, matte floor or white
+  poster board. The width matches the 24 mm sensor spacing. The simulated oval is two 1.5 m straights joined by 0.5 m radius
   ends (6.14 m per lap); anything close to that will do.
 * No curve tighter than about 0.4 m radius. Avoid tape joints across the
   line on the straights (a glossy joint can read as white).
@@ -61,26 +73,24 @@ run away. Keep the E-stop reachable.
 ```
    ┌──────────────── 30 × 30 cm tile ────────────────┐
    │   YL-69 fork lying flat, taped at the far edge  │
-   │   DS18B20 probe taped flat (thermal paste under │      MLX90614 on a bracket,
-   │   the tape)                                     │◄──── ~8 cm above the tile,
-   │                    ◎ IR spot                    │      aimed beside the DS18B20
+   │   DS18B20 probe taped flat (thermal paste under │
+   │   the tape)                                     │
    └─────────────────────────────────────────────────┘
    BME280 ~10 cm up beside the tile, out of the spray.
    Pico 2 #2 and breadboard on a board above and behind the tile; USB to the laptop.
 ```
 
-* The MLX90614ESF-BCC's 35° field of view gives a spot about 0.63 × the
-  height: about 5 cm at 8 cm. Decouple it with 100 nF at the pins.
-* Keep the DS18B20 within a few cm of the IR spot. Their disagreement is
-  how a dirty lens, bad mount or failed sensor is detected.
+* Revision 4 has no IR sensor: the DS18B20 alone measures the surface,
+  and the hazard engine reports lower surface confidence. An MLX90614 can
+  be added later (the firmware reads one at 0x5A if fitted).
 * The tile can go into a freezer; the electronics never do. Only the
-  probes and the IR sensor's view reach the tile.
+  probes reach the tile.
 
 ## 5. Bring-up order
 
 Flash with `cd firmware/pico && pio run -e car -t upload` (car) and
 `-e rwu -t upload` (RWU), or the `*_vendored` envs if the PlatformIO
-registry is unreachable.
+registry is unreachable. (`car_l298n` is the L298N fallback build.)
 
 1. **Car Pico alone, on the stand.** USB to the laptop, motor battery off.
    The red LED flashes: no commands, so the watchdog keeps the motors off.
@@ -101,8 +111,10 @@ registry is unreachable.
    E-STOP within 100 ms (AC-2), and the Motoron's "no power" flag and GP20
    both report it. Release → 2 s hold → resume.
 7. **Watchdogs.** `slay sg-controld`: within 200 ms the Pico ramps the
-   wheels to zero and flashes red (AC-3). The debug hang test checks the
-   Motoron's own 250 ms coast (AC-4).
+   wheels to zero and flashes red (AC-3). Then, with a wheel turning, send
+   `H` on the car Pico's USB serial console: the Pico freezes with its
+   pins driven, the Motoron must coast the wheels within 250 ms (AC-4),
+   and the RP2350 watchdog resets the Pico at 500 ms.
 8. **RWU.** Plug the RWU into the laptop and start the bridge with
    `--rwu /dev/ttyACM0` (`docs/QNX.md`). The Car panel shows the roadside
    weather unit `alive`; unplugging it makes it stale after 2 s and the
@@ -114,7 +126,10 @@ registry is unreachable.
 See `docs/CALIBRATION.md`: ice-point checks for both surface sensors, IR
 emissivity, wetness end points and the freeze signature. For the line
 sensors, read the raw values on white and on tape (Diagnostics view) and
-set `LineCalibration` white/black if they differ much from 350 / 3300.
+set `LineCalibration` white/black per channel. The defaults (350 / 3300)
+are QRE1113 values used by the simulator; the DFR0022 will differ and may
+read higher on white, which the calibration handles. Adjust the sensor
+height first so white and tape are far apart.
 
 **Cold test (the demo).** Chill the tile outside (Edmonton in December) or
 in a freezer for 20 minutes, bring it to the RWU and mist it. As the film

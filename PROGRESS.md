@@ -14,7 +14,7 @@ GitHub waits for the owner's approval.
 | Sanitizers | `build-asan` (ASan + UBSan), same suite, 2026-12-04 | 22 / 22 ctest entries pass |
 | Clang | Release build with clang++, `-Werror`, 2026-12-04 | 22 / 22 pass |
 | QNX sources | `scripts/check_qnx_syntax.sh` (stub headers, g++), including the `--vehicle` RWU listener | type-check passes. **This is not a QNX build** |
-| Firmware | `pio run -e car_vendored -e rwu_vendored -e pico2_vendored -e pico2_mlx90632_vendored` (2026-12-03) | All four build. Car: RAM 2.0 %, flash 1.2 % |
+| Firmware | `pio run -e car_vendored -e car_l298n_vendored -e rwu_vendored -e pico2_vendored` (2026-12-04, after the revision-4 final driver change) | All four build. Car (Motoron): RAM 2.0 %, flash 1.2 % |
 | Dashboard | `npm test` (8 tests: weather gateway, RWU frame splitter and serial→TCP forwarding against a file and a local socket), `npm run build` (tsc + vite) | pass |
 | Console end to end | sg-sim (vehicle profile) → bridge → browser; car and safety-envelope panels render in both themes with no console errors | Works. Screenshots in `docs/img/` (vehicle freeze scenario at 1:59) |
 | Bench report tool | `scripts/bench/test_report.py` on a hand-written fixture | pass |
@@ -25,12 +25,14 @@ GitHub waits for the owner's approval.
   The RWU TCP listener has not run anywhere (no QNX target, and the
   daemon depends on QNX APIs that only the stub check covers).
 * **Firmware on a real Pico 2.** `car` and `rwu` compile but have never been
-  flashed. Motoron, VL53L1X, line sensors, encoder signs, motor directions,
-  lamps and watchdogs are unverified on hardware.
+  flashed. Motoron, VL53L1X, DFR0022 line sensors (sensing height, polarity),
+  encoder signs, motor directions, the VIN duty cap, the 0.5 s stall cut,
+  the `H` hang test, lamps and watchdogs are unverified on hardware.
 * **The bridge reading a real RWU over USB.** Tested only against a file
   standing in for the serial device.
 * **Any vehicle behaviour on hardware** (AC-1 to AC-11). The car exists only
-  in simulation; the parts are not yet ordered (approved 2026-12-03).
+  in simulation; the parts are not yet ordered (revision-4 final list
+  written 2026-12-04, awaiting the owner's go-ahead).
 * **MLX90632 temperature accuracy** on a wet, sub-zero tile.
 * **GitHub Actions.** The workflow is written but has never run. The
   firmware job uses the PlatformIO registry, which was blocked in the
@@ -38,7 +40,9 @@ GitHub waits for the owner's approval.
 * **Open-Meteo fetch.** It could not be reached from the development
   container. The gateway was built from the API documentation and tested
   against a fixture.
-* **Prices** marked "estimate" in the purchasing guide.
+* **Prices, stock and delivery dates** marked "estimate" in the purchasing
+  guide, the X2 chassis' fit for the FIT0450 shaft and the Pi under QNX with
+  the Active Cooler (fan control unknown).
 * **Any QNX timing number.** None exist yet.
 
 ## Next steps

@@ -125,7 +125,9 @@ struct EnvelopeConfig {
 };
 
 /// Per-channel reflectance calibration for the 3-channel line sensor
-/// (12-bit ADC; higher = darker). Measured on the real track surface.
+/// (12-bit ADC). Either polarity works: QRE1113 reads higher on black, other
+/// sensors (DFRobot DFR0022) may read higher on white. Measured on the real
+/// track surface; the defaults are the QRE1113 values used by the simulator.
 struct LineCalibration {
   std::array<float, 3> white{{350.0f, 350.0f, 350.0f}};
   std::array<float, 3> black{{3300.0f, 3300.0f, 3300.0f}};
@@ -135,8 +137,8 @@ struct LineCalibration {
 /// configuration, which all bench scenarios use.
 struct VehicleConfig {
   bool enabled = false;
-  float wheel_diameter_m = 0.080f;   ///< Pololu #3690
-  float track_width_m = 0.17f;       ///< planned; measure after assembly
+  float wheel_diameter_m = 0.066f;   ///< TT wheel, ~65-66 mm (estimate); measure the X2 kit wheel
+  float track_width_m = 0.15f;       ///< estimate for the X2 4WD chassis (15 cm wide); measure tyre centres after assembly
   // Line following.
   LineCalibration line{};
   float line_seen = 0.45f;           ///< normalised darkness on any channel that counts as "line seen"
@@ -189,7 +191,7 @@ inline void apply_vehicle_profile(CoreConfig& c) {
   c.vehicle.enabled = true;
   for (Channel ch : {Channel::SurfaceIr, Channel::Wetness})
     c.channels[static_cast<std::size_t>(ch)].stale_after = from_seconds(2);
-  c.control.max_rpm = 110.0f;  // 0.46 m/s with 80 mm wheels
+  c.control.max_rpm = 110.0f;  // 0.38 m/s with 66 mm wheels; FIT0450 160 rpm no-load at 6 V
   c.hazard.no_awareness_stops = false;
 }
 

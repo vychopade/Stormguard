@@ -196,3 +196,21 @@ The date is when the decision was made (2026-12-03 unless noted).
   hard the car may brake, so the stopping distance used for the obstacle
   governor grows on a wet or icy road. One model explains both
   behaviours, and the ToF log lets the stopping margin be measured.
+
+### D23. Revision 4 final hardware: Motoron kept, two-deck TT chassis
+* **Context:** revision 4 (2026-12-04) moved to an affordable TT-motor
+  chassis with an L298N. The owner then asked for hardware current
+  limiting and a watchdog that also covers a Pico that hangs with PWM
+  running.
+* **Decision:** Motoron M2T256 as the driver (its own 250 ms command
+  timeout covers the hung-Pico case; enable pull-downs on an L298N do
+  not). No affordable solderless driver with hardware current limiting
+  was found (only the 14–20 A Motoron M2S/M2H have it), so current is
+  limited by a 6 V average-voltage cap from the measured VIN, a 0.5 s
+  stall cut in the car build, and the 3 A time-lag fuse. X2 Robotics
+  two-deck 4WD chassis with two FIT0450 at the rear and a caster at the
+  nose; DFRobot DFR0022 line sensors (3.3–5 V, connector fitted) at 24 mm
+  pitch over 25 mm tape; the E-stop in an Omron one-hole box screwed to
+  the top deck. The L298N stays as the `car_l298n` fallback build.
+* **Cost:** about 90–130 CAD above the earlier revision-4 draft, and one
+  cross-border order (Pololu).

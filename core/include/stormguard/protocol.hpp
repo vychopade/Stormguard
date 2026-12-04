@@ -80,7 +80,7 @@ struct SensorFrame {
   std::int16_t wheel_r_drpm = 0;       ///< right wheel, deci-rpm
   std::int32_t encoder_count_r = 0;
   std::int16_t pwm_applied_r = 0;
-  std::uint16_t line_raw[kLineChannels] = {};  ///< 12-bit ADC, left/centre/right; higher = darker
+  std::uint16_t line_raw[kLineChannels] = {};  ///< 12-bit ADC, left/centre/right; polarity per LineCalibration
   std::uint16_t tof_mm = 0;            ///< forward range
   std::uint16_t vbat_mV = 0;           ///< motor battery after the E-stop
 };

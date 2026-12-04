@@ -83,9 +83,9 @@ TEST("vehicle: obstacle governor caps speed to the stopping distance, holds, the
   // Far: no constraint below the demand.
   CHECK_NEAR(g.update(drive(from_ms(20), on, 3.0f)).forward_demand_rpm, 90.0, 1e-3);
   // Close: cap equals the speed that stops inside (range - margin).
-  const Guidance near = g.update(drive(from_ms(40), on, 0.20f));
+  const Guidance near = g.update(drive(from_ms(40), on, 0.17f));
   const float a = rpm_to_mps(400.0f, cfg.vehicle.wheel_diameter_m);
-  const float vmax = max_speed_for_distance(0.20f - cfg.vehicle.obstacle_margin_m, a, cfg.vehicle.obstacle_latency_s);
+  const float vmax = max_speed_for_distance(0.17f - cfg.vehicle.obstacle_margin_m, a, cfg.vehicle.obstacle_latency_s);
   CHECK_NEAR(near.forward_demand_rpm, mps_to_rpm(vmax, cfg.vehicle.wheel_diameter_m), 1e-2);
   CHECK(std::string(near.limiter) == "obstacle");
   // Inside the margin: hold.

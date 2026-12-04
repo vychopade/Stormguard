@@ -34,13 +34,13 @@ acceptance criteria.
 
 ```
  Roadside Weather Unit (tile)        laptop                  car
- BME280, MLX90614, DS18B20, ── USB ─► bridge ── TCP :7601 ─► Raspberry Pi 5, QNX 8.0: sg-controld
+ BME280, DS18B20,           ── USB ─► bridge ── TCP :7601 ─► Raspberry Pi 5, QNX 8.0: sg-controld
  water probe on Pico 2 #2            console ◄─ TCP :7600 ── sg-telemetryd       50 Hz FIFO control
                                                               │ UART, COBS + CRC-16
                                                               ▼
                      line sensors ×3, ToF, encoders ──► Pico 2 #1 ──I2C──► Motoron ──► 2 motors
                                                   1 kHz safety loop        ▲
-                                                  command watchdog   8×AA ─ fuse ─ E-STOP
+                                                  command watchdog   6×AA ─ fuse ─ E-STOP
 ```
 
 1. The **Roadside Weather Unit** samples the tile and streams 10 Hz

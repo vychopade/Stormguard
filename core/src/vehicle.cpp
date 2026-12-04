@@ -20,8 +20,8 @@ LineReading read_line(const std::uint16_t (&raw)[proto::kLineChannels], const Li
     sum += n;
     peak = std::fmax(peak, n);
   }
-  // All three dark at once is not a 19 mm tape under 15 mm-spaced sensors:
-  // it is a lifted car (no reflection reads as black) or a cross mark. Either
+  // All three dark at once is not the track tape (it is narrower than the
+  // outer sensors' spacing): it is a lifted car (no reflection reads as black) or a cross mark. Either
   // way the position is meaningless, so it does not count as "line seen".
   const bool all_dark = r.darkness[0] >= seen_threshold && r.darkness[1] >= seen_threshold &&
                         r.darkness[2] >= seen_threshold;
