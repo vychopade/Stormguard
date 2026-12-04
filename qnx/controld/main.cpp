@@ -113,6 +113,21 @@ void usage() {
 
 // ------------------------------------------------------------------ time
 
+// CPU time consumed by the calling thread / the whole process (POSIX CPU-time
+// clocks, supported by QNX). -1 if the clock is unavailable. The accuracy
+// depends on the kernel's CPU-time accounting; exec_us (wall clock, same
+// cycle) is the cross-check.
+std::int64_t thread_cpu_ns() {
+  timespec ts{};
+  if (clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts) != 0) return -1;
+  return static_cast<std::int64_t>(ts.tv_sec) * 1000000000LL + ts.tv_nsec;
+}
+std::int64_t process_cpu_ns() {
+  timespec ts{};
+  if (clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &ts) != 0) return -1;
+  return static_cast<std::int64_t>(ts.tv_sec) * 1000000000LL + ts.tv_nsec;
+}
+
 Micros now_us() {
   timespec ts{};
   clock_gettime(CLOCK_MONOTONIC, &ts);
@@ -274,6 +289,7 @@ void* control_thread(void*) {
   timer_settime(timer, TIMER_ABSTIME, &its, nullptr);
 
   std::int64_t release = first;
+  std::int64_t cpu_window_ns = now_ns(), proc_cpu_prev = process_cpu_ns();
   std::uint8_t out[proto::kMaxEncoded + 1];
   while (!g->stop.load(std::memory_order_relaxed)) {
     _pulse pulse{};
@@ -291,8 +307,14 @@ void* control_thread(void*) {
       g->stale_pulses.fetch_add(1, std::memory_order_relaxed);
       continue;
     }
-    // If we overran by whole periods, skip to the current slot (counted as misses).
-    while (wake_ns - release >= period_ns) release += period_ns;
+    // If we overran by whole periods, skip to the current slot. Each skipped
+    // slot produced no command, so it is reported as a deadline miss.
+    std::uint64_t skipped = 0;
+    while (wake_ns - release >= period_ns) {
+      release += period_ns;
+      ++skipped;
+    }
+    const std::int64_t cpu0 = thread_cpu_ns();
     if (g->opt.trace) TraceEvent(_NTO_TRACE_INSERTUSRSTREVENT, 100, "cycle-start");
 
     proto::CommandFrame cmd;
@@ -307,10 +329,23 @@ void* control_thread(void*) {
     // at our priority, so transmission is not delayed by lower-priority work.
     const ssize_t w = write(g->fd, out, len);
     const std::int64_t sent_ns = now_ns();
+    const std::int64_t cpu1 = thread_cpu_ns();
     {
       Lock l(g->mtx);
       g->core->note_sent(cmd.seq, sent_ns / 1000);
-      g->core->record_timing(CycleTiming{release / 1000, wake_ns / 1000, decided_ns / 1000, sent_ns / 1000});
+      CycleTiming ct{release / 1000, wake_ns / 1000, decided_ns / 1000, sent_ns / 1000};
+      ct.cpu = (cpu0 >= 0 && cpu1 >= cpu0) ? (cpu1 - cpu0) / 1000 : -1;
+      g->core->record_timing(ct);
+      if (skipped) g->core->note_skipped_slots(skipped);
+      // Process CPU (all threads of sg-controld), once a second.
+      if (sent_ns - cpu_window_ns >= 1000000000LL) {
+        const std::int64_t p = process_cpu_ns();
+        if (p >= 0 && proc_cpu_prev >= 0)
+          g->core->set_process_cpu(static_cast<float>(100.0 * static_cast<double>(p - proc_cpu_prev) /
+                                                      static_cast<double>(sent_ns - cpu_window_ns)));
+        proc_cpu_prev = p;
+        cpu_window_ns = sent_ns;
+      }
     }
     if (g->opt.trace) TraceEvent(_NTO_TRACE_INSERTUSRSTREVENT, 101, "cycle-end");
     // Proof of life for sg-supervisor, sent only after a complete cycle. A
@@ -482,6 +517,9 @@ void* server_thread(void*) {
       continue;
     }
     switch (static_cast<ipc::MsgType>(msg.hdr.type)) {
+      case ipc::MsgType::Ping:  // no lock, no core access: measures the kernel path only
+        MsgReply(rcvid, EOK, nullptr, 0);
+        break;
       case ipc::MsgType::GetSnapshot: {
         {
           Lock l(g->mtx);

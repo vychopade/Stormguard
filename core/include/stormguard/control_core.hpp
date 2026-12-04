@@ -28,6 +28,7 @@ struct CycleTiming {
   Micros wake = 0;       ///< when the control thread actually started running
   Micros decided = 0;    ///< after ControlCore::tick returned
   Micros sent = 0;       ///< after the command bytes were handed to the driver
+  Micros cpu = -1;       ///< CPU time the control thread used this cycle (< 0: not measured)
 };
 
 struct TimingSummary {
@@ -37,8 +38,11 @@ struct TimingSummary {
   LatencyStats::Summary sensor_to_decision{};///< frame rx -> decision
   LatencyStats::Summary decision_to_tx{};    ///< decision -> bytes written
   LatencyStats::Summary link_rtt{};          ///< command sent -> echoed (minus MCU hold time)
+  LatencyStats::Summary cpu{};               ///< control-thread CPU time per cycle (thread CPU clock)
   std::uint64_t cycles = 0;
-  std::uint64_t deadline_misses = 0;
+  std::uint64_t deadline_misses = 0;         ///< late cycles plus skipped release slots
+  std::uint64_t skipped_slots = 0;           ///< releases that never ran (overrun by whole periods)
+  float process_cpu_pct = -1.0f;             ///< controller process CPU, % of one core (< 0: not measured)
   Micros deadline = 0;
   bool measured = false;  ///< false when timing comes from simulated time
 };
@@ -143,6 +147,13 @@ class ControlCore {
   proto::CommandFrame tick(Micros now);
   /// Runtime reports timing for the cycle just executed.
   void record_timing(const CycleTiming& t);
+  /// Runtime reports release slots that were skipped after an overrun; each
+  /// counts as a deadline miss (it never produced a command).
+  void note_skipped_slots(std::uint64_t n) {
+    skipped_slots_ += n;
+    deadline_misses_ += n;
+  }
+  void set_process_cpu(float pct) { process_cpu_pct_ = pct; }
   /// Runtime reports the time the command with `seq` was transmitted.
   void note_sent(std::uint16_t seq, Micros t) { sent_at_[seq % sent_at_.size()] = {seq, t}; }
 
@@ -211,8 +222,10 @@ class ControlCore {
 
   // timing
   bool timing_measured_ = false;
-  LatencyStats period_err_, wake_lat_, exec_, s2d_, d2tx_, rtt_;
+  LatencyStats period_err_, wake_lat_, exec_, s2d_, d2tx_, rtt_, cpu_;
   std::uint64_t deadline_misses_ = 0;
+  std::uint64_t skipped_slots_ = 0;
+  float process_cpu_pct_ = -1.0f;
   Micros pending_rx_for_decision_ = -1;
 };
 

@@ -194,3 +194,26 @@ TEST("replay: recorded link bytes reproduce the simulated decisions") {
   CHECK(live_modes == replay_modes);
   std::remove(path.c_str());
 }
+
+TEST("timing: skipped release slots count as deadline misses; CPU per cycle is summarised") {
+  static CoreConfig cfg;
+  auto core = std::make_unique<ControlCore>(cfg, DataSource::Hardware);
+  core->set_timing_measured(true);
+  CycleTiming t{0, 50, 400, 500};
+  t.cpu = 300;
+  core->record_timing(t);
+  CycleTiming late{20000, 20050, 26000, 26100};  // sent 6.1 ms after release: over the 5 ms deadline
+  core->record_timing(late);
+  core->note_skipped_slots(3);
+  core->set_process_cpu(2.5f);
+  Snapshot s;
+  core->fill_snapshot(s);
+  CHECK_EQ(s.timing.deadline_misses, 4u);
+  CHECK_EQ(s.timing.skipped_slots, 3u);
+  CHECK_EQ(s.timing.cpu.n, 1u);  // the late cycle had no CPU sample
+  CHECK_EQ(s.timing.cpu.max, 300);
+  CHECK_NEAR(s.timing.process_cpu_pct, 2.5, 1e-6);
+  const std::string j = snapshot_json(s, RuntimeInfo{});
+  CHECK(j.find("\"skipped_slots\":3") != std::string::npos);
+  CHECK(j.find("\"process_cpu_pct\":2.50") != std::string::npos);
+}

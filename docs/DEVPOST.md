@@ -104,7 +104,7 @@ road data. Hardware run on the chilled tile: **PENDING**.
 
 ## Accomplishments
 
-* 99 unit test cases, 12 scenario tests and 12 exact-replay tests, clean under
+* 100 unit test cases, 12 scenario tests and 12 exact-replay tests, clean under
   gcc, clang and ASan/UBSan; the same unit tests pass natively on QNX 8.0.
 * Faults shown live: weather unit unplugged, line lost, controller killed,
   controller hung, E-stop.

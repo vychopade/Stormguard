@@ -246,6 +246,10 @@ std::string snapshot_json(const Snapshot& s, const RuntimeInfo& info) {
   summary(j, "sensor_to_decision_us", s.timing.sensor_to_decision);
   summary(j, "decision_to_tx_us", s.timing.decision_to_tx);
   summary(j, "link_rtt_us", s.timing.link_rtt);
+  summary(j, "cpu_us", s.timing.cpu);
+  j.kvi("skipped_slots", static_cast<long long>(s.timing.skipped_slots));
+  j.key("process_cpu_pct");
+  s.timing.process_cpu_pct >= 0 ? j.num(s.timing.process_cpu_pct, 2) : j.null();
   j.end_obj();
 
   j.kvi("event_next", static_cast<long long>(s.event_next));

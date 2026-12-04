@@ -26,4 +26,10 @@ target_include_directories(sg-supervisor PRIVATE common)
 target_link_libraries(sg-supervisor PRIVATE sg_core)  # sg_ipc.hpp includes core headers
 target_compile_options(sg-supervisor PRIVATE ${SG_WARNINGS})
 
-install(TARGETS sg-controld sg-telemetryd sg-load sg-devd sg-supervisor DESTINATION bin)
+# Message-passing latency to a running sg-controld (ping and GetSnapshot).
+add_executable(sg-ipcbench ipcbench/main.cpp)
+target_include_directories(sg-ipcbench PRIVATE common)
+target_link_libraries(sg-ipcbench PRIVATE sg_core)
+target_compile_options(sg-ipcbench PRIVATE ${SG_WARNINGS})
+
+install(TARGETS sg-controld sg-telemetryd sg-load sg-devd sg-supervisor sg-ipcbench DESTINATION bin)

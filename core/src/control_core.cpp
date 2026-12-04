@@ -422,6 +422,7 @@ void ControlCore::record_timing(const CycleTiming& t) {
     s2d_.record(t.decided - pending_rx_for_decision_);
     pending_rx_for_decision_ = -1;
   }
+  if (t.cpu >= 0) cpu_.record(t.cpu);
   if (t.sent - t.release > cfg_.control_deadline) ++deadline_misses_;
 }
 
@@ -432,7 +433,9 @@ void ControlCore::reset_timing() {
   s2d_.reset();
   d2tx_.reset();
   rtt_.reset();
+  cpu_.reset();
   deadline_misses_ = 0;
+  skipped_slots_ = 0;
 }
 
 void ControlCore::fill_snapshot(Snapshot& s) const {
@@ -483,7 +486,10 @@ void ControlCore::fill_snapshot(Snapshot& s) const {
   s.timing.decision_to_tx = d2tx_.summary();
   s.timing.link_rtt = rtt_.summary();
   s.timing.cycles = exec_.count();
+  s.timing.cpu = cpu_.summary();
   s.timing.deadline_misses = deadline_misses_;
+  s.timing.skipped_slots = skipped_slots_;
+  s.timing.process_cpu_pct = process_cpu_pct_;
   s.timing.deadline = cfg_.control_deadline;
   s.timing.measured = timing_measured_;
   s.event_next = log_.next_seq();

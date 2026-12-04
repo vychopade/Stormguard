@@ -10,6 +10,7 @@ const ROWS: [keyof Telemetry['timing'], string, string][] = [
   ['sensor_to_decision_us', 'Sensor → decision', 'frame received to command computed'],
   ['decision_to_tx_us', 'Decision → transmit', 'command computed to UART write'],
   ['link_rtt_us', 'Link round trip', 'command sent to MCU echo'],
+  ['cpu_us', 'Control CPU per cycle', 'thread CPU clock, same cycle'],
 ];
 
 export function Diagnostics({ tm }: { tm: Telemetry }) {
@@ -31,7 +32,9 @@ export function Diagnostics({ tm }: { tm: Telemetry }) {
             </p>
           ) : (
             <p class="note">
-              Deadline misses: <span class={T.deadline_misses ? 'st-crit' : ''}>{T.deadline_misses}</span> · scheduling {tm.runtime.sched}
+              Deadline misses: <span class={T.deadline_misses ? 'st-crit' : ''}>{T.deadline_misses}</span>
+              {T.skipped_slots ? <> (of which {T.skipped_slots} skipped release slots)</> : null} · scheduling {tm.runtime.sched}
+              {T.process_cpu_pct != null && <> · controller process CPU {T.process_cpu_pct.toFixed(1)}% of one core</>}
             </p>
           )}
           <table class="grid" style={{ marginTop: '8px' }}>
@@ -47,7 +50,7 @@ export function Diagnostics({ tm }: { tm: Telemetry }) {
             </thead>
             <tbody>
               {ROWS.map(([k, label, hint]) => {
-                const s = T[k] as Telemetry['timing']['jitter_us'];
+                const s = (T[k] ?? { n: 0, min: 0, p50: 0, p95: 0, p99: 0, max: 0, mean: 0 }) as Telemetry['timing']['jitter_us'];
                 const show = s.n > 0 && (T.measured || k === 'link_rtt_us');
                 return (
                   <tr key={k}>
