@@ -1,0 +1,725 @@
+StormGuard hardening pass: QNX 8.0 build and VM run, 2026-12-04
+===============================================================
+Label: VM. Everything below ran in a QNX 8.0 x86_64 VirtualBox VM made with
+mkqnximage (hostname stormguard-vm) on a Windows laptop, against the simulated
+car (sg-simlink). None of it is Pi, PI-SIMCAR, BENCH or TRACK timing; do not
+quote these numbers as Pi numbers (docs/hardware/BENCHMARKING.md section 1).
+
+Source:   main @ d1d44aa (git clean)
+SDP:      QNX SDP 8.0, QCC 12.2.0, Windows host, CMake + Ninja, scripts/build_qnx.sh
+Run:      2026-12-04 ~23:27-23:40 UTC by host clock. The VM's own clock reads
+          13:2x UTC (about 10 h behind the host); `date` lines below are the VM's.
+Binaries: build-qnx-x86_64/ copied to /data/stormguard/bin; shell scripts copied
+          with `git show HEAD:scripts/qnx/<name>` (LF endings).
+
+Summary
+-------
+* Build: clean rebuild (build dirs removed first), Release, -Werror (CMakeLists.txt
+  SG_WARNINGS): aarch64le 60/60 steps, 0 warnings, 0 errors; x86_64 60/60 steps,
+  0 warnings, 0 errors. No source changes were needed.
+* sg_tests (VM): 101 test cases, 0 failed, 0 failed checks.
+* qnx_features_test.sh (VM): 12 PASS, 0 FAIL (FAILS=0).
+* sg-ipcbench --n 10000 (VM, controld running, idle otherwise; client fifo/20):
+    ping      mean 14.56  p50 12.68  p95 23.88  p99 55.98  max 825.91 us
+    snapshot  mean 56.73  p50 52.01  p95 80.80  p99 140.74 max 293.31 us
+    clock_getres(CLOCK_MONOTONIC) = 1000000 ns (the VM's 1 ms tick). Sub-ms values
+    come from clock_gettime reads, which are finer than the reported resolution.
+* Timing after 60 s of sg-controld --vehicle (VM, telemetry JSON):
+    cpu_us p50 22 p95 32 p99 59 max 145 (n 3040), skipped_slots 0,
+    process_cpu_pct 0.54, deadline_misses 0 of 3040.
+  /dev/stormguard/timing does not carry cpu_us, skipped_slots or process_cpu_pct
+  (runtime/devtext.cpp timing() lists only the latency rows); they are in the
+  telemetry JSON "timing" object, read here with curl telnet://127.0.0.1:7600.
+* --stand: `sg-controld ... --vehicle --stand` prints the STAND TEST line;
+  `--stand` without `--vehicle` prints "sg-controld: --stand needs --vehicle", exit 2.
+* STOPPED at start: with --demand 80 (and 80 written to /dev/stormguard/demand_rpm)
+  speed_mps stayed 0.000 for 19 s; telemetry: drive.mode "stopped", armed false,
+  latch "startup", requested 80 rpm / permitted 0 rpm, wheel_speed 0 rpm, pwm 0,
+  motor_enable false, restriction "STOPPED, not armed (last stop: startup)".
+  (The hazard-supervisor "mode" in /dev/stormguard/state goes safe_stop -> normal
+  once link and RWU are up; that is the weather mode, not the drive mode.)
+
+Finding: run-to-run deadline misses on the VM (not fixed, behaviour unchanged)
+-----------------------------------------------------------------------------
+Some 20 s runs show many deadline misses, others none, independent of --demand:
+R1 455/989, R2 693/987, R3 0/1000, R4 979/984; in run e 882/954. exec and cpu
+stay ~20 us. Per-cycle CSV (P1-P7) shows two patterns:
+  P5: wake latency floor steps up in whole milliseconds (~65 -> ~1065 -> ~2065 ->
+      ~6065 us) and stays there with small spread, i.e. the timer's pulses settle
+      at a fixed offset from sg-controld's absolute release grid; once the offset
+      exceeds the 5 ms deadline every cycle counts as a miss although the loop
+      still runs every 20 ms. The 1 ms steps match the VM's 1 ms clock tick.
+      Hypothesis (not verified): the periodic timer and CLOCK_MONOTONIC drift
+      against each other under VirtualBox timekeeping.
+  P7: 868 cycles in 20 s and 43 stale timer pulses dropped: the VM was starved
+      of CPU (wake latency up to ~20 ms throughout).
+P1-P4 and P6 (and the 60 s run) had 0 misses. Treat VM deadline-miss counts as
+unreliable; AC-12 timing must come from the Pi. Worth checking on the Pi whether
+the wake-latency floor ever steps like P5.
+
+==================== build (host, Git Bash, SDP env) ====================
+$ rm -rf build-qnx build-qnx-x86_64
+$ scripts/build_qnx.sh                      # aarch64le
+-- The C compiler identification is QCC 12.2.0
+-- The CXX compiler identification is QCC 12.2.0
+[60/60] Linking CXX executable tests\sg_tests
+built (aarch64le):
+-rw-r--r-- 1 Varun 197121 184408 Dec  4 17:27 build-qnx/qnx/sg-controld
+-rw-r--r-- 1 Varun 197121  57680 Dec  4 17:27 build-qnx/qnx/sg-devd
+-rw-r--r-- 1 Varun 197121  19968 Dec  4 17:27 build-qnx/qnx/sg-ipcbench
+-rw-r--r-- 1 Varun 197121  15328 Dec  4 17:27 build-qnx/qnx/sg-load
+-rw-r--r-- 1 Varun 197121  41104 Dec  4 17:27 build-qnx/qnx/sg-supervisor
+-rw-r--r-- 1 Varun 197121 158336 Dec  4 17:27 build-qnx/qnx/sg-telemetryd
+on-target tests: build-qnx/tests/sg_tests
+warnings/errors in log: 0
+$ SG_QNX_ARCH=x86_64 scripts/build_qnx.sh   # x86_64
+-- The C compiler identification is QCC 12.2.0
+-- The CXX compiler identification is QCC 12.2.0
+[60/60] Linking CXX executable tests\sg_tests
+built (x86_64):
+-rw-r--r-- 1 Varun 197121 198728 Dec  4 17:27 build-qnx-x86_64/qnx/sg-controld
+-rw-r--r-- 1 Varun 197121  61736 Dec  4 17:27 build-qnx-x86_64/qnx/sg-devd
+-rw-r--r-- 1 Varun 197121  19456 Dec  4 17:27 build-qnx-x86_64/qnx/sg-ipcbench
+-rw-r--r-- 1 Varun 197121  19072 Dec  4 17:27 build-qnx-x86_64/qnx/sg-load
+-rw-r--r-- 1 Varun 197121  44872 Dec  4 17:27 build-qnx-x86_64/qnx/sg-supervisor
+-rw-r--r-- 1 Varun 197121 172640 Dec  4 17:27 build-qnx-x86_64/qnx/sg-telemetryd
+on-target tests: build-qnx-x86_64/tests/sg_tests
+warnings/errors in log: 0
+
+==================== a. sg_tests (VM) ====================
+## VM: QNX x86_64 VirtualBox (mkqnximage), host stormguard-vm
+$ uname -a
+QNX stormguard-vm 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+$ date
+Fri Dec  4 13:24:47 UTC 2026
+$ bin/sg_tests
+ok    protocol: CRC-16/CCITT-FALSE check value
+ok    protocol: COBS round trip incl. zeros and 254-byte runs
+ok    protocol: COBS rejects embedded zero and too-small output
+ok    protocol: sensor frame round trip through stream decoder
+ok    protocol: command frame round trip
+ok    protocol: every single-bit corruption is rejected
+ok    protocol: decoder resynchronises after garbage and truncation
+ok    protocol: overlong frame counted as overflow, decoder recovers
+ok    protocol: wrong version and wrong length rejected
+ok    signal: dew point matches reference values
+ok    signal: trend estimator recovers exact slope and evicts old data
+ok    signal: ramp and clamp boundaries
+ok    estimator: stale after freshness budget, recovers on new data
+ok    estimator: range check and MCU invalid flag
+ok    estimator: single spike rejected, persistent step accepted
+ok    estimator: wetness normalisation clamps
+ok    stats: nearest-rank percentiles and overflow
+ok    hazard: dry and warm is clear / normal
+ok    hazard: wetness hysteresis (on 0.35, off 0.20)
+ok    hazard: freezing-margin boundary and ice threshold with hysteresis
+ok    hazard: frost risk from dew point without liquid water
+ok    hazard: redundant sensors disagree -> colder value, lower confidence
+ok    hazard: fused surface uses IR weighting when sensors agree
+ok    hazard: losing all surface temperature -> degraded; losing everything -> safe stop
+ok    hazard: forecast precipitation alone makes near-freezing dry road IcingPossible
+ok    hazard: stale forecast is ignored
+ok    hazard: cooling trend predicts icing before 0 C is reached
+ok    hazard: risk is the sum of factor contributions and bounded
+ok    hazard: wetness reported invalid (not zero) when channel unusable, wet decision held
+ok    hazard: IR emissivity correction (identity at 1.0, removes reflected warm bias)
+ok    hazard: frozen film (conductivity collapse below 0.5 C) stays icing_likely, then clears after melt
+ok    hazard: a film that dries on a warm surface is not mistaken for a freeze
+ok    hazard: baseline without the freeze detector relaxes when the film freezes (the gap it closes)
+ok    hazard: contact-only lag compensation estimates a colder skin while cooling
+ok    hazard: lag compensation is off with IR, while warming, and when tau is 0
+ok    hazard: lag compensation is capped
+ok    envelope: dry and confident gives the nominal limits; sqrt(mu) speed scaling
+ok    envelope: limits tighten monotonically with moisture and cold
+ok    envelope: reactive baseline ignores prediction, film freeze and uncertainty
+ok    envelope: low confidence leans toward the worst plausible state
+ok    envelope: predicted freeze lowers the limit in proportion to how soon
+ok    vehicle: line position is the darkness centroid, signed left -1 / right +1
+ok    vehicle: inverted sensor polarity (higher on white) reads the same line
+ok    vehicle: stopping distance and its inverse agree; zero free distance gives zero speed
+ok    vehicle: steering turns toward the line and slows in curves
+ok    vehicle: line lost only after the timeout, and recovers when seen
+ok    vehicle: stand test takes the line as centred, so AUTO drives straight without a line
+ok    vehicle: obstacle governor caps speed to the stopping distance, holds, then resumes
+ok    vehicle: a lower envelope deceleration makes the obstacle cap stricter
+ok    vehicle: unusable range sensor falls back to a fixed low cap
+ok    vehicle: differential loop splits forward PWM symmetrically and corrects a speed difference
+ok    vehicle: RWU frames feed weather channels only; car frames never overwrite weather
+ok    calibration options: measured car values override the defaults, bad values are refused
+ok    supervisor: hazard escalation is debounced, E-stop and link loss are immediate
+ok    supervisor: motor driver fault forces SafeStop immediately; E-stop still wins
+ok    supervisor: recovery requires the lower target to hold continuously
+ok    supervisor: event log ring keeps most recent entries
+ok    controller: mode caps speed and limits acceleration
+ok    controller: PWM bounded and integrator does not wind up
+ok    controller: E-stop zeroes output; SafeStop ramps to zero then disables
+ok    controller: no speed feedback -> open loop, capped at Degraded speed
+ok    mcu: starts in failsafe and re-arms only after consecutive zero-drive commands
+ok    mcu: command watchdog trips at 200 ms and ramps PWM down
+ok    mcu: duplicated sequence numbers do not feed the watchdog
+ok    mcu: old, reordered and out-of-window frames are ignored while driving
+ok    mcu: sequence wraps around 65535 -> 0
+ok    mcu: a restarted host resynchronises only through failsafe, with in-order frames
+ok    mcu: slew limit, clamp and E-stop
+ok    mcu: stall protection cuts drive until host releases
+ok    telemetry: snapshot JSON is well formed and labelled
+ok    ipc: snapshot labels live inside the struct (safe to copy between processes)
+ok    telemetry: flat JSON command parsing
+ok    telemetry: forecast accepts percent or fraction and back-dates cached data
+ok    scenario: parser accepts valid file and reports errors with line numbers
+ok    sim: closed loop is deterministic for a given seed
+ok    replay: recorded link bytes reproduce the simulated decisions
+ok    timing: skipped release slots count as deadline misses; CPU per cycle is summarised
+ok    spsc: records round trip in order; full ring rejects without corrupting
+ok    spsc: concurrent producer/consumer preserves sequence
+ok    devtext: state is key=value lines; missing values are none, not 0
+ok    devtext: envelope, channels and timing render
+ok    devtext: event line carries seq, time, severity, code and text
+ok    devtext: demand writes accept echo output and reject anything else
+ok    operator: starts STOPPED and disarmed; MANUAL and AUTO need ARM
+ok    operator: ARM is refused while the ladder holds SAFE STOP or E-STOP, or without a link
+ok    operator: a critical stop latches; the car does not resume when the cause clears
+ok    operator: line lost in AUTO latches; in MANUAL the line is irrelevant
+ok    operator: dead-man zeroes the request, a lost operator disarms
+ok    operator: MANUAL entered with no console at all still times out
+ok    operator: invalid manual values are clamped or zeroed, never trusted
+ok    operator: a mode change drops any held manual request
+ok    operator: commands through the shared JSON handler
+ok    operator: a (re)started controller never drives without ARM, whatever the demand
+ok    guidance: manual hard turn is limited to the lateral acceleration budget
+ok    guidance: AUTO keeps the steering and slows down to respect the lateral limit
+ok    guidance: edge cases: standstill pivot, zero or negative lateral budget, reverse cap
+ok    guidance: manual full throttle at an object is still stopped by the obstacle governor
+ok    fuzz: stream decoder never crashes or over-reads on random bytes
+ok    fuzz: every single-bit flip of a valid frame is rejected; the stream resynchronises
+ok    fuzz: truncated, concatenated and oversized frames
+ok    fuzz: command parser and operator commands survive random text
+
+101 test cases, 0 failed, 0 failed checks
+exit=0
+
+==================== b. qnx_features_test.sh (VM) ====================
+$ date
+Fri Dec  4 13:24:53 UTC 2026
+$ sh qnx_features_test.sh
+== files
+$ ls -l /dev/stormguard
+  total 0
+  -r--r--r--  1 qnxuser qnxuser 0 2026-12-04 13:24 channels
+  --w--w----  1 qnxuser qnxuser 0 2026-12-04 13:24 demand_rpm
+  -r--r--r--  1 qnxuser qnxuser 0 2026-12-04 13:24 envelope
+  -r--r--r--  1 qnxuser qnxuser 0 2026-12-04 13:24 events
+  -r--r--r--  1 qnxuser qnxuser 0 2026-12-04 13:24 processes
+  --w--w----  1 qnxuser qnxuser 0 2026-12-04 13:24 reset_timing
+  -r--r--r--  1 qnxuser qnxuser 0 2026-12-04 13:24 state
+  -r--r--r--  1 qnxuser qnxuser 0 2026-12-04 13:24 timing
+PASS /dev/stormguard/state exists
+$ cat /dev/stormguard/state
+  source=hardware
+  cycle=200
+  mode=safe_stop
+  reason=link_loss
+  mode_for_s=4.0
+  hazard=clear
+  risk=0
+  confidence=1.00
+  icing_predicted=0
+  surface_c=5.08
+  time_to_freeze_s=none
+  speed_cap_rpm=110.0
+  mu_assumed=0.80
+  estop=0
+  mcu_failsafe=0
+  link=alive
+  rwu=alive
+  speed_mps=0.000
+  limiter=demand
+  explanation=No surface water detected; surface above freezing margin.
+PASS state has mode=
+$ cat /dev/stormguard/envelope
+  enabled=1
+  policy=predictive
+  mu_assumed=0.80
+  mu_now=0.80
+  speed_scale=0.999
+  accel_scale=0.999
+  cap_rpm=109.9
+  accel_rpm_s=399.6
+  lookahead_penalty=0.00
+  uncertainty_penalty=0.00
+  driver=dry
+$ cat /dev/stormguard/timing
+  measured=1
+  cycles=202
+  deadline_misses=0
+  deadline_us=5000
+  wake_latency_us=p50:116 p99:869 max:911 n:202
+  period_error_us=p50:15 p99:774 max:789 n:201
+  exec_us=p50:14 p99:26 max:83 n:202
+  sensor_to_decision_us=p50:0 p99:20620 max:20705 n:152
+  decision_to_tx_us=p50:70 p99:159 max:220 n:202
+PASS timing measured on QNX
+$ cat /dev/stormguard/processes
+  supervisor=running
+  run_as_uid=1000
+  sg-controld pid=5361692 up_s=4.1 restarts=0 hangs=0 heartbeat_age=12ms critical=1 last_exit=none
+  sg-telemetryd pid=5361693 up_s=4.1 restarts=0 hangs=0 heartbeat_age=none critical=0 last_exit=none
+  sg-devd pid=5361694 up_s=4.1 restarts=0 hangs=0 heartbeat_age=none critical=0 last_exit=none
+== writes
+$ echo 60 > /dev/stormguard/demand_rpm
+$ echo fast > /dev/stormguard/demand_rpm
+PASS garbage demand rejected
+PASS out-of-range demand rejected
+$ echo 1 > /dev/stormguard/reset_timing
+== event stream (cat blocks; 3 s sample)
+$ cat /tmp/events.txt
+  0 18429.060 warning range Range sensor unusable: speed capped at 40 rpm
+  1 18429.080 info range Range sensor back: obstacle governor active
+  2 18430.014 info rwu_connected Roadside Weather Unit bridge connected
+  3 18430.080 info rwu Roadside weather data received
+  4 18435.100 info mode safe_stop -> normal (hazard)
+PASS events stream readable
+== least privilege
+$ pidin -f anpU | grep -E 'sg-|pid'
+       pid name                                                                             prio        uid 
+   5333017 ./bin/sg-simlink                                                                  50f          0 
+   5353498 ./bin/sg-supervisor                                                               10r          0 
+   5361692 ./bin/sg-controld                                                                 10r       1000 
+   5361692 ./bin/sg-controld                                                                 42f       1000 
+   5361692 ./bin/sg-controld                                                                 40f       1000 
+   5361692 ./bin/sg-controld                                                                 10r       1000 
+   5361692 ./bin/sg-controld                                                                 10o       1000 
+   5361693 ./bin/sg-telemetryd                                                               10r       1000 
+   5361694 ./bin/sg-devd                                                                     10r       1000 
+   5361694 ./bin/sg-devd                                                                     10r       1000 
+   5627936 proc/boot/pidin                                                                   10r          0 
+$ cat /tmp/sup.log
+  sg-supervisor: abilities kept: spawn, wait, signal, public_channel; all others denied and locked (uid unchanged)
+  sg-supervisor: [18429.026] sg-controld started, pid 5361692
+  sg-supervisor: [18429.026] sg-telemetryd started, pid 5361693
+  sg-supervisor: [18429.029] sg-devd started, pid 5361694
+  sg-controld: /dev/ttyp0 @115200, control fifo/40 every 20 ms, rx fifo/42
+  sg-controld: running as uid 1000 gid 1000; abilities kept: public_channel, connection; all others denied and locked
+  sg-controld: vehicle profile, RWU frames on tcp :7601
+  sg-telemetryd: running as uid 1000 gid 1000; abilities kept: none; all others denied and locked
+  sg-telemetryd: connected to stormguard/control
+  sg-devd: running as uid 1000 gid 1000; abilities kept: none; all others denied and locked
+  sg-devd: serving /dev/stormguard/{state,envelope,channels,timing,processes,events,demand_rpm,reset_timing}
+  sg-devd: rejected write to demand_rpm: expected a number of rpm
+  sg-devd: rejected write to demand_rpm: expected a number of rpm
+  sg-devd: rejected write to demand_rpm: out of range 0..110 rpm
+PASS sg-controld dropped to uid
+PASS sg-devd dropped to uid
+== crash: kill -9 sg-telemetryd
+$ cat /dev/stormguard/processes
+  supervisor=running
+  run_as_uid=1000
+  sg-controld pid=5361692 up_s=11.2 restarts=0 hangs=0 heartbeat_age=19ms critical=1 last_exit=none
+  sg-telemetryd pid=5722141 up_s=1.5 restarts=1 hangs=0 heartbeat_age=none critical=0 last_exit=signal 9 (SIGKILL)
+  sg-devd pid=5361694 up_s=11.2 restarts=0 hangs=0 heartbeat_age=none critical=0 last_exit=none
+PASS sg-telemetryd restarted (5361693 -> 5722141)
+== hang: SIGSTOP sg-controld (loop stops, process stays)
+$ cat /dev/stormguard/processes
+  supervisor=running
+  run_as_uid=1000
+  sg-controld pid=5799964 up_s=1.2 restarts=1 hangs=1 heartbeat_age=16ms critical=1 last_exit=hung: no heartbeat for 265 ms
+  sg-telemetryd pid=5722141 up_s=3.5 restarts=1 hangs=0 heartbeat_age=none critical=0 last_exit=signal 9 (SIGKILL)
+  sg-devd pid=5361694 up_s=13.3 restarts=0 hangs=0 heartbeat_age=none critical=0 last_exit=none
+$ tail -5 /tmp/sup.log
+  sg-supervisor: [18441.076] sg-controld started, pid 5799964
+  sg-controld: /dev/ttyp0 @115200, control fifo/40 every 20 ms, rx fifo/42
+  sg-controld: running as uid 1000 gid 1000; abilities kept: public_channel, connection; all others denied and locked
+  sg-controld: vehicle profile, RWU frames on tcp :7601
+  sg-telemetryd: connected to stormguard/control
+PASS hang detected by heartbeat
+PASS sg-controld restarted after hang (5361692 -> 5799964)
+$ cat /dev/stormguard/state
+  source=hardware
+  cycle=211
+  mode=safe_stop
+  reason=link_loss
+  mode_for_s=4.2
+  hazard=clear
+  risk=0
+  confidence=1.00
+  icing_predicted=0
+  surface_c=4.99
+  time_to_freeze_s=none
+  speed_cap_rpm=110.0
+  mu_assumed=0.80
+  estop=0
+  mcu_failsafe=0
+  link=alive
+  rwu=alive
+  speed_mps=0.000
+  limiter=demand
+  explanation=No surface water detected; surface above freezing margin.
+== crash: kill -9 sg-controld
+PASS sg-controld restarted after crash (5799964 -> 5943324)
+$ cat /dev/stormguard/processes
+  supervisor=running
+  run_as_uid=1000
+  sg-controld pid=5943324 up_s=1.0 restarts=2 hangs=1 heartbeat_age=10ms critical=1 last_exit=signal 9 (SIGKILL)
+  sg-telemetryd pid=5722141 up_s=8.6 restarts=1 hangs=0 heartbeat_age=none critical=0 last_exit=signal 9 (SIGKILL)
+  sg-devd pid=5361694 up_s=18.3 restarts=0 hangs=0 heartbeat_age=none critical=0 last_exit=none
+== shutdown
+$ cat /tmp/sup.log
+  sg-supervisor: abilities kept: spawn, wait, signal, public_channel; all others denied and locked (uid unchanged)
+  sg-supervisor: [18429.026] sg-controld started, pid 5361692
+  sg-supervisor: [18429.026] sg-telemetryd started, pid 5361693
+  sg-supervisor: [18429.029] sg-devd started, pid 5361694
+  sg-controld: /dev/ttyp0 @115200, control fifo/40 every 20 ms, rx fifo/42
+  sg-controld: running as uid 1000 gid 1000; abilities kept: public_channel, connection; all others denied and locked
+  sg-controld: vehicle profile, RWU frames on tcp :7601
+  sg-telemetryd: running as uid 1000 gid 1000; abilities kept: none; all others denied and locked
+  sg-telemetryd: connected to stormguard/control
+  sg-devd: running as uid 1000 gid 1000; abilities kept: none; all others denied and locked
+  sg-devd: serving /dev/stormguard/{state,envelope,channels,timing,processes,events,demand_rpm,reset_timing}
+  sg-devd: rejected write to demand_rpm: expected a number of rpm
+  sg-devd: rejected write to demand_rpm: expected a number of rpm
+  sg-devd: rejected write to demand_rpm: out of range 0..110 rpm
+  sg-supervisor: [18438.275] sg-telemetryd (pid 5361693) ended: signal 9 (SIGKILL); restart in 500 ms
+  sg-supervisor: [18438.776] sg-telemetryd started, pid 5722141
+  sg-telemetryd: running as uid 1000 gid 1000; abilities kept: none; all others denied and locked
+  sg-telemetryd: connected to stormguard/control
+  sg-supervisor: [18440.525] sg-controld (pid 5361692) hung: no heartbeat for 265 ms; killing
+  sg-telemetryd: controller gone (No such process)
+  sg-supervisor: [18440.575] sg-controld (pid 5361692) ended: hung: no heartbeat for 265 ms; restart in 500 ms
+  sg-supervisor: [18441.076] sg-controld started, pid 5799964
+  sg-controld: /dev/ttyp0 @115200, control fifo/40 every 20 ms, rx fifo/42
+  sg-controld: running as uid 1000 gid 1000; abilities kept: public_channel, connection; all others denied and locked
+  sg-controld: vehicle profile, RWU frames on tcp :7601
+  sg-telemetryd: connected to stormguard/control
+  sg-supervisor: [18445.375] sg-controld (pid 5799964) ended: signal 9 (SIGKILL); restart in 1000 ms
+  sg-telemetryd: controller gone (Bad file descriptor)
+  sg-supervisor: [18446.376] sg-controld started, pid 5943324
+  sg-controld: /dev/ttyp0 @115200, control fifo/40 every 20 ms, rx fifo/42
+  sg-controld: running as uid 1000 gid 1000; abilities kept: public_channel, connection; all others denied and locked
+  sg-controld: vehicle profile, RWU frames on tcp :7601
+  sg-telemetryd: connected to stormguard/control
+  sg-supervisor: [18447.372] stopping
+FAILS=0
+exit=0
+$ pidin -f an | grep sg-  (after)
+
+==================== c/d/e. ipcbench, 60 s timing, STOPPED at start, --stand (VM) ====================
+/system/bin/slay
+## VM: QNX x86_64 VirtualBox (mkqnximage), host stormguard-vm
+$ uname -a
+QNX stormguard-vm 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+$ date
+Fri Dec  4 13:26:27 UTC 2026
+
+=================== c/d: controld running (no --demand) ===================
+$ ./bin/sg-simlink --prio 50 --vehicle --link /tmp/l --rwu-to 127.0.0.1:7601 &
+$ ./bin/sg-controld -d "$(cat /tmp/l)" --vehicle &      # /tmp/l = /dev/ttyp0
+$ ./bin/sg-devd &   (root, default mount /dev/stormguard)
+$ ./bin/sg-telemetryd &   (root, port 7600)
+
+$ ./bin/sg-ipcbench --n 10000
+sg-ipcbench: 10000 round trips each, client fifo 20, CLOCK_MONOTONIC resolution 1000000 ns, 0 errors
+snapshot reply size 2000 bytes
+ping      n=10000  min 0.03  mean 14.56  p50 12.68  p95 23.88  p99 55.98  max 825.91  (us)
+snapshot  n=10000  min 14.14  mean 56.73  p50 52.01  p95 80.80  p99 140.74  max 293.31  (us)
+exit=0
+
+$ date   (controld up 60 s)
+Fri Dec  4 13:27:29 UTC 2026
+$ cat /dev/stormguard/timing
+measured=1
+cycles=3038
+deadline_misses=0
+deadline_us=5000
+wake_latency_us=p50:107 p99:890 max:1100 n:3038
+period_error_us=p50:21 p99:808 max:950 n:3037
+exec_us=p50:14 p99:55 max:123 n:3038
+sensor_to_decision_us=p50:15946 p99:16756 max:16932 n:3038
+decision_to_tx_us=p50:77 p99:175 max:257 n:3038
+$ cat /dev/stormguard/state
+source=hardware
+cycle=3038
+mode=normal
+reason=hazard
+mode_for_s=54.7
+hazard=clear
+risk=0
+confidence=1.00
+icing_predicted=0
+surface_c=4.99
+time_to_freeze_s=none
+speed_cap_rpm=110.0
+mu_assumed=0.80
+estop=0
+mcu_failsafe=0
+link=alive
+rwu=alive
+speed_mps=0.000
+limiter=demand
+explanation=No surface water detected; surface above freezing margin.
+$ curl -s telnet://127.0.0.1:7600 | head -1   (telemetry snapshot JSON)
+{"type":"telemetry","t":18584.440,"cycle":3040,"source":"hardware","runtime":{"platform":"QNX 8.0.0 x86pc","process":"sg-controld","scenario":"","sched":"control fifo/40, rx fifo/42"},"mode":{"active":"normal","reason":"hazard","since":18529.661,"pending":"normal","recovery_remaining_s":0.0},"hazard":{"class":"clear","risk":0.0,"confidence":1.00,"recommended":"normal","awareness_degraded":false,"icing_predicted":false,"surface_c":4.99,"surface_disagree":false,"dew_point_c":-0.04,"wetness":0.000,"wet":false,"trend_c_per_min":0.067,"time_to_freeze_s":null,"moisture":0.00,"cold":0.00,"ir_correction_c":-0.00,"lag_comp_c":0.00,"freeze_observed":false,"freeze_plateau":false,"conductivity_drop":0.00,"explanation":"No surface water detected; surface above freezing margin.","factors":[{"code":"surface_temp","label":"Surface temperature","value":4.991,"unit":"degC","contribution":0.0,"provenance":"measured"},{"code":"surface_water","label":"Surface water index","value":0.000,"unit":"index","contribution":0.0,"provenance":"measured"},{"code":"dew_margin","label":"Surface minus dew point","value":5.028,"unit":"degC","contribution":0.0,"provenance":"derived"},{"code":"surface_trend","label":"Surface temperature trend","value":0.067,"unit":"degC/min","contribution":0.0,"provenance":"derived"}]},"channels":[{"id":"air_temp","unit":"degC","value":5.070,"health":"ok","age_ms":698,"accepted":60,"rejected_spike":0,"rejected_range":0,"invalid":0},{"id":"humidity","unit":"%RH","value":69.570,"health":"ok","age_ms":698,"accepted":60,"rejected_spike":0,"rejected_range":0,"invalid":0},{"id":"pressure","unit":"hPa","value":1011.900,"health":"ok","age_ms":698,"accepted":60,"rejected_spike":0,"rejected_range":0,"invalid":0},{"id":"surface_ir","unit":"degC","value":5.030,"health":"ok","age_ms":-2,"accepted":599,"rejected_spike":0,"rejected_range":0,"invalid":0},{"id":"surface_contact","unit":"degC","value":5.000,"health":"ok","age_ms":698,"accepted":60,"rejected_spike":0,"rejected_range":0,"invalid":0},{"id":"wetness","unit":"index","value":0.000,"health":"ok","age_ms":-2,"accepted":599,"rejected_spike":0,"rejected_range":0,"invalid":0},{"id":"wheel_speed","unit":"rpm","value":0.000,"health":"ok","age_ms":-4,"accepted":3041,"rejected_spike":0,"rejected_range":0,"invalid":0},{"id":"wheel_speed_r","unit":"rpm","value":0.000,"health":"ok","age_ms":-4,"accepted":3041,"rejected_spike":0,"rejected_range":0,"invalid":0},{"id":"range","unit":"m","value":3.997,"health":"ok","age_ms":-4,"accepted":1521,"rejected_spike":0,"rejected_range":0,"invalid":0}],"vehicle":{"demand_rpm":0.0,"cap_rpm":0.0,"setpoint_rpm":0.0,"measured_rpm":0.0,"pwm_cmd":0,"pwm_applied":0,"motor_enable":false,"motor_power":true,"estop":false,"mcu_failsafe":false,"driver_fault":false,"motor_current_a":null},"envelope":{"enabled":true,"policy":"predictive","mu_assumed":0.800,"mu_now":0.800,"speed_scale":1.000,"accel_scale":1.000,"cap_rpm":110.0,"accel_rpm_s":400.0,"lookahead_penalty":0.000,"uncertainty_penalty":0.000,"driver":"dry"},"car":{"line":{"valid":true,"seen":true,"position":0.000,"darkness":[0.000,0.995,0.000],"lost":false,"stand_test":false,"missing_ms":0},"range_m":3.997,"obstacle_hold":false,"range_fallback":false,"obstacle_cap_rpm":900.9,"stop_distance_m":0.000,"free_m":3.880,"forward_demand_rpm":0.0,"steer_rpm":0.0,"limiter":"demand","left_rpm":0.0,"right_rpm":0.0,"pwm_left":0,"pwm_right":0,"pwm_applied_left":0,"pwm_applied_right":0,"speed_mps":0.000,"odometer_m":0.00,"motor_no_power":false,"motor_timeout":false,"vbat_v":9.60,"rwu":{"alive":true,"age_ms":-2,"frames":599,"seq_gaps":0,"losses":0},"lat_accel_mps2":0.000,"lat_limit_mps2":0.800,"line_search":false},"drive":{"mode":"stopped","armed":false,"latch":"startup","throttle":0.00,"turn":0.00,"speed":0.50,"deadman_released":true,"manual_age_ms":null,"arms":0,"latches":0,"rejected":0,"requested_rpm":0.0,"permitted_rpm":0.0,"requested_pct":0,"permitted_pct":0,"binding":"none","restriction":"Requested 0%. Permitted 0%. Restriction: none."},"forecast":{"valid":false},"link":{"alive":true,"age_ms":-4,"frames_ok":3041,"crc_errors":1,"framing_errors":0,"seq_gaps":0,"losses":0,"last_loss_detect_ms":0},"timing":{"measured":true,"cycles":3040,"deadline_us":5000,"deadline_misses":0,"jitter_us":{"n":3039,"min":0,"p50":21,"p95":747,"p99":808,"max":950,"mean":120.9},"wake_latency_us":{"n":3040,"min":45,"p50":107,"p95":738,"p99":890,"max":1100,"mean":161.5},"exec_us":{"n":3040,"min":0,"p50":14,"p95":24,"p99":55,"max":123,"mean":15.2},"sensor_to_decision_us":{"n":3040,"min":13999,"p50":15946,"p95":16590,"p99":16756,"max":16932,"mean":15972.9},"decision_to_tx_us":{"n":3040,"min":0,"p50":77,"p95":114,"p99":175,"max":257,"mean":75.2},"link_rtt_us":{"n":3039,"min":8234,"p50":9925,"p95":10062,"p99":10971,"max":11987,"mean":9595.5},"cpu_us":{"n":3040,"min":0,"p50":22,"p95":32,"p99":59,"max":145,"mean":23.4},"skipped_slots":0,"process_cpu_pct":0.54},"event_next":3}
+
+$ pidin -f anp | grep sg-
+ 6246425 ./bin/sg-simlink                                                                  50f 
+ 6275098 ./bin/sg-controld                                                                 10r 
+ 6275098 ./bin/sg-controld                                                                 42f 
+ 6275098 ./bin/sg-controld                                                                 40f 
+ 6275098 ./bin/sg-controld                                                                 10r 
+ 6275098 ./bin/sg-controld                                                                 10o 
+ 6295579 ./bin/sg-devd                                                                     10r 
+ 6295579 ./bin/sg-devd                                                                     10r 
+ 6295580 ./bin/sg-telemetryd                                                               10r 
+--- /tmp/cd.out
+sg-controld: /dev/ttyp0 @115200, control fifo/40 every 20 ms, rx fifo/42
+sg-controld: abilities kept: public_channel; all others denied and locked (uid unchanged)
+sg-controld: vehicle profile, RWU frames on tcp :7601
+--- /tmp/sl.out
+/dev/ttyp0
+sg-simlink: 62.1 s simulated, 183209 bytes to controller, 48832 from it, 601 RWU frames, 1419 late wakeups (>2 ms)
+--- /tmp/devd.out
+sg-devd: abilities kept: none; all others denied and locked (uid unchanged)
+sg-devd: serving /dev/stormguard/{state,envelope,channels,timing,processes,events,demand_rpm,reset_timing}
+--- /tmp/tel.out
+sg-telemetryd: abilities kept: none; all others denied and locked (uid unchanged)
+sg-telemetryd: connected to stormguard/control
+
+=================== e: STOPPED at start with --demand 80 ===================
+$ ./bin/sg-controld -d "$(cat /tmp/l)" --vehicle --demand 80 &
+t+3s: mode=safe_stop reason=link_loss estop=0 link=alive speed_mps=0.000 limiter=demand 
+t+5s: mode=safe_stop reason=link_loss estop=0 link=alive speed_mps=0.000 limiter=demand 
+t+7s: mode=normal reason=hazard estop=0 link=alive speed_mps=0.000 limiter=demand 
+t+9s: mode=normal reason=hazard estop=0 link=alive speed_mps=0.000 limiter=demand 
+t+11s: mode=normal reason=hazard estop=0 link=alive speed_mps=0.000 limiter=demand 
+t+13s: mode=normal reason=hazard estop=0 link=alive speed_mps=0.000 limiter=demand 
+$ echo 80 > /dev/stormguard/demand_rpm   (demand via devd as well)
+after write +2s: mode=normal reason=hazard speed_mps=0.000 limiter=demand 
+after write +4s: mode=normal reason=hazard speed_mps=0.000 limiter=demand 
+after write +6s: mode=normal reason=hazard speed_mps=0.000 limiter=demand 
+$ curl -s telnet://127.0.0.1:7600 | head -1   (telemetry snapshot JSON)
+{"type":"telemetry","t":18606.908,"cycle":954,"source":"hardware","runtime":{"platform":"QNX 8.0.0 x86pc","process":"sg-controld","scenario":"","sched":"control fifo/40, rx fifo/42"},"mode":{"active":"normal","reason":"hazard","since":18593.808,"pending":"normal","recovery_remaining_s":0.0},"hazard":{"class":"clear","risk":0.0,"confidence":1.00,"recommended":"normal","awareness_degraded":false,"icing_predicted":false,"surface_c":5.05,"surface_disagree":false,"dew_point_c":0.03,"wetness":0.005,"wet":false,"trend_c_per_min":-0.109,"time_to_freeze_s":2780,"moisture":0.00,"cold":0.00,"ir_correction_c":0.00,"lag_comp_c":0.00,"freeze_observed":false,"freeze_plateau":false,"conductivity_drop":0.00,"explanation":"No surface water detected; surface above freezing margin.","factors":[{"code":"surface_temp","label":"Surface temperature","value":5.048,"unit":"degC","contribution":0.0,"provenance":"measured"},{"code":"surface_water","label":"Surface water index","value":0.005,"unit":"index","contribution":0.0,"provenance":"measured"},{"code":"dew_margin","label":"Surface minus dew point","value":5.016,"unit":"degC","contribution":0.0,"provenance":"derived"},{"code":"surface_trend","label":"Surface temperature trend","value":-0.109,"unit":"degC/min","contribution":0.0,"provenance":"derived"}]},"channels":[{"id":"air_temp","unit":"degC","value":5.010,"health":"ok","age_ms":47,"accepted":19,"rejected_spike":0,"rejected_range":0,"invalid":0},{"id":"humidity","unit":"%RH","value":70.210,"health":"ok","age_ms":47,"accepted":19,"rejected_spike":0,"rejected_range":0,"invalid":0},{"id":"pressure","unit":"hPa","value":1012.000,"health":"ok","age_ms":47,"accepted":19,"rejected_spike":0,"rejected_range":0,"invalid":0},{"id":"surface_ir","unit":"degC","value":5.070,"health":"ok","age_ms":47,"accepted":182,"rejected_spike":0,"rejected_range":0,"invalid":0},{"id":"surface_contact","unit":"degC","value":5.000,"health":"ok","age_ms":47,"accepted":19,"rejected_spike":0,"rejected_range":0,"invalid":0},{"id":"wetness","unit":"index","value":0.003,"health":"ok","age_ms":47,"accepted":182,"rejected_spike":0,"rejected_range":0,"invalid":0},{"id":"wheel_speed","unit":"rpm","value":0.000,"health":"ok","age_ms":5,"accepted":958,"rejected_spike":0,"rejected_range":0,"invalid":0},{"id":"wheel_speed_r","unit":"rpm","value":0.000,"health":"ok","age_ms":5,"accepted":958,"rejected_spike":0,"rejected_range":0,"invalid":0},{"id":"range","unit":"m","value":3.999,"health":"ok","age_ms":5,"accepted":479,"rejected_spike":0,"rejected_range":0,"invalid":0}],"vehicle":{"demand_rpm":80.0,"cap_rpm":0.0,"setpoint_rpm":0.0,"measured_rpm":0.0,"pwm_cmd":0,"pwm_applied":0,"motor_enable":false,"motor_power":true,"estop":false,"mcu_failsafe":false,"driver_fault":false,"motor_current_a":null},"envelope":{"enabled":true,"policy":"predictive","mu_assumed":0.799,"mu_now":0.799,"speed_scale":0.999,"accel_scale":0.998,"cap_rpm":109.9,"accel_rpm_s":399.4,"lookahead_penalty":0.000,"uncertainty_penalty":0.000,"driver":"dry"},"car":{"line":{"valid":true,"seen":true,"position":0.006,"darkness":[0.000,1.000,0.006],"lost":false,"stand_test":false,"missing_ms":0},"range_m":3.999,"obstacle_hold":false,"range_fallback":false,"obstacle_cap_rpm":900.2,"stop_distance_m":0.000,"free_m":3.879,"forward_demand_rpm":0.0,"steer_rpm":0.0,"limiter":"demand","left_rpm":0.0,"right_rpm":0.0,"pwm_left":0,"pwm_right":0,"pwm_applied_left":0,"pwm_applied_right":0,"speed_mps":0.000,"odometer_m":0.00,"motor_no_power":false,"motor_timeout":false,"vbat_v":9.60,"rwu":{"alive":true,"age_ms":47,"frames":182,"seq_gaps":0,"losses":0},"lat_accel_mps2":0.000,"lat_limit_mps2":0.799,"line_search":false},"drive":{"mode":"stopped","armed":false,"latch":"startup","throttle":0.00,"turn":0.00,"speed":0.50,"deadman_released":true,"manual_age_ms":null,"arms":0,"latches":0,"rejected":0,"requested_rpm":80.0,"permitted_rpm":0.0,"requested_pct":73,"permitted_pct":0,"binding":"stopped","restriction":"Requested 73%. Permitted 0%. Restriction: STOPPED, not armed (last stop: startup)."},"forecast":{"valid":false},"link":{"alive":true,"age_ms":5,"frames_ok":958,"crc_errors":0,"framing_errors":0,"seq_gaps":0,"losses":0,"last_loss_detect_ms":0},"timing":{"measured":true,"cycles":954,"deadline_us":5000,"deadline_misses":882,"jitter_us":{"n":953,"min":0,"p50":26,"p95":750,"p99":1976,"max":27965,"mean":267.4},"wake_latency_us":{"n":954,"min":82,"p50":8113,"p95":8800,"p99":8909,"max":18998,"mean":7584.9},"exec_us":{"n":954,"min":11,"p50":18,"p95":33,"p99":74,"max":170,"mean":20.4},"sensor_to_decision_us":{"n":953,"min":0,"p50":5964,"p95":17946,"p99":18007,"max":45306,"mean":7016.7},"decision_to_tx_us":{"n":954,"min":20,"p50":45,"p95":94,"p99":130,"max":246,"mean":51.2},"link_rtt_us":{"n":949,"min":8775,"p50":9990,"p95":10807,"p99":11632,"max":36189,"mean":9977.9},"cpu_us":{"n":954,"min":18,"p50":26,"p95":42,"p99":85,"max":167,"mean":28.6},"skipped_slots":3,"process_cpu_pct":0.61},"event_next":5}
+--- /tmp/cd.out
+sg-controld: /dev/ttyp0 @115200, control fifo/40 every 20 ms, rx fifo/42
+sg-controld: abilities kept: public_channel; all others denied and locked (uid unchanged)
+sg-controld: vehicle profile, RWU frames on tcp :7601
+--- /tmp/sl.out
+/dev/ttyp0
+sg-simlink: 20.4 s simulated, 58140 bytes to controller, 15440 from it, 184 RWU frames, 506 late wakeups (>2 ms)
+
+=================== d: --stand ===================
+$ ./bin/sg-controld -d /dev/null --stand ; echo exit=$?   (no --vehicle)
+sg-controld: --stand needs --vehicle
+exit=2
+$ ./bin/sg-controld -d "$(cat /tmp/l)" --vehicle --stand &   (5 s)
+--- /tmp/cd.out
+sg-controld: STAND TEST: line taken as centred, AUTO drives straight. Wheels off the ground only.
+sg-controld: /dev/ttyp0 @115200, control fifo/40 every 20 ms, rx fifo/42
+sg-controld: abilities kept: public_channel; all others denied and locked (uid unchanged)
+sg-controld: vehicle profile, RWU frames on tcp :7601
+$ date
+Fri Dec  4 13:28:02 UTC 2026
+DONE
+
+==================== repeat: 20 s runs with and without --demand 80 (VM, with sg-devd) ====================
+$ date
+Fri Dec  4 13:28:19 UTC 2026
+--- R1 no demand: $ sg-controld -d /dev/ttyp0 --vehicle    (20 s)
+cycles=989 deadline_misses=455 wake_latency_us=p50:1283 p99:19207 max:19921 n:989 period_error_us=p50:35 p99:10693 max:51740 n:988 exec_us=p50:17 p99:88 max:323 n:989 
+mode=normal speed_mps=0.000 
+sg-simlink: 21.1 s simulated, 60128 bytes to controller, 15856 from it, 191 RWU frames, 407 late wakeups (>2 ms)
+--- R2 --demand 80: $ sg-controld -d /dev/ttyp0 --vehicle --demand 80   (20 s)
+cycles=987 deadline_misses=693 wake_latency_us=p50:5114 p99:16139 max:16535 n:987 period_error_us=p50:28 p99:7622 max:48099 n:986 exec_us=p50:21 p99:94 max:220 n:987 
+mode=normal speed_mps=0.000 
+sg-simlink: 21.1 s simulated, 60120 bytes to controller, 15824 from it, 191 RWU frames, 476 late wakeups (>2 ms)
+--- R3 no demand: $ sg-controld -d /dev/ttyp0 --vehicle    (20 s)
+cycles=1000 deadline_misses=0 wake_latency_us=p50:113 p99:1257 max:1396 n:1000 period_error_us=p50:26 p99:1162 max:1267 n:999 exec_us=p50:16 p99:72 max:113 n:1000 
+mode=normal speed_mps=0.000 
+sg-simlink: 21.1 s simulated, 60180 bytes to controller, 16032 from it, 191 RWU frames, 569 late wakeups (>2 ms)
+--- R4 --demand 80: $ sg-controld -d /dev/ttyp0 --vehicle --demand 80   (20 s)
+cycles=984 deadline_misses=979 wake_latency_us=p50:11078 p99:15675 max:15924 n:984 period_error_us=p50:23 p99:8419 max:51789 n:983 exec_us=p50:18 p99:79 max:169 n:984 
+mode=normal speed_mps=0.000 
+sg-simlink: 21.1 s simulated, 60120 bytes to controller, 15776 from it, 191 RWU frames, 363 late wakeups (>2 ms)
+$ date
+Fri Dec  4 13:30:00 UTC 2026
+
+==================== per-cycle CSV, 1 s windows (VM): P1-P3 controld only ====================
+/system/bin/awk
+--- P1: $ sg-controld -d /dev/ttyp0 --vehicle --cycle-csv /tmp/c1.csv   (20 s)
+sg-controld: /dev/ttyp0 @115200, control fifo/40 every 20 ms, rx fifo/42
+sg-controld: abilities kept: public_channel; all others denied and locked (uid unchanged)
+sg-controld: vehicle profile, RWU frames on tcp :7601
+sg-controld: wrote 1000 cycles to /tmp/c1.csv (0 stale timer pulses dropped)
+  s00 misses= 0 wake_us min=    69 max=  1276
+  s01 misses= 0 wake_us min=    66 max=  1149
+  s02 misses= 0 wake_us min=    69 max=  1040
+  s03 misses= 0 wake_us min=    66 max=  1076
+  s04 misses= 0 wake_us min=    70 max=  1121
+  s05 misses= 0 wake_us min=    68 max=  1234
+  s06 misses= 0 wake_us min=    66 max=  1176
+  s07 misses= 0 wake_us min=    67 max=  1004
+  s08 misses= 0 wake_us min=    67 max=  1164
+  s09 misses= 0 wake_us min=    67 max=   978
+  s10 misses= 0 wake_us min=    67 max=  1042
+  s11 misses= 0 wake_us min=    61 max=  1176
+  s12 misses= 0 wake_us min=    73 max=   965
+  s13 misses= 0 wake_us min=    65 max=  1055
+  s14 misses= 0 wake_us min=    66 max=  1246
+  s15 misses= 0 wake_us min=    73 max=  1075
+  s16 misses= 0 wake_us min=    58 max=  1236
+  s17 misses= 0 wake_us min=    67 max=  1088
+  s18 misses= 0 wake_us min=    66 max=  1326
+  s19 misses= 0 wake_us min=    65 max=  1174
+--- P2: $ sg-controld -d /dev/ttyp0 --vehicle --cycle-csv /tmp/c2.csv   (20 s)
+sg-controld: /dev/ttyp0 @115200, control fifo/40 every 20 ms, rx fifo/42
+sg-controld: abilities kept: public_channel; all others denied and locked (uid unchanged)
+sg-controld: vehicle profile, RWU frames on tcp :7601
+sg-controld: wrote 1000 cycles to /tmp/c2.csv (0 stale timer pulses dropped)
+  s00 misses= 0 wake_us min=    68 max=   846
+  s01 misses= 0 wake_us min=    70 max=   794
+  s02 misses= 0 wake_us min=    72 max=   875
+  s03 misses= 0 wake_us min=    73 max=   835
+  s04 misses= 0 wake_us min=    69 max=   966
+  s05 misses= 0 wake_us min=    76 max=   855
+  s06 misses= 0 wake_us min=    76 max=   851
+  s07 misses= 0 wake_us min=    75 max=   860
+  s08 misses= 0 wake_us min=    78 max=   863
+  s09 misses= 0 wake_us min=    69 max=   896
+  s10 misses= 0 wake_us min=    74 max=   906
+  s11 misses= 0 wake_us min=    75 max=   855
+  s12 misses= 0 wake_us min=    71 max=  1500
+  s13 misses= 0 wake_us min=    72 max=  1679
+  s14 misses= 0 wake_us min=    71 max=   732
+  s15 misses= 0 wake_us min=    75 max=   907
+  s16 misses= 0 wake_us min=    71 max=   856
+  s17 misses= 0 wake_us min=    73 max=   894
+  s18 misses= 0 wake_us min=    69 max=   792
+  s19 misses= 0 wake_us min=    71 max=  1228
+--- P3: $ sg-controld -d /dev/ttyp0 --vehicle --cycle-csv /tmp/c3.csv   (20 s)
+sg-controld: /dev/ttyp0 @115200, control fifo/40 every 20 ms, rx fifo/42
+sg-controld: abilities kept: public_channel; all others denied and locked (uid unchanged)
+sg-controld: vehicle profile, RWU frames on tcp :7601
+sg-controld: wrote 1001 cycles to /tmp/c3.csv (0 stale timer pulses dropped)
+  s00 misses= 0 wake_us min=    29 max=   894
+  s01 misses= 0 wake_us min=    69 max=   910
+  s02 misses= 0 wake_us min=    67 max=   812
+  s03 misses= 0 wake_us min=    69 max=   859
+  s04 misses= 0 wake_us min=    62 max=   675
+  s05 misses= 0 wake_us min=    62 max=   864
+  s06 misses= 0 wake_us min=    63 max=   853
+  s07 misses= 0 wake_us min=    69 max=   878
+  s08 misses= 0 wake_us min=    65 max=   936
+  s09 misses= 0 wake_us min=    73 max=   864
+  s10 misses= 0 wake_us min=    63 max=   826
+  s11 misses= 0 wake_us min=    44 max=   873
+  s12 misses= 0 wake_us min=    63 max=   882
+  s13 misses= 0 wake_us min=    63 max=   839
+  s14 misses= 0 wake_us min=    63 max=   865
+  s15 misses= 0 wake_us min=    63 max=   821
+  s16 misses= 0 wake_us min=    66 max=   892
+  s17 misses= 0 wake_us min=    69 max=   887
+  s18 misses= 0 wake_us min=    63 max=   934
+  s19 misses= 0 wake_us min=    63 max=   885
+  s20 misses= 0 wake_us min=    89 max=    89
+
+==================== per-cycle CSV, 1 s windows (VM): P4-P7 --demand 80 + sg-devd ====================
+--- P4: $ sg-controld -d /dev/ttyp0 --vehicle --cycle-csv /tmp/c4.csv --demand 80, plus sg-devd   (20 s)
+sg-controld: /dev/ttyp0 @115200, control fifo/40 every 20 ms, rx fifo/42
+sg-controld: abilities kept: public_channel; all others denied and locked (uid unchanged)
+sg-controld: vehicle profile, RWU frames on tcp :7601
+sg-controld: wrote 1050 cycles to /tmp/c4.csv (0 stale timer pulses dropped)
+  s00 misses= 0 wake_us min=    60 max=   845
+  s01 misses= 0 wake_us min=    55 max=   947
+  s02 misses= 0 wake_us min=    63 max=  1224
+  s03 misses= 0 wake_us min=    64 max=   893
+  s04 misses= 0 wake_us min=    57 max=   859
+  s05 misses= 0 wake_us min=    61 max=  1055
+  s06 misses= 0 wake_us min=    61 max=   683
+  s07 misses= 0 wake_us min=    56 max=   882
+  s08 misses= 0 wake_us min=    61 max=   855
+  s09 misses= 0 wake_us min=    74 max=  1024
+  s10 misses= 0 wake_us min=    63 max=   738
+  s11 misses= 0 wake_us min=    59 max=   896
+  s12 misses= 0 wake_us min=    59 max=   869
+  s13 misses= 0 wake_us min=    61 max=  1069
+  s14 misses= 0 wake_us min=    59 max=   889
+  s15 misses= 0 wake_us min=    69 max=   797
+  s16 misses= 0 wake_us min=    66 max=   861
+  s17 misses= 0 wake_us min=    62 max=   814
+  s18 misses= 0 wake_us min=    59 max=   844
+  s19 misses= 0 wake_us min=    68 max=  1244
+  s20 misses= 0 wake_us min=    54 max=   870
+--- P5: $ sg-controld -d /dev/ttyp0 --vehicle --cycle-csv /tmp/c5.csv --demand 80, plus sg-devd   (20 s)
+sg-controld: /dev/ttyp0 @115200, control fifo/40 every 20 ms, rx fifo/42
+sg-controld: abilities kept: public_channel; all others denied and locked (uid unchanged)
+sg-controld: vehicle profile, RWU frames on tcp :7601
+sg-controld: wrote 1046 cycles to /tmp/c5.csv (0 stale timer pulses dropped)
+  s00 misses= 0 wake_us min=    64 max=  1201
+  s01 misses= 0 wake_us min=    62 max=   903
+  s02 misses= 1 wake_us min=    64 max=  8333
+  s03 misses= 0 wake_us min=    63 max=   919
+  s04 misses= 0 wake_us min=    69 max=   872
+  s05 misses= 0 wake_us min=    65 max=   909
+  s06 misses= 0 wake_us min=    62 max=  1614
+  s07 misses= 0 wake_us min=  1064 max=  1896
+  s08 misses= 0 wake_us min=  1065 max=  1815
+  s09 misses= 0 wake_us min=  1066 max=  2623
+  s10 misses= 0 wake_us min=  2065 max=  2949
+  s11 misses= 0 wake_us min=  2061 max=  2860
+  s12 misses= 0 wake_us min=  2065 max=  2850
+  s13 misses= 0 wake_us min=  2038 max=  2924
+  s14 misses=45 wake_us min=  2065 max=  6900
+  s15 misses=50 wake_us min=  6066 max=  6864
+  s16 misses=50 wake_us min=  6063 max=  6882
+  s17 misses=50 wake_us min=  6063 max=  6904
+  s18 misses=50 wake_us min=  6064 max=  6986
+  s19 misses=50 wake_us min=  6071 max=  6900
+  s20 misses=46 wake_us min=  6071 max=  6911
+--- P6: $ sg-controld -d /dev/ttyp0 --vehicle --cycle-csv /tmp/c6.csv --demand 80, plus sg-devd   (20 s)
+sg-controld: /dev/ttyp0 @115200, control fifo/40 every 20 ms, rx fifo/42
+sg-controld: abilities kept: public_channel; all others denied and locked (uid unchanged)
+sg-controld: vehicle profile, RWU frames on tcp :7601
+sg-controld: wrote 1051 cycles to /tmp/c6.csv (0 stale timer pulses dropped)
+  s00 misses= 0 wake_us min=    58 max=   118
+  s01 misses= 0 wake_us min=    61 max=   628
+  s02 misses= 0 wake_us min=    57 max=   822
+  s03 misses= 0 wake_us min=    64 max=   831
+  s04 misses= 0 wake_us min=    63 max=   883
+  s05 misses= 0 wake_us min=    59 max=   840
+  s06 misses= 0 wake_us min=    61 max=   895
+  s07 misses= 0 wake_us min=    62 max=   848
+  s08 misses= 0 wake_us min=    65 max=   854
+  s09 misses= 0 wake_us min=    65 max=   944
+  s10 misses= 0 wake_us min=    58 max=   934
+  s11 misses= 0 wake_us min=    64 max=   882
+  s12 misses= 0 wake_us min=    62 max=   870
+  s13 misses= 0 wake_us min=    53 max=   904
+  s14 misses= 0 wake_us min=    46 max=   128
+  s15 misses= 0 wake_us min=    63 max=   865
+  s16 misses= 0 wake_us min=    64 max=  1018
+  s17 misses= 0 wake_us min=    61 max=   839
+  s18 misses= 0 wake_us min=    60 max=   851
+  s19 misses= 0 wake_us min=    55 max=   868
+  s20 misses= 0 wake_us min=    61 max=   859
+  s21 misses= 0 wake_us min=   923 max=   923
+--- P7: $ sg-controld -d /dev/ttyp0 --vehicle --cycle-csv /tmp/c7.csv --demand 80, plus sg-devd   (20 s)
+sg-controld: /dev/ttyp0 @115200, control fifo/40 every 20 ms, rx fifo/42
+sg-controld: abilities kept: public_channel; all others denied and locked (uid unchanged)
+sg-controld: vehicle profile, RWU frames on tcp :7601
+sg-controld: wrote 868 cycles to /tmp/c7.csv (43 stale timer pulses dropped)
+  s00 misses=41 wake_us min=    91 max= 16344
+  s01 misses=36 wake_us min=    67 max= 19821
+  s02 misses= 7 wake_us min=  2085 max= 12126
+  s03 misses=45 wake_us min=   190 max= 19078
+  s04 misses=25 wake_us min=    57 max= 19379
+  s05 misses=23 wake_us min=  2089 max= 18785
+  s06 misses=40 wake_us min=  1082 max= 17428
+  s07 misses=48 wake_us min=  1073 max= 19244
+  s08 misses=48 wake_us min=  2840 max= 19085
+  s09 misses=13 wake_us min=  1060 max= 19921
+  s10 misses=27 wake_us min=  1068 max= 19771
+  s11 misses=45 wake_us min=   971 max= 13186
+  s12 misses=33 wake_us min=   531 max= 16293
+  s13 misses=38 wake_us min=    62 max= 19429
+  s14 misses=32 wake_us min=    71 max= 19912
+  s15 misses=48 wake_us min=   914 max= 17874
+  s16 misses=30 wake_us min=    69 max= 19951
+  s17 misses=18 wake_us min=  8060 max= 12988
