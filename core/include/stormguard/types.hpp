@@ -19,6 +19,23 @@ inline constexpr double to_seconds(Micros t) { return static_cast<double>(t) / 1
 inline constexpr Micros from_seconds(double s) { return static_cast<Micros>(s * 1e6); }
 inline constexpr Micros from_ms(double ms) { return static_cast<Micros>(ms * 1e3); }
 
+/// A short label stored inline. Snapshots are copied byte for byte between
+/// QNX processes (sg-controld -> sg-telemetryd / sg-devd), so they must not
+/// hold pointers: a `const char*` to a string literal in one process is a
+/// dangling address in another. Assigning truncates to 23 characters.
+struct ShortName {
+  char s[24] = {};
+  ShortName() = default;
+  ShortName(const char* v) { *this = v; }  // NOLINT: implicit by design
+  ShortName& operator=(const char* v) {
+    std::size_t i = 0;
+    for (; v && v[i] && i + 1 < sizeof s; ++i) s[i] = v[i];
+    for (; i < sizeof s; ++i) s[i] = 0;
+    return *this;
+  }
+  operator const char*() const { return s; }  // NOLINT: implicit by design
+};
+
 /// Physical measurement channels the safety core reasons about.
 enum class Channel : std::uint8_t {
   AirTemp = 0,      ///< degC, BME280

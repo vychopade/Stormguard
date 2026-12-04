@@ -81,5 +81,9 @@ struct CycleRecord {
 
 #include <type_traits>
 // Messages are copied byte-for-byte between processes: no pointers allowed.
+// Trivially copyable is necessary but not sufficient (a `const char*` passes
+// this check and still dangles in the receiver), so labels inside Snapshot
+// use sg::ShortName; tests/test_system.cpp checks a Snapshot survives a
+// byte copy with its labels intact.
 static_assert(std::is_trivially_copyable_v<sg::Snapshot>, "Snapshot must be trivially copyable");
 static_assert(std::is_trivially_copyable_v<sg::Event>, "Event must be trivially copyable");

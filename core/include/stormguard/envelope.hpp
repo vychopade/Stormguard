@@ -44,7 +44,7 @@ struct Envelope {
   float accel_rpm_s = 0.0f;    ///< acceleration limit
   float lookahead_penalty = 0.0f;   ///< 0..1 share of the drop caused by the prediction
   float uncertainty_penalty = 0.0f; ///< 0..1 share of the drop caused by low confidence
-  const char* driver = "dry";  ///< short name of the dominant reason
+  ShortName driver = "dry";  ///< short name of the dominant reason
 };
 
 /// Pure function of the assessment: same inputs, same envelope.

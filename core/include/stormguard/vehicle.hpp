@@ -64,7 +64,7 @@ struct Guidance {
   float obstacle_cap_rpm = -1.0f;     ///< < 0: no obstacle constraint
   float stop_distance_m = 0.0f;       ///< at the measured speed and the envelope's deceleration
   float free_m = -1.0f;               ///< range minus margin (< 0: no target)
-  const char* limiter = "demand";     ///< what currently limits forward speed
+  ShortName limiter = "demand";     ///< what currently limits forward speed
 };
 
 class VehicleGuidance {
