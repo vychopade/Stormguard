@@ -139,6 +139,36 @@ scripts/qnx/deploy_pi.sh <pi-ip>     # scp to qnxuser@pi:~/stormguard/bin, runs 
 To start the runtime at boot, add the launch lines below to
 `/system/etc/post_startup.sh` (as root).
 
+## Without a Pi: QNX x86_64 VM and the simulated car
+
+Used on 2026-12-04 to run the real QNX binaries before the hardware
+arrives (results in `docs/BENCHMARKS.md`, labelled VM). On the owner's
+Windows PC with VirtualBox:
+
+```sh
+SG_QNX_ARCH=x86_64 scripts/build_qnx.sh        # build-qnx-x86_64/
+# in cmd, after `call qnxsdp-env.bat`, in an empty folder:
+mkqnximage --type=vbox --arch=x86_64 --hostname=stormguard-vm --cpu=2 --ram=1G   --ssh-ident=<key>.pub --data-size=200 --run=-h
+mkqnximage --getip                             # host-only address, e.g. 192.168.56.x
+```
+
+Copy `sg_tests`, `sg-controld`, `sg-telemetryd`, `sg-load`, `sg-simlink`
+to `/data/stormguard/bin` and `run_matrix.sh` + `vm_bench.sh` to
+`/data/stormguard` (copy scripts from `git show HEAD:<path>`: a Windows
+checkout has CRLF line endings, which break `sh`). Then on the VM:
+
+```sh
+bin/sg_tests
+bin/sg-simlink --prio 50 --vehicle --link /tmp/l --rwu-to 127.0.0.1:7601 &
+bin/sg-controld -d "$(cat /tmp/l)" --vehicle --cycle-csv run.csv
+sh vm_bench.sh 2                               # five configs, 2 min each
+```
+
+`sg-simlink` is the simulated car (SimWorld with the firmware's McuSafety)
+behind a pty in real time. The physics is simulated and the VM's timers are
+the hypervisor's, so this checks QNX behaviour and code paths, not Pi
+timing.
+
 ## Run on the target
 
 ```sh

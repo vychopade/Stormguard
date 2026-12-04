@@ -15,6 +15,8 @@ GitHub waits for the owner's approval.
 | Clang | Release build with clang++, `-Werror`, 2026-12-04 | 22 / 22 pass |
 | QNX sources | `scripts/check_qnx_syntax.sh` (stub headers, g++), including the `--vehicle` RWU listener | type-check passes. **This is not a QNX build** |
 | QNX build | `scripts/qnx/build_direct.sh` with QNX SDP 8.0 on Windows (q++ `-Vgcc_ntoaarch64le`, gcc 12.2.0, Release, `-Werror`), 2026-12-04 | `sg-controld`, `sg-telemetryd`, `sg-load`, `sg_tests` compile and link for aarch64le, 0 warnings. Same result with CMake 4.5.1 + Ninja (`scripts/build_qnx.sh` configuration, `build-qnx/`). **Not run on a target.** |
+| QNX unit tests | `sg_tests` in an SDP 8.0 x86_64 QNX VM (VirtualBox, `mkqnximage`), 2026-12-04 | 69 / 69 pass (`benchmarks/results/qnx-vm-tests-2026-12-04.txt`). **VM, not a Pi** |
+| QNX runtime in a VM | `sg-controld --vehicle` against `sg-simlink` (simulated car on a pty) + forwarded RWU frames over TCP 7601; timing matrix `scripts/qnx/vm_bench.sh 2` | Runs; reaches normal mode; FIFO 40 under 4 × FIFO 30 load: p99 wake 285 µs, 0 misses in 5,999 cycles; idle VM runs unreliable (`docs/BENCHMARKS.md`). **VM, not a Pi** |
 | Firmware | `pio run -e car_vendored -e car_l298n_vendored -e rwu_vendored -e pico2_vendored` (2026-12-04, after the revision-4 final driver change) | All four build. Car (Motoron): RAM 2.0 %, flash 1.2 % |
 | Dashboard | `npm test` (8 tests: weather gateway, RWU frame splitter and serial→TCP forwarding against a file and a local socket), `npm run build` (tsc + vite) | pass |
 | Console end to end | sg-sim (vehicle profile) → bridge → browser; car and safety-envelope panels render in both themes with no console errors | Works. Screenshots in `docs/img/` (vehicle freeze scenario at 1:59) |
@@ -50,8 +52,9 @@ design estimates until the car is measured. Two findings from the switch:
 ## Not yet verified
 
 * **Running on a Pi under QNX.** The binaries build with SDP 8.0
-  (2026-12-04) but have never run; `sg_tests` has not run on QNX. The RWU
-  TCP listener has not run anywhere. 230400/460800 baud on the Pi 5 UART
+  (2026-12-04) and run in an x86_64 QNX VM, but have never run on a Pi;
+  `sg_tests` has run on QNX only in that VM. The RWU
+  TCP listener has run only in the VM (frames from sg-simlink). 230400/460800 baud on the Pi 5 UART
   driver is untested (default is 115200).
 * **Firmware on a real Pico 2.** `car` and `rwu` compile but have never been
   flashed. Motoron, VL53L1X, DFR0022 line sensors (sensing height, polarity),
