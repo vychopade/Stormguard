@@ -13,8 +13,8 @@ The wording is deliberate. The top class is **"Icing likely"**, never "ice detec
 
 | Input | Sensor | Rate | Used for |
 |---|---|---|---|
-| Surface temperature (IR) | MLX90614ESF-BCC (MLX90632 build option) | 10 Hz | Fast surface skin temperature, emissivity-corrected |
-| Surface temperature (contact) | DS18B20 taped to the tile | 1 Hz | Independent cross-check; lags the skin |
+| Surface temperature (contact) | DS18B20 taped to the tile | 1 Hz | The surface temperature on the unit as built. It lags the skin, so while the surface cools the engine estimates the skin as contact + slope × τ (`contact_lag_tau_s`, 12 s estimate, capped at 1.5 °C) |
+| Surface temperature (IR, optional) | MLX90614ESF-BCC (MLX90632 build option); **not fitted** on the revision-4 unit | 10 Hz | When fitted: fast skin temperature, emissivity-corrected, fused with the contact probe |
 | Surface water | Conductivity probe (YL-69), normalised 0–1 | 10 Hz | Water film present or not |
 | Air temperature, humidity | BME280 | 1 Hz | Dew point / frost point |
 | Forecast (advisory) | Open-Meteo via the dashboard bridge | ~10 min | Can raise caution, never lower it |
@@ -166,6 +166,13 @@ dashboard and logged as events.
   5.5–14 µm band and the air temperature as the background. Both are
   approximations; the ice-bath calibration absorbs the residual. A wet,
   sub-zero tile has not been measured yet.
+* Without the IR sensor (the unit as built) the surface comes from one
+  DS18B20 at 1 Hz. The lag compensation assumes a first-order lag and a
+  steady ramp; it does nothing for a sudden step, and the 1 Hz sample adds
+  up to a second of delay. In simulation this is why the step-to-ice
+  *Vehicle obstacle stop* case ties with the reactive baseline
+  (`benchmarks/policy_comparison.md`). The time constant is an estimate
+  until measured (`docs/CALIBRATION.md` §1b).
 * All thresholds are engineering judgment for a bench demo, not values
   validated on roads. They are configuration, not constants.
 * The forecast is regional, not road-specific. It can only add caution, and

@@ -25,10 +25,13 @@ foreach(scn ${SG_SCENARIOS})
 endforeach()
 
 # Predictive envelope must beat the reactive baseline on ground-truth
-# overspeed wherever the scenario contains ice, without losing more than 40 %
-# of its mobility.
+# overspeed wherever the scenario contains ice, keeping at least 75 % of the
+# reactive safe mobility (AC-13), with and without the optional IR sensor.
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
   add_test(NAME policy_ab COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/eval_policies.py
            $<TARGET_FILE:sg-sim> ${CMAKE_SOURCE_DIR}/scenarios --check)
+  # Headline numbers in the docs must match the test count and the A/B table.
+  add_test(NAME docs_consistency COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_docs.py
+           $<TARGET_FILE:sg_tests> ${CMAKE_SOURCE_DIR})
 endif()

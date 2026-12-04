@@ -18,14 +18,14 @@ Entry for the QNX Global Hackathon, Automotive & Mobility.
 
 | Part | State |
 |---|---|
-| Safety core (estimator, hazard engine, envelope, supervisor, guidance, controllers, MCU safety, protocol v3) | Done. 68 unit tests, 10 scenario tests and 10 exact-replay tests pass under gcc, clang and ASan + UBSan |
-| Predictive vs reactive envelope | Done in simulation: freezing drizzle overspeed 5364.4 → 48.3 rpm·s on the car (`benchmarks/policy_comparison.md`) |
+| Safety core (estimator, hazard engine, envelope, supervisor, guidance, controllers, MCU safety, protocol v3) | Done. 73 unit test cases, 10 scenario tests and 10 exact-replay tests pass under gcc, clang and ASan + UBSan |
+| Predictive vs reactive envelope | Done in simulation: the car in freezing drizzle, overspeed exposure 4843.5 → 9.2 rpm·s at 81 % of the reactive safe mobility, with the roadside unit as built (no IR sensor) (`benchmarks/policy_comparison.md`) |
 | Simulator (track, line sensors, ToF, roadside weather stream), record/replay | Done |
 | Console and bridge (incl. RWU serial → car forwarding) | Done. Screenshots in `docs/img/` |
 | Pico 2 firmware (`car`, `rwu`) | Builds. **Not yet run on hardware** |
-| QNX runtime (`sg-controld --vehicle`, `sg-telemetryd`, `sg-load`) | Written; type-checks against stub headers. **Not yet built with QNX SDP or run on a Pi** |
-| Hardware | Parts list approved 2026-12-03 (`hardware/PURCHASING_GUIDE.md`). **Not yet ordered or built** |
-| QNX timing benchmarks | Tooling done. **No measurements yet** |
+| QNX runtime (`sg-controld --vehicle`, `sg-telemetryd`, `sg-load`) | Builds with QNX SDP 8.0 for aarch64le; unit tests (69 cases at the time) and the runtime ran in an x86_64 QNX 8.0 VM on 2026-12-04. **Not yet run on a Pi** |
+| Hardware | All parts ordered 2026-12-04, arriving Dec 5–9. **Not yet built** |
+| QNX timing benchmarks | Measured in the VM only (`docs/BENCHMARKS.md`). **No Pi measurements yet** |
 
 See `PROGRESS.md` for detail and `PROJECT_PLAN.md` for the plan and
 acceptance criteria.
@@ -109,10 +109,14 @@ Deploying, the UART setup and running on the target are covered in
 ## Firmware (Pico 2)
 
 ```sh
+scripts/fetch_firmware_libs.sh           # once; or use the registry envs `car` / `rwu`
 cd firmware/pico
-pio run -e pico2 -t upload               # MLX90614ESF-BCC IR sensor (recommended)
-pio run -e pico2_mlx90632 -t upload      # MLX90632 IR sensor (option)
+pio run -e car_vendored -t upload        # car Pico: L298N driver, sensors, 1 kHz safety loop
+pio run -e rwu_vendored -t upload        # Roadside Weather Unit Pico: BME280, DS18B20, film probe
 ```
+
+The roadside unit is built without an IR thermometer; the firmware detects
+one at boot (MLX90614 at 0x5A) and uses it only if fitted.
 
 Wiring: [`hardware/WIRING.md`](hardware/WIRING.md). Parts and prices:
 [`hardware/PURCHASING_GUIDE.md`](hardware/PURCHASING_GUIDE.md).

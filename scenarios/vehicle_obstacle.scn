@@ -11,7 +11,7 @@ profile: vehicle
 seed: 23
 duration: 100
 
-0    set air_temp=6.0 humidity=60 pressure=1013 surface_temp=7.0 wetness=0 demand=100 obstacle_s=1.5 obstacle=1
+0    set air_temp=6.0 humidity=60 pressure=1013 surface_temp=7.0 wetness=0 demand=100 obstacle_s=1.5 obstacle=1 ir_present=0
 12   expect obstacle_hold=true collision=false gap>=0.06 speed_mps<=0.01
 14   set obstacle=0
 14   note Box removed

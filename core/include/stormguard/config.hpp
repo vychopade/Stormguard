@@ -36,6 +36,16 @@ struct HazardConfig {
   float surface_agreement_c = 2.5f;
   float ir_weight = 0.65f;            ///< IR sees the skin; contact probe lags
 
+  // Contact-probe lag. Without the optional IR sensor (the car as built has
+  // none) the surface temperature is a DS18B20 taped to the tile, which
+  // trails the skin like a first-order lag. 12 s is an ESTIMATE (the value
+  // the simulator uses for the taped probe); measure it on the real tile
+  // with a step into the freezer (docs/CALIBRATION.md) and set it here.
+  // 0 disables the compensation. The cap bounds the correction when the
+  // fitted slope is steep or noisy.
+  float contact_lag_tau_s = 12.0f;
+  float contact_lag_max_c = 1.5f;
+
   // IR emissivity correction. The MLX90614 reports a blackbody-equivalent
   // temperature (factory emissivity 1.0, left unchanged in EEPROM). Water,
   // ice and glazed/stone tile are 0.90-0.97, so the sensor also sees a share

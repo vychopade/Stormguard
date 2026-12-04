@@ -1,16 +1,16 @@
 # Progress
 
-Last updated: 2026-12-04. Direction: the vehicle (`docs/VEHICLE.md`). The repository is **local only**. Publishing to
-GitHub waits for the owner's approval.
+Last updated: 2026-12-04. Direction: the vehicle (`docs/VEHICLE.md`). The repository is public at
+github.com/vychopade/stormguard (Apache-2.0); CI runs on every push to main.
 
 ## Verified (actually executed)
 
 | What | How it was checked | Result |
 |---|---|---|
-| Unit tests | `sg_tests` (gcc, Release), 2026-12-04 | 69 cases pass |
+| Unit tests | `sg_tests` (gcc, Release), 2026-12-04 | 73 unit test cases pass |
 | Scenario tests | 10 scenarios (6 bench, 4 vehicle: track, obstacle, faults, freeze), all `expect` lines | pass |
 | Exact replay | `replay_*` ctest entries via `scripts/compare_runs.py`, including recorded RWU frames | 10 / 10 identical |
-| Predictive vs reactive A/B | `policy_ab` ctest entry (`scripts/eval_policies.py --check`, 75 % of reactive safe mobility) | pass; vehicle freezing drizzle overspeed 5473.1 → 24.6 rpm·s at 80 % safe mobility (sim) |
+| Predictive vs reactive A/B | `policy_ab` ctest entry (`scripts/eval_policies.py --check`, 75 % of reactive safe mobility), with IR and again with every scenario forced to no IR | pass; the car in freezing drizzle with the roadside unit as built (no IR): overspeed 4843.5 → 9.2 rpm·s at 81 % safe mobility (sim) |
 | Sanitizers | `build-asan` (ASan + UBSan), same suite, 2026-12-04 | 22 / 22 ctest entries pass |
 | Clang | Release build with clang++, `-Werror`, 2026-12-04 | 22 / 22 pass |
 | QNX sources | `scripts/check_qnx_syntax.sh` (stub headers, g++), including the `--vehicle` RWU listener | type-check passes. **This is not a QNX build** |
@@ -73,25 +73,25 @@ the FIT0450 cable ends; caster height; QNX on the 1 GB Pi 5.
 * **The bridge reading a real RWU over USB.** Tested only against a file
   standing in for the serial device.
 * **Any vehicle behaviour on hardware** (AC-1 to AC-11). The car exists only
-  in simulation; the parts are not yet ordered (revision-4 final list
-  approved for ordering by the owner 2026-12-04; the owner places the orders).
-* **MLX90632 temperature accuracy** on a wet, sub-zero tile.
-* **GitHub Actions.** The workflow is written but has never run. The
-  firmware job uses the PlatformIO registry, which was blocked in the
-  development container.
+  in simulation; all parts were ordered 2026-12-04 and arrive Dec 5–9.
+* **The DS18B20 lag time constant** (`contact_lag_tau_s`, 12 s estimate) on
+  the real tile (`docs/CALIBRATION.md` §1b). The roadside unit is built
+  without an IR sensor; the no-IR path has run only in simulation.
+* **GitHub Actions** runs green on main (first runs 2026-12-04); this file
+  lists only what was run by hand.
 * **Open-Meteo fetch.** It could not be reached from the development
   container. The gateway was built from the API documentation and tested
   against a fixture.
 * **Prices, stock and delivery dates** marked "estimate" in the purchasing
   guide, the X2 chassis' fit for the FIT0450 shaft and the Pi under QNX with
   the Active Cooler (fan control unknown).
-* **Any QNX timing number.** None exist yet.
+* **Any QNX timing number on the Pi.** The only numbers are from the x86_64
+  VM (`docs/BENCHMARKS.md`).
 
 ## Next steps
 
-See `PROJECT_PLAN.md`: M1 (owner places the approved order, Dec 4) and M3
-(the binaries build with SDP 8.0 on the owner's PC; next is running
-`sg_tests` on the Pi under QNX).
+See `PROJECT_PLAN.md`. M1 is done (all parts ordered Dec 4). Next is M3:
+running `sg_tests` on the Pi under QNX the day the Pi arrives.
 
 ## Resume commands
 

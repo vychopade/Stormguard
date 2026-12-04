@@ -54,6 +54,7 @@ double* SimWorld::field(const std::string& key) {
   if (key == "wetness") return &truth_.wetness;
   if (key == "emissivity") return &truth_.emissivity;
   if (key == "freeze_model") return &truth_.freeze_model;
+  if (key == "ir_present") return &truth_.ir_present;
   if (key == "obstacle") return &obstacle_flag_;
   if (key == "obstacle_s") return &obstacle_s_;
   if (key == "lift") return &lift_flag_;
@@ -390,7 +391,10 @@ void SimWorld::emit_frame(Micros now) {
       set_flag(kFlagFreshBme, true);
     }
   }
-  if (now >= next_ir_) {
+  if (now >= next_ir_ && truth_.ir_present < 0.5) {
+    next_ir_ = now + from_ms(100);
+    set_flag(kFlagIrValid, false);  // sensor not fitted: never valid, never fresh
+  } else if (now >= next_ir_) {
     next_ir_ = now + from_ms(100);
     // Blackbody-equivalent reading: eps*T_s^4 + (1-eps)*T_air^4 (kelvin).
     const double ts = truth_.skin_c + 273.15, tb = truth_.air_temp_c + 273.15;

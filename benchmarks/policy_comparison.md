@@ -9,6 +9,10 @@ is scored only as lost mobility. Lower overspeed is better; higher mobility is b
 *Safe mobility* is the mean of min(speed, safe speed): progress made within the safe
 speed. The raw mean speed also counts the overspeed.
 
+The vehicle scenarios model the roadside unit as built (DS18B20 contact probe, no IR
+sensor: `set ir_present=0`). The bench scenarios keep the optional MLX90614 IR sensor;
+the second table repeats every icy scenario without it.
+
 | Scenario | Policy | Overspeed exposure (rpm·s) | Max overspeed (rpm) | Time over (s) | Speed at ice onset / safe (rpm) | Safe mobility (rpm) | Mean speed (rpm) |
 |---|---|---:|---:|---:|---:|---:|---:|
 | Demo timeline | fixed | 76.7 | 14.5 | 5.8 | 68 / 53 | 72.2 | 72.4 |
@@ -29,15 +33,31 @@ speed. The raw mean speed also counts the overspeed.
 | Sensor faults | fixed | 0.0 | 0.0 | 0.0 | no ice | 80.8 | 80.8 |
 | Sensor faults | reactive | 14.5 | 4.6 | 3.9 | no ice | 105.7 | 105.8 |
 | Sensor faults | predictive | 0.0 | 0.0 | 0.0 | no ice | 84.6 | 84.6 |
-| Vehicle faults | fixed | 0.0 | 0.0 | 0.0 | no ice | 55.1 | 55.1 |
+| Vehicle faults | fixed | 0.0 | 0.0 | 0.0 | no ice | 55.0 | 55.0 |
 | Vehicle faults | reactive | 0.0 | 0.0 | 0.0 | no ice | 60.5 | 60.5 |
 | Vehicle faults | predictive | 0.0 | 0.0 | 0.0 | no ice | 60.2 | 60.2 |
-| Vehicle in freezing drizzle | fixed | 30.5 | 13.0 | 3.1 | 50 / 39 | 45.1 | 45.2 |
-| Vehicle in freezing drizzle | reactive | 5473.1 | 61.7 | 116.6 | 87 / 39 | 62.2 | 83.2 |
-| Vehicle in freezing drizzle | predictive | 24.6 | 12.5 | 6.8 | 39 / 39 | 49.8 | 49.9 |
-| Vehicle obstacle stop | fixed | 9.0 | 10.7 | 0.9 | 50 / 39 | 24.9 | 25.0 |
-| Vehicle obstacle stop | reactive | 35.3 | 42.8 | 2.0 | 81 / 39 | 31.8 | 32.1 |
-| Vehicle obstacle stop | predictive | 2.4 | 3.6 | 0.7 | 42 / 39 | 25.2 | 25.3 |
+| Vehicle in freezing drizzle | fixed | 10.8 | 12.5 | 1.3 | 27 / 39 | 45.6 | 45.7 |
+| Vehicle in freezing drizzle | reactive | 4843.5 | 62.0 | 97.2 | 38 / 39 | 62.1 | 80.7 |
+| Vehicle in freezing drizzle | predictive | 9.2 | 11.2 | 1.1 | 39 / 39 | 50.4 | 50.4 |
+| Vehicle obstacle stop | fixed | 98.2 | 38.2 | 2.7 | 77 / 39 | 27.1 | 28.1 |
+| Vehicle obstacle stop | reactive | 108.3 | 48.2 | 3.7 | 81 / 39 | 31.8 | 32.9 |
+| Vehicle obstacle stop | predictive | 104.8 | 48.1 | 2.7 | 81 / 39 | 31.6 | 32.6 |
 | Vehicle on the track | fixed | 0.0 | 0.0 | 0.0 | no ice | 66.9 | 66.9 |
 | Vehicle on the track | reactive | 0.0 | 0.0 | 0.0 | no ice | 66.9 | 66.9 |
 | Vehicle on the track | predictive | 0.0 | 0.0 | 0.0 | no ice | 66.9 | 66.9 |
+
+## Without the IR sensor (roadside unit as built)
+
+Every scenario with ice in its truth, run with `sg-sim --no-ir`: the surface
+temperature comes only from the DS18B20 contact probe (1 Hz, modelled as a 12 s
+first-order lag behind the surface skin). *Lag comp. off* disables the contact-probe
+lag compensation (`--no-lag-comp`); its 12 s time constant is an estimate until it is
+measured on the real tile.
+
+| Scenario | Reactive overspeed (rpm·s) | Predictive, lag comp. off | Predictive (rpm·s) | Predictive safe mobility (% of reactive) |
+|---|---:|---:|---:|---:|
+| Demo timeline | 47.8 | 25.2 | 23.7 | 83 % |
+| Film freeze | 6817.0 | 4.5 | 2.5 | 83 % |
+| Freezing drizzle onset | 168.8 | 5.2 | 3.8 | 78 % |
+| Vehicle in freezing drizzle | 4843.5 | 9.8 | 9.2 | 81 % |
+| Vehicle obstacle stop | 108.3 | 106.2 | 104.8 | 99 % |

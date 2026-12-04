@@ -120,6 +120,7 @@ std::string snapshot_json(const Snapshot& s, const RuntimeInfo& info) {
   j.key("time_to_freeze_s"); a.time_to_freeze_s >= 0 ? j.num(a.time_to_freeze_s, 0) : j.null();
   j.kv("moisture", a.moisture, 2).kv("cold", a.cold, 2);
   j.kv("ir_correction_c", a.ir_correction_c, 2);
+  j.kv("lag_comp_c", a.lag_comp_c, 2);
   j.kvb("freeze_observed", a.freeze_observed).kvb("freeze_plateau", a.freeze_plateau);
   j.kv("conductivity_drop", a.conductivity_drop, 2);
   j.kv("explanation", a.explanation);

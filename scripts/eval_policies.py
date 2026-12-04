@@ -12,7 +12,10 @@ or keeps less than --min-mobility (default 0.75, AC-13) of the reactive
 safe mobility (mean of min(speed, safe speed): speed above the safe speed
 is exposure, not progress), or if predictive
 is not strictly better on at least one such scenario. (A step change to ice
-gives nothing to predict, so both policies tie there.)
+gives nothing to predict, so both policies tie there.) The same check runs a
+second time with every scenario forced to the roadside unit as built, without
+the optional IR sensor (`sg-sim --no-ir`), which also reports the effect of
+the contact-probe lag compensation (`--no-lag-comp`).
 
   scripts/eval_policies.py build/sim/sg-sim scenarios [--out benchmarks/policy_comparison.md] [--check]
 """
@@ -21,9 +24,10 @@ import json, os, subprocess, sys, tempfile
 POLICIES = ["fixed", "reactive", "predictive"]
 
 
-def run(sim, scn, policy, tmp):
-    out = os.path.join(tmp, f"{os.path.basename(scn)}.{policy}.json")
-    subprocess.run([sim, scn, "--fast", "--quiet", "--policy", policy, "--metrics", out],
+def run(sim, scn, policy, tmp, extra=()):
+    tag = "".join(extra).replace("-", "")
+    out = os.path.join(tmp, f"{os.path.basename(scn)}.{policy}.{tag}.json")
+    subprocess.run([sim, scn, "--fast", "--quiet", "--policy", policy, "--metrics", out, *extra],
                    stdout=subprocess.DEVNULL, check=False)
     with open(out) as f:
         return json.load(f)
@@ -56,6 +60,21 @@ def main(argv):
                     better += 1
                 if r["safe_mobility_rpm"] > 0 and q["safe_mobility_rpm"] < min_mob * r["safe_mobility_rpm"]:
                     failures.append(f"{name}: predictive safe mobility {q['safe_mobility_rpm']} < {min_mob} x reactive {r['safe_mobility_rpm']}")
+        noir = []
+        for scn in scns:
+            r = run(sim, scn, "reactive", tmp, ("--no-ir",))
+            q = run(sim, scn, "predictive", tmp, ("--no-ir",))
+            q0 = run(sim, scn, "predictive", tmp, ("--no-ir", "--no-lag-comp"))
+            rm, qm, q0m = r["metrics"], q["metrics"], q0["metrics"]
+            if rm["time_on_ice_s"] <= 0:
+                continue
+            noir.append((q["scenario"], rm, q0m, qm))
+            name = q["scenario"] + " (no IR)"
+            if check:
+                if qm["overspeed_rpm_s"] > rm["overspeed_rpm_s"] + 0.5:
+                    failures.append(f"{name}: predictive overspeed {qm['overspeed_rpm_s']} > reactive {rm['overspeed_rpm_s']}")
+                if rm["safe_mobility_rpm"] > 0 and qm["safe_mobility_rpm"] < min_mob * rm["safe_mobility_rpm"]:
+                    failures.append(f"{name}: predictive safe mobility {qm['safe_mobility_rpm']} < {min_mob} x reactive {rm['safe_mobility_rpm']}")
     lines = [
         "# Envelope policy comparison (simulation, ground truth)",
         "",
@@ -68,6 +87,10 @@ def main(argv):
         "*Safe mobility* is the mean of min(speed, safe speed): progress made within the safe",
         "speed. The raw mean speed also counts the overspeed.",
         "",
+        "The vehicle scenarios model the roadside unit as built (DS18B20 contact probe, no IR",
+        "sensor: `set ir_present=0`). The bench scenarios keep the optional MLX90614 IR sensor;",
+        "the second table repeats every icy scenario without it.",
+        "",
         "| Scenario | Policy | Overspeed exposure (rpm·s) | Max overspeed (rpm) | Time over (s) | Speed at ice onset / safe (rpm) | Safe mobility (rpm) | Mean speed (rpm) |",
         "|---|---|---:|---:|---:|---:|---:|---:|",
     ]
@@ -75,6 +98,23 @@ def main(argv):
         onset = "no ice" if m["speed_at_ice_onset_rpm"] < 0 else f"{m['speed_at_ice_onset_rpm']:.0f} / {m['safe_at_ice_onset_rpm']:.0f}"
         lines.append(f"| {name} | {p} | {m['overspeed_rpm_s']:.1f} | {m['max_overspeed_rpm']:.1f} | "
                      f"{m['time_overspeed_s']:.1f} | {onset} | {m['safe_mobility_rpm']:.1f} | {m['mean_speed_rpm']:.1f} |")
+    lines += [
+        "",
+        "## Without the IR sensor (roadside unit as built)",
+        "",
+        "Every scenario with ice in its truth, run with `sg-sim --no-ir`: the surface",
+        "temperature comes only from the DS18B20 contact probe (1 Hz, modelled as a 12 s",
+        "first-order lag behind the surface skin). *Lag comp. off* disables the contact-probe",
+        "lag compensation (`--no-lag-comp`); its 12 s time constant is an estimate until it is",
+        "measured on the real tile.",
+        "",
+        "| Scenario | Reactive overspeed (rpm·s) | Predictive, lag comp. off | Predictive (rpm·s) | Predictive safe mobility (% of reactive) |",
+        "|---|---:|---:|---:|---:|",
+    ]
+    for name, rm, q0m, qm in noir:
+        pct = 100.0 * qm["safe_mobility_rpm"] / rm["safe_mobility_rpm"] if rm["safe_mobility_rpm"] > 0 else 0.0
+        lines.append(f"| {name} | {rm['overspeed_rpm_s']:.1f} | {q0m['overspeed_rpm_s']:.1f} | "
+                     f"{qm['overspeed_rpm_s']:.1f} | {pct:.0f} % |")
     text = "\n".join(lines) + "\n"
     if out_path:
         with open(out_path, "w") as f:
