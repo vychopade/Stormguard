@@ -3,7 +3,7 @@
 The competition hardening pass started on 2026-12-04. This file records what
 was done, what is still pending, and what can only be done on the car.
 Every "verified" claim below names the check that ran. Nothing in this file
-has run on the Pi or on the car yet.
+has run on the Pi or on the car yet; §1 says what ran in the QNX VM.
 
 Labels follow `docs/hardware/BENCHMARKING.md` §1: **SIM** (host simulator),
 **HOST** (host unit tests), **VM** (QNX 8.0 x86_64 VM), **PI-SIMCAR**,
@@ -33,12 +33,21 @@ type-check and the dashboard build.
 | One validation command | `scripts/validate_all.sh [--quick] [--tidy] [--firmware]` prints a PASS / FAIL / SKIP summary. CI also runs `--quick --tidy`. | CI job `static-analysis` |
 | Policy A/B | Re-run after the lateral limit was added. Car in freezing drizzle, no IR: 4850.9 → 1.5 rpm·s at 81 % of reactive safe mobility. The operator-driven scenario is excluded from the comparison. | `benchmarks/policy_comparison.md`, `policy_ab` ctest |
 
+### On QNX (VM, 2026-12-04)
+
+Fresh `-Werror` CMake build with SDP 8.0 for aarch64le and x86_64: 0
+warnings, no source changes. In the x86_64 QNX 8.0 VM: `sg_tests` 101 test
+cases, 0 failed; `qnx_features_test.sh` 12 / 12 PASS; the car started with
+`--demand 80` stayed STOPPED and disarmed at 0 rpm; `--stand` prints its
+warning and is refused without `--vehicle`. IPC and CPU numbers are in
+`docs/BENCHMARKS.md`. Transcript:
+`benchmarks/results/qnx-vm-hardening-2026-12-04.txt`.
+
 ## 2. Pending (software, no hardware needed)
 
 | Priority | Item | Note |
 |---|---|---|
-| P0 | Build with `qcc` and run `sg_tests`, `qnx_features_test.sh` and `sg-ipcbench` in the QNX VM | Needs the owner's PC. Results are labelled VM. |
-| P1 | `/dev/stormguard/state` should show the drive mode, ARM and latch; `demand_rpm` alone does not move the car | The resource manager does not yet expose the operator state. |
+| P1 | `/dev/stormguard/state` and `timing` should show the drive mode, ARM, latch, `cpu_us`, `skipped_slots` and `process_cpu_pct` | Today these are only in the telemetry stream (port 7600). Writing `demand_rpm` alone already does not move the car (VM check). |
 | P1 | Refresh the console screenshots in `docs/img/` with the driving strip | |
 | P2 | Gamepad mapping on more controllers | Tested only against the standard Gamepad API layout in code. |
 | P3 | Fuzz with libFuzzer or AFL in CI | The seeded fuzz tests cover the decoder and the command parser today. |
@@ -66,12 +75,12 @@ type-check and the dashboard build.
 | `timer_create` + `SIGEV_PULSE`, absolute 20 ms grid | `qnx/controld` | VM |
 | `SCHED_FIFO` priorities (rx 42 > control 40 > load 30) | `qnx/controld`, `qnx/loadgen` | VM |
 | `PTHREAD_PRIO_INHERIT` mutex | `qnx/controld` | VM |
-| `name_attach` / `MsgSend` / `MsgReceive` / `MsgReply` | `controld` ↔ `telemetryd`, `sg-ipcbench` | VM (ipcbench: stub check only) |
+| `name_attach` / `MsgSend` / `MsgReceive` / `MsgReply` | `controld` ↔ `telemetryd`, `sg-ipcbench` | VM (round trip measured) |
 | Resource manager `/dev/stormguard` (`resmgr_attach`, `iofunc_*`, blocking `events`) | `qnx/devd` | VM |
 | Heartbeat supervisor (`posix_spawn`, `waitpid`, pulses, back-off restart) | `qnx/supervisor` | VM |
 | Least privilege (`procmgr_ability`, uid 1000) | `qnx/common/privilege.hpp` | VM |
 | `TraceEvent` user events for System Profiler | `controld --trace` | Built, not yet captured |
-| `CLOCK_THREAD_CPUTIME_ID` / `CLOCK_PROCESS_CPUTIME_ID` | `controld` | Stub check only |
+| `CLOCK_THREAD_CPUTIME_ID` / `CLOCK_PROCESS_CPUTIME_ID` | `controld` | VM |
 | `devc-serpl011-rpi5` UART | Pi | Not yet run |
 
 ## 5. Known limitations
@@ -90,6 +99,6 @@ type-check and the dashboard build.
 | Criterion | State |
 |---|---|
 | Software in simulation | Strong: modes, latch, manual and AUTO through one safety layer, all tested, sanitizer-clean and fuzzed |
-| QNX evidence | VM run of the QNX features; the new code from this pass is not yet built with `qcc` |
+| QNX evidence | Everything in this pass built with qcc (both architectures) and passing in the QNX VM; VM deadline-miss counts are unreliable (see `docs/BENCHMARKS.md`) |
 | Hardware | Parts arrive Dec 5–9. No physical test has run. |
 | Biggest risk | Bringing up the Pi with QNX and the UART before Dec 8 (VM fallback in the plan) |

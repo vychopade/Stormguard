@@ -37,6 +37,37 @@ hypervisor, not the Pi, and do not close AC-12.
 
 _Not run yet (no Pi under QNX)._
 
+### QNX 8.0 x86_64 VM, hardening build, 2026-12-04 (not a Pi)
+
+Same VM, vehicle profile against `sg-simlink`, after the hardening pass
+(main d1d44aa). Transcript: `benchmarks/results/qnx-vm-hardening-2026-12-04.txt`.
+
+**Message passing** (`sg-ipcbench --n 10000`, `sg-controld` running), µs:
+
+| Request | Mean | Median | p95 | p99 | Max |
+|---|---:|---:|---:|---:|---:|
+| Ping (empty `MsgSend` round trip) | 14.56 | 12.68 | 23.88 | 55.98 | 825.91 |
+| GetSnapshot (full state copy) | 56.73 | 52.01 | 80.80 | 140.74 | 293.31 |
+
+The VM reports a 1 ms clock resolution, but its `CLOCK_MONOTONIC`
+readings are finer than that, so the sub-millisecond values are kept with
+that caveat.
+
+**Control-thread CPU per cycle** (`CLOCK_THREAD_CPUTIME_ID`, 60 s,
+3,040 cycles): median 22, p95 32, p99 59, max 145 µs; process CPU 0.54 %;
+0 skipped slots and 0 deadline misses in that run.
+
+**Deadline misses in the VM are not reliable.** Four further 20 s runs gave
+455, 693, 0 and 979 misses out of about 990 cycles, while the work per cycle
+stayed near 20 µs. The per-cycle logs show two causes. In one run, the
+timer's wake-up offset stepped in whole milliseconds (about 0.07 → 1 → 2 →
+6 ms after the slot) and stayed there. The loop still ran every 20 ms, but
+past the 5 ms deadline every cycle counted as a miss. In another run the VM
+did not get enough CPU time. A guess, not tested: the guest's clock and
+timer drift apart. The same idle offset appeared in the earlier VM matrix
+below. Only the Pi can settle this. Check there for the same millisecond
+steps.
+
 ### QNX 8.0 x86_64 VM, 2026-12-04 (not a Pi)
 
 * **Platform:** SDP 8.0 x86_64 image from `mkqnximage --type=vbox`,
