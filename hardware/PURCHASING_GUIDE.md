@@ -31,7 +31,7 @@ Amazon.ca.
 |---|---|
 | **Digi-Key** | FIT0450 ×2, Adafruit 3967 (VL53L1X), Adafruit 4209 ×2, Omron A22E-M-01, Omron A22NZ-A-B101Y box, PC817 ×2, P6KE12A ×2, fuse holder 01500274Z(XU) ×1, 100 µF 35 V ×2, 1N4148 (through-hole) ×2, SparkFun 10969 resistor kit (has 1 kΩ, 10 kΩ for the 2 L298N enable pull-downs, 3.3 kΩ + 4.7 kΩ for the 4 encoder dividers, 330 Ω; it has **no 15 kΩ**, so the dividers use 3.3 k/4.7 k) |
 | **PiShop** | Pico 2 with header ×2, BME280, DS18B20, YL-69, Raspberry Pi 5 1 GB starter kit (and the Active Cooler if the kit has no cooler) |
-| **Amazon.ca** | L298N module (BOJACK); DUTTY TCRT5000 10-pack (4-pin boards AO/DO/GND/VCC, listed 3.3–5 V), in place of Mouser's DFR0022 (arrival must be by about Dec 8). Proposed, waiting on the owner: a 2WD TT-motor chassis kit with its caster, in place of the Hiwonder chassis and the backordered Pololu caster; most of the local items below. |
+| **Amazon.ca** | DUTTY TCRT5000 10-pack (4-pin boards AO/DO/GND/VCC, listed 3.3–5 V; replaces Mouser's DFR0022); SazkJere set of 4 TT motors + 4 × 65 mm wheels + 1 L298N (the wheels go on the FIT0450, the L298N is the car driver, the TT motors are spares); QTEATAK 8-pack of AA holders (two 3×AA in series = 6×AA); ELEGOO EL-CK-003 starter kit (830-point breadboard, jumpers, LEDs, header pins). The BOJACK 4-pack and the YonPhsy chassis were dropped: the chassis is home-made (`BUILD_GUIDE.md` §3). |
 
 **What to check on each Amazon.ca listing** (Amazon pages cannot be read
 from the development container, so none of these listings has been
@@ -53,14 +53,17 @@ checked by this project):
   total height can be shimmed with M3 standoffs to the axle height
   (about 33 mm axle height with 66 mm wheels, estimate).
 
-**Still to buy** (Amazon.ca searches work for most): 3 A time-lag
-5 × 20 mm fuses (T3A or T3.15A, e.g. Bussmann GMD-3A) ×2–3; 6 × AA
-holder with switch; 6 × AA NiMH + charger; USB-C power bank 5 V 3 A
-(if not owned); short 3 A USB-C cable; Wago 221-413 ×6; 2 half-size
-breadboards; jumper kit (M-M, M-F, F-F); 5 mm LEDs green/amber/red; M3
-nylon standoff kit + M2.5 standoffs; foam tape and zip ties; 25 mm matte
-black gaffer tape; white poster board; ~30 × 30 cm matte tile; a
-multimeter if not owned. Poster board and the tile are easier locally.
+**Still to buy** (Amazon.ca or locally): a front caster (swivel or ball,
+about 1–1.5 inch, Home Depot or Canadian Tire); two plates of 3–6 mm
+plywood or acrylic, about 250 × 150 mm; M3 standoffs (40–50 mm ×4 plus
+short ones for the caster and sensors), M3 screws and nuts including
+4 × M3 × 30 mm for the motors, M2.5 standoffs for the Pi; 6 × AA NiMH +
+charger; 3 A time-lag 5 × 20 mm fuses (T3A or T3.15A, e.g. Bussmann
+GMD-3A) ×2–3; Wago 221-413 ×6; a second (half-size) breadboard for the
+RWU; female-to-male jumpers (about 20); USB-C power bank 5 V 3 A (if not
+owned) and a short 3 A USB-C cable; 2 micro-USB **data** cables for the
+Picos; foam tape and zip ties; 25 mm matte black gaffer tape; white
+poster board; ~30 × 30 cm matte tile; a multimeter if not owned.
 
 **Pi 5 1 GB:** the QNX 8.0 image for the Pi 5 has not been tried on the
 1 GB model by this project. StormGuard's processes are small (estimate:
@@ -70,7 +73,7 @@ image boots on it first.
 Sections 1–7 below were written when the Motoron was the plan; where they
 disagree with this section, this section is right. `WIRING.md` and
 `BUILD_GUIDE.md` are updated for the L298N; they describe the TCRT5000
-sensors, and still the Hiwonder chassis until a chassis is picked.
+sensors and the home-made two-plate chassis.
 
 ## 1. The owner's final issues, resolved
 

@@ -57,13 +57,17 @@ track.
 
 Tick each one off. If anything is missing, say so before you start.
 
-**Car:** Hiwonder chassis kit, 2 × FIT0450 motors (with cables), L298N
-motor driver module, ball caster, Pico 2 (with header), VL53L1X + 2 STEMMA QT cables,
+**Car:** home-made chassis (two plates of 3–6 mm plywood or acrylic, about
+250 × 150 mm, 4 × M3 standoffs 40–50 mm, M3 screws and nuts including
+4 × M3 × 30 mm for the motors), 2 × FIT0450 motors (with cables), 2 of the
+65 mm TT wheels and the L298N from the SazkJere set, a swivel or ball
+caster, Pico 2 (with header), VL53L1X + 2 STEMMA QT cables,
 3 × TCRT5000 line-sensor boards (4 pins: AO, DO, GND, VCC), Omron E-stop + yellow box, fuse
 holder + 3 A time-lag fuses, 2 × PC817, 2 × P6KE12A, 2 × 100 µF
 capacitors, 2 × 1N4148, resistors from the SparkFun kit (1 kΩ ×1, 10 kΩ ×2,
-3.3 kΩ ×4, 4.7 kΩ ×4 + spare, 330 Ω ×3), 3 LEDs (green, amber, red), 6×AA holder + 6 NiMH
-cells (charged), breadboard, jumper wires, Wagos, standoffs, Pi 5 + Active
+3.3 kΩ ×4, 4.7 kΩ ×4 + spare, 330 Ω ×3), 3 LEDs (green, amber, red), two 3×AA holders (from the
+QTEATAK pack) + 6 NiMH cells (charged), breadboard and jumper wires
+(ELEGOO kit, plus female-to-male jumpers for the sensors and the L298N), Wagos, standoffs, Pi 5 + Active
 Cooler + microSD, power bank + USB-C cable, USB micro-B cable.
 
 **Weather unit:** Pico 2 (with header), BME280, DS18B20 probe (+ its
@@ -91,42 +95,54 @@ Do this first, so a Pico is known-good before it goes on the car.
 
 ## 3. Build the chassis (no electronics yet)
 
-Follow the Hiwonder kit's own instructions for the frame, with these
-changes:
+The chassis is home-made: a **lower plate** that carries the motors,
+caster, battery and power wiring, and an **upper plate** on four standoffs
+for the Pi, the breadboard and the E-stop. Plywood (3–6 mm) or acrylic,
+about **250 × 150 mm** each (estimate; anything close works). Mark the
+centre line along the lower plate first; most things are measured from it.
 
-1. **Motors:** mount the two **FIT0450** in the **rear** motor positions,
-   encoder boards facing inward. Leave the front positions empty (keep the
-   kit's TT motors as spares).
-   ✅ **Check:** the FIT0450 holes line up with the frame. The kit wheels
-   push onto the FIT0450 shafts and don't wobble. *(We could not confirm
-   this before the parts arrived. If the wheel doesn't fit, stop and tell
-   me.)*
-2. **Caster:** fit the ball caster under the front of the frame, using
-   M3 standoffs as spacers so the frame sits **level or slightly
-   nose-down** when the car stands on a table. Use existing holes; drill
-   only if none line up.
-   ✅ **Check:** put the car on the table. The frame is level (a phone
-   level app helps) and all three contact points touch.
-3. **Second level:** fit the extension bracket on its four pillars.
-4. **Pi:** fit the Active Cooler to the Pi 5 (peel the thermal pads, push
+1. **Motors:** at the **rear** of the lower plate, underneath, one each
+   side, shafts pointing outward, encoder ends facing each other. Fix
+   each FIT0450 with **two M3 × 30 mm screws** through the two holes in
+   its gearbox, into the plate through a small wooden block or an L
+   bracket, or with two zip ties through drilled holes plus foam tape.
+   Both shafts must be on **one line**, square to the centre line.
+   ✅ **Check:** a TT wheel (from the SazkJere set) pushes onto each FIT0450
+   shaft and doesn't wobble. DFRobot sells the FIT0450 as a "TT Motor with
+   Encoder", but we could not confirm the wheel fit before the parts
+   arrived. If it doesn't fit, stop and tell me.
+2. **Wheels on.** Measure the distance between the two tyre centres (the
+   **track**) and the wheel diameter, and write them down; they go into
+   `VehicleConfig` (`track_width_m`, `wheel_diameter_m`; defaults 0.15 and
+   0.066 m).
+3. **Caster:** at the **front**, on the centre line, about 15–20 cm ahead
+   of the axle. Use M3 standoffs or washers as spacers so the plate sits
+   **level or slightly nose-down** with the car on a table (the axle is
+   about 33 mm above the floor).
+   ✅ **Check:** all three contact points touch the table, and the plate is
+   level (a phone level app helps).
+4. **Upper plate:** on four M3 standoffs (40–50 mm) at the corners.
+5. **Pi:** fit the Active Cooler to the Pi 5 (peel the thermal pads, push
    the pins into the holes, plug the fan lead into the fan header). Mount
-   the Pi on M2.5 standoffs on the top level.
-5. **Battery holder** on the main plate near the rear axle (foam tape plus
-   a zip tie). Keep its switch reachable.
-6. **Power bank** near the rear axle too, strapped with zip ties.
-7. **E-stop box:** screw it down (M3/M4 screws and nuts through the box's
-   base holes) where you can hit it from any side. **Not tape alone.**
-8. **Breadboard** on the top level or the front of the main plate (foam
-   tape on its back).
-9. **L298N** module on M3 standoffs (or foam tape) on the main plate near
-   the Wagos, heatsink up, *not* on the breadboard. **Pull off its ENA and
-   ENB jumpers** (the two little caps next to the IN pins) and keep the
+   the Pi on M2.5 standoffs on the upper plate.
+6. **Batteries:** two **3 × AA holders** on the lower plate near the rear
+   axle (foam tape plus a zip tie). They are joined **in series** to make
+   6 × AA (step 6). They have no switch: the **E-stop** switches the motor
+   power, and you take a cell out for storage.
+7. **Power bank** near the rear axle too, strapped with zip ties.
+8. **E-stop box:** screw it down (M3/M4 screws and nuts through the box's
+   base holes) on the upper plate, where you can hit it from any side.
+   **Not tape alone.**
+9. **Breadboard** on the upper plate (foam tape on its back).
+10. **L298N** module on M3 standoffs (or foam tape) on the lower plate
+   near the Wagos, heatsink up, *not* on the breadboard. **Pull off its ENA
+   and ENB jumpers** (the two little caps next to the IN pins) and keep the
    5 V regulator jumper **on**.
-10. **Line sensors:** hang the three TCRT5000 boards under the very front
+11. **Line sensors:** hang the three TCRT5000 boards under the very front
     on M3 standoffs, sensor side down (the black two-eyed part facing the
     floor), in a row across the car, **24 mm apart** centre to centre, the
     middle one on the car's centre line, about **5 mm above the floor**.
-11. **ToF (VL53L1X):** on the front edge, facing forward, nothing in front
+12. **ToF (VL53L1X):** on the front edge of the upper plate, facing forward, nothing in front
     of it.
 
 ✅ **Check:** pick the car up and shake it gently. Nothing moves. Roll it
@@ -254,6 +270,11 @@ stripped wire in fully, close the lever).
  battery − ───────────────────────────────────────────────► GND_M Wago
 ```
 
+0. **Join the two 3 × AA holders in series:** the **red** wire of holder A
+   and the **black** wire of holder B go into one spare Wago together. The
+   free **black** wire (holder A) is now *battery −* and the free **red**
+   wire (holder B) is *battery +*. With cells in, the meter across them
+   reads 7–8.5 V; if it reads about 0 V or 3.6–4.2 V, the join is wrong.
 1. **Battery − → GND_M** Wago.
 2. **Battery + → fuse holder** (fuse fitted) → one screw terminal of the
    E-stop contact block (inside the box). The other terminal → **VBAT_SW**
@@ -291,13 +312,13 @@ stripped wire in fully, close the lever).
 ## 7. First power-up on the stand (wheels in the air)
 
 1. Car on the blocks, wheels free. E-stop **pressed**.
-2. Six charged NiMH cells into the holder. Holder switch **ON**.
+2. Six charged NiMH cells into the two holders.
    ✅ **Check:** nothing moves, nothing gets warm. Meter on the battery
    side of the fuse: **7–8.5 V**. VBAT_SW: **0 V** (E-stop pressed).
 3. **Release** the E-stop.
    ✅ **Check:** VBAT_SW reads the battery voltage. The wheels **still
    don't move** (the Pico has no commands and keeps the motors off).
-4. Press the E-stop again. Holder switch OFF.
+4. Press the E-stop again.
 
 From here on, the car is controlled from the Pi. The QNX side (flashing
 the Pi's SD card, Wi-Fi, starting `sg-controld`) is in `docs/QNX.md`; I'll
@@ -368,7 +389,7 @@ follows the line and stops for the box.
 | Encoder speed negative going forward | Motors face opposite ways | Software flag `kEncFlip`, not the wires |
 | Wheel turns backwards | Same | Software flag `kMotorFlip` |
 | Fuse blows at power-on | TVS diode backwards, or a short VBAT_SW–GND_M | Battery out, check D1's band and the Wagos |
-| Console shows E-STOP with the button released | Fuse blown, holder off, batteries flat, or PC817 wiring | Measure VBAT_SW; check PC817 orientation (dot = pin 1) |
+| Console shows E-STOP with the button released | Fuse blown, holders not joined in series, batteries flat, or PC817 wiring | Measure VBAT_SW; check PC817 orientation (dot = pin 1) |
 | Line bars don't change between white and tape | Sensor too high or too low | Change the standoffs, recheck in Diagnostics |
 | A wheel stops on its own after half a second | Stall cut: wheel blocked or motor wired wrong | Free the wheel; check motor leads |
 | Wheels never move, Pico link fine | ENA/ENB jumpers still on, or EN wires swapped with IN | Jumpers off; check the step 4d table |

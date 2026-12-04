@@ -6,32 +6,33 @@ dimensions are design estimates that the simulator and the firmware assume
 (`core/include/stormguard/config.hpp`, `VehicleConfig`). Measure at
 assembly and change the config if the build differs.
 
-## 1. Car layout (Hiwonder 4WD aluminium chassis + extension bracket, nose up)
+## 1. Car layout (home-made two-plate chassis, nose up)
 
 ```
- TOP LEVEL (extension bracket / top plate) LOWER DECK and below
+ UPPER PLATE                                 LOWER PLATE and below
  ┌──────────────── nose ────────────────┐    ┌──────────────── nose ────────────────┐
- │ VL53L1X on the front edge, looking   │    │ ball caster (#954) on M3 standoffs   │
+ │ VL53L1X on the front edge, looking   │    │ caster on M3 standoffs (centre line) │
  │ forward, nothing in its 27° cone     │    │ 3 × TCRT5000 under the nose, 24 mm    │
  │ breadboard: Pico 2 #1, lamps G/A/R,  │    │ apart, ~5 mm above the floor,        │
  │ dividers, PC817, pull-ups            │    │ centred on the car's axis            │
  │ E-stop box (screwed down)            │    │ L298N on standoffs, Wagos, fuse,     │
  │ Pi 5 + Active Cooler on standoffs    │    │ C1/D1 on the Wagos                   │
- │ power bank (strapped)                │    │ 6×AA NiMH holder, switch reachable   │
+ │ power bank (strapped)                │    │ 2 × 3×AA NiMH holders in series      │
  │                                      │    │ [wheel] FIT0450 ═══ ═══ FIT0450 [wheel] │ ← rear axle
  └──────────────────────────────────────┘    └──────────────────────────────────────┘
 ```
 
-* **Drive.** Mount the two FIT0450 in the kit's **rear** motor positions;
-  leave the front motor positions empty (keep the kit motors as spares).
-  Check that the kit wheels fit the FIT0450 shaft before final assembly.
+* **Drive.** The two FIT0450 go under the **rear** of the lower plate,
+  shafts on one line, fixed with M3 × 30 mm screws through their gearbox
+  holes (`BUILD_GUIDE.md` §3). Wheels are the 65 mm TT wheels from the
+  SazkJere set; check they fit the FIT0450 shaft before final assembly.
 * **Wheel track and diameter.** The config assumes 150 mm (tyre centre to
   centre) and 66 mm. Measure and change `VehicleConfig::track_width_m` /
   `wheel_diameter_m`.
 * **Caster.** The axle sits about 33 mm above the floor. Shim the caster
   with M3 nylon standoffs until the lower deck is level or slightly
-  nose-down. Use the deck's slots; drill two 3 mm holes only if none line
-  up (acrylic drills easily; go slowly).
+  nose-down. Drill two 3 mm holes on the centre line (acrylic drills easily;
+  go slowly).
 * **Line sensors ahead of the axle** give the steering loop look-ahead:
   put them at the very front, roughly 15–20 cm ahead of the axle on this
   chassis. Hang them from the lower deck on M3 standoffs so their height

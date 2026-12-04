@@ -138,7 +138,7 @@ struct LineCalibration {
 struct VehicleConfig {
   bool enabled = false;
   float wheel_diameter_m = 0.066f;   ///< TT wheel, ~65-66 mm (estimate); measure the kit wheel
-  float track_width_m = 0.15f;       ///< estimate for the Hiwonder 4WD chassis (140 mm frame + wheels); measure tyre centres after assembly
+  float track_width_m = 0.15f;       ///< estimate for the home-made two-plate chassis; measure tyre centres after assembly
   // Line following.
   LineCalibration line{};
   float line_seen = 0.45f;           ///< normalised darkness on any channel that counts as "line seen"

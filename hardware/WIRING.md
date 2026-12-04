@@ -11,7 +11,7 @@ lever connectors.
 ## 1. Car: motor power path
 
 ```
- 6×AA NiMH holder (switch) 7.2 V nominal, 8.4 V fresh
+ 6×AA NiMH (2 × 3×AA holders in series) 7.2 V nominal, 8.4 V fresh
    (+) ─► FUSE 3 A T ─► E-STOP A22E (NC) ─► VBAT_SW ─┬─► L298N +12V screw terminal
                                                     ├─► C1 100 µF 35 V (+) ─┐ in the same
                                                     ├─► D1 P6KE12A cathode ─┤ lever connectors
@@ -180,7 +180,7 @@ passed. The PC817 on GP20 reports it.
 
 The PC817 isolates the battery side from the Pico; GP20 only ever sees
 0 V or its own 3.3 V pull-up. GP20 HIGH means no battery voltage after the
-E-stop: button pressed, fuse blown, holder switches off or batteries flat.
+E-stop: button pressed, fuse blown, holders not joined or batteries flat.
 All four are handled as E-stop.
 
 ## 7. Roadside Weather Unit (Pico 2 #2)
