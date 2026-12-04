@@ -91,9 +91,34 @@ TEST("vehicle: line lost only after the timeout, and recovers when seen") {
   VehicleGuidance g(cfg.vehicle);
   g.update(drive(from_ms(20), line_at(0, 1, 0)));
   const LineReading none = line_at(0, 0, 0);
-  CHECK(!g.update(drive(from_ms(200), none)).line_lost);
-  CHECK(g.update(drive(from_ms(400), none)).line_lost);
-  CHECK(!g.update(drive(from_ms(420), line_at(0, 1, 0))).line_lost);
+  const Guidance coast = g.update(drive(from_ms(120), none));
+  CHECK(!coast.line_lost);
+  CHECK(!coast.line_search);  // a short gap (tape joint) is coasted through
+  const Guidance search = g.update(drive(from_ms(400), none));
+  CHECK(!search.line_lost);
+  CHECK(search.line_search);
+  CHECK(search.forward_demand_rpm <= cfg.vehicle.line_search_rpm + 1e-3f);
+  CHECK(std::string(search.limiter) == "line_search");
+  CHECK(g.update(drive(from_ms(20) + cfg.vehicle.line_lost_timeout + from_ms(20), none)).line_lost);
+  const Guidance back = g.update(drive(from_ms(1200), line_at(0, 1, 0)));
+  CHECK(!back.line_lost);
+  CHECK(!back.line_search);
+}
+
+TEST("vehicle: stand test takes the line as centred, so AUTO drives straight without a line") {
+  CoreConfig cfg;
+  cfg.vehicle.stand_test = true;
+  VehicleGuidance g(cfg.vehicle);
+  const LineReading none = line_at(0, 0, 0);
+  for (int ms = 20; ms <= 5000; ms += 20) {
+    const Guidance s = g.update(drive(from_ms(ms), none));
+    CHECK(!s.line_lost);
+    CHECK(!s.line_search);
+    CHECK_NEAR(s.steer_rpm, 0.0, 1e-3);
+  }
+  CHECK_NEAR(g.update(drive(from_ms(5020), none)).forward_demand_rpm, 90.0, 1e-3);
+  // The obstacle governor still applies.
+  CHECK(g.update(drive(from_ms(5040), none, 0.10f)).obstacle_hold);
 }
 
 TEST("vehicle: obstacle governor caps speed to the stopping distance, holds, then resumes") {

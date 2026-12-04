@@ -1,0 +1,62 @@
+# policy_ab: skip (operator-driven; the A/B compares speed policies)
+# Manual driving through the same safety layers as AUTO.
+# Demonstrates: nothing moves before ARM; the dead-man (command stream
+# stops -> request zero, then STOPPED and disarmed); reverse is capped
+# because the ToF only looks forward; a full-throttle manual request toward
+# a box is still stopped by the obstacle governor; on an icy road the same
+# request is cut by the weather envelope; E-stop in MANUAL latches.
+name: Vehicle manual driving
+description: Operator drives with the console; envelope, obstacle governor, dead-man and E-stop still apply.
+profile: vehicle
+seed: 41
+duration: 95
+
+0    set air_temp=7.0 humidity=55 pressure=1014 surface_temp=8.0 wetness=0 ir_present=0
+2    drive manual
+2.1  expect op=refused drive=stopped
+2.1  note MANUAL refused: not armed
+6    arm
+6    drive manual
+6.1  expect op=ok drive=manual armed=true
+6.5  expect speed_mps<=0.01
+6.5  note Armed in MANUAL, no key held: the car does not move
+# Full throttle forward at 60 % speed for 2 s, then the key is released
+# (the console keeps streaming zero commands).
+7    manual throttle=1 turn=0 speed=0.6 for=2
+8.5  expect speed_mps>=0.18 speed_mps<=0.26 drive=manual binding=none
+10   expect speed_mps<=0.02 drive=manual armed=true
+# Reverse at full throttle: capped at reverse_max_rpm (0.10 m/s).
+11   manual throttle=-1 turn=0 speed=1 for=2
+12.5 expect speed_mps>=-0.11 speed_mps<=-0.08 binding=reverse_cap
+# Console disconnects in MANUAL: the command stream stops.
+15   manual disconnect
+15.4 expect drive=manual
+16.6 expect drive=stopped armed=false latch=operator_lost
+16.6 note Operator lost for 1.5 s: STOPPED and disarmed
+# Box 0.9 m ahead on the straight; the operator holds full throttle.
+18   set obstacle_s=0.9 obstacle=1
+19   arm
+19   drive manual
+19.1 manual throttle=1 turn=0 speed=1 for=8
+23   expect obstacle_hold=true collision=false gap>=0.05 speed_mps<=0.01 binding=obstacle
+27.5 set obstacle=0
+# Reverse away is always allowed (slowly).
+28   manual throttle=-1 turn=0 speed=1 for=3
+30   expect speed_mps<=-0.08
+32   set obstacle=0
+# Icy road reported by the roadside unit: the same full-throttle request is
+# cut by the envelope.
+33   set air_temp=-2.0 humidity=92 surface_temp=-1.5 wetness=0.8
+55   expect mu<=0.2
+55   manual throttle=1 turn=0 speed=1 for=4
+58.5 expect binding=envelope permitted_pct<=45 speed_mps<=0.16
+# Hard turn on ice: the lateral limit reduces the steering.
+60   manual throttle=1 turn=1 speed=1 for=3
+62   expect lat_accel<=0.13
+# E-stop in MANUAL latches; releasing it does not restore MANUAL.
+65   manual throttle=0.5 turn=0 speed=1 for=10
+66   estop on
+66.1 expect mode=estop drive=stopped latch=estop
+70   estop off
+76   expect mode>=normal drive=stopped armed=false speed_mps<=0.02
+90   expect collision=false

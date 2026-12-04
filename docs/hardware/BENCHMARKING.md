@@ -89,7 +89,7 @@ Three measurements, from inside to outside:
 | **E-stop sense → QNX E-STOP decision** | `sgframes.py latency run.sglog events.csv` | PC817 → Pico frame → UART → QNX supervisor (± one 20 ms frame) |
 | **command → wheel motion** (physical) | slow-motion video: console demand change vs tyre mark moving | everything, including motor inertia |
 
-**Procedure (BENCH):** 10-minute run on the stand at demand 60 rpm with
+**Procedure (BENCH):** 10-minute run on the stand (`start_stormguard.sh --stand`, ARM, Line following) at 60 rpm with
 `telemetry_log.py`; take the last row's p50/p99 values. For E-stop: 10
 presses (T8 method). For the physical measure: 5 trials at 240 fps
 (4.2 ms per frame).
@@ -119,7 +119,7 @@ between trigger and the flag stopping, × 4.17 ms. Uncertainty ±2 frames
 | Fault | Detection metric | Recovery metric |
 |---|---|---|
 | Injected link drop (2 s) | `link_last_loss_detect_ms` | time from the drop's end to the mode leaving SAFE STOP (events.csv) |
-| UART wire pulled 2 s | event `link` lost | event restored + mode resumes |
+| UART wire pulled 2 s | event `link` lost | event restored + ladder back to NORMAL (the car stays STOPPED until ARM) |
 | RWU unplugged 15 s | channel stale events (2 s wetness, 3 s others) | `rwu_alive` back to 1, channels `ok` |
 | Telemetry client dropped | none needed: control continues | console reconnect time |
 
@@ -133,7 +133,7 @@ hardware run uses the same chilled-tile procedure twice:
 
 1. Chill the tile to the same temperature both times (same freezer time,
    check the DS18B20 reading before misting).
-2. Car on the stand at demand 100 rpm (BENCH) or on the track (TRACK).
+2. Car on the stand with `--stand`, ARM, Line following at 100 rpm (BENCH) or on the track (TRACK).
 3. **Run A:** start `sg-controld` with `--envelope predictive` (the
    default), mist the tile, record 3 minutes.
 4. Re-chill. **Run B:** `--envelope reactive`, same misting, record.

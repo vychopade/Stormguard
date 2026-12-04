@@ -66,6 +66,7 @@ enum class MsgType : std::uint16_t {
   GetEvents = 0x5302,
   Command = 0x5303,
   GetCycleLog = 0x5304,
+  Ping = 0x5305,                 ///< empty request, empty reply: pure message-passing round trip (sg-ipcbench)
   GetSupervisorStatus = 0x5310,  ///< to sg-supervisor
 };
 

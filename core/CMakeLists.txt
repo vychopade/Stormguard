@@ -10,6 +10,7 @@ add_library(sg_core STATIC
   src/controller.cpp
   src/envelope.cpp
   src/vehicle.cpp
+  src/operator.cpp
   src/mcu_safety.cpp
   src/stats.cpp
   src/control_core.cpp

@@ -31,6 +31,14 @@ double json_number(const FlatJson& j, const std::string& key, double fallback);
 std::string json_string(const FlatJson& j, const std::string& key, const std::string& fallback = "");
 bool json_bool(const FlatJson& j, const std::string& key, bool fallback);
 
+/// Applies an operator command: {"cmd":"arm"}, {"cmd":"disarm"} (also
+/// "stop"), {"cmd":"drive_mode","mode":"stopped|manual|auto"},
+/// {"cmd":"manual","throttle":-1..1,"turn":-1..1,"speed":0..1}. Returns false
+/// if `j` is not an operator command; otherwise `err` is empty on success or
+/// says why it was refused. The same function serves sg-controld, sg-sim and
+/// sg-replay, so a recorded run replays identically.
+bool apply_operator_command(ControlCore& core, const FlatJson& j, Micros now, std::string& err);
+
 /// Builds a Forecast from a {"cmd":"forecast",...} object.
 Forecast forecast_from_json(const FlatJson& j, Micros now);
 

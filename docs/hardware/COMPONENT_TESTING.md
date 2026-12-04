@@ -286,8 +286,15 @@ tyre, mm) and track (tyre centre to centre, mm). Add `--wheel-mm D
 
 * **Set-up:** car on the **test stand** (`BUILD_GUIDE.md` §8), wheels
   clear, motor cables in OUT1–OUT4, E-stop reachable.
-* **Do:** demand 0, release E-stop, wait for the 2 s hold. In the console
-  set demand **20 rpm**, then 40, then 80.
+* **Start:** `sh start_stormguard.sh --stand` (§9 of `QNX_DEPLOYMENT.md`).
+  `--stand` takes the line as centred, so **Line following** drives both
+  wheels straight on the stand without tape under the sensors. Every later
+  stand test (T12–T14, T16) uses it too; never use it on the floor.
+* **Do:** release E-stop, wait for the 2 s hold. In the console set the
+  line-following speed to **20 rpm**, press **ARM**, then **Line
+  following**. Then 40, then 80. The car starts STOPPED and disarmed, and
+  any critical stop (E-stop, link loss) latches: press ARM and select the
+  mode again after each one (`docs/OPERATING_MODES.md`).
 * **Expected:** both wheels turn **forward** (top of the tyre moving toward
   the nose), at the same speed, measured speeds positive and following the
   setpoint. Car lamps green (or the mode's colour).
@@ -304,18 +311,20 @@ tyre, mm) and track (tyre centre to centre, mm). Add `--wheel-mm D
 
 ## T12. Hardware E-stop under motion (AC-2) 🛑 gate
 
-* **Set-up:** T11, demand 80 rpm, both wheels turning. Phone filming the
+* **Set-up:** T11 (`--stand`, ARM, Line following), speed 80 rpm, both wheels turning. Phone filming the
   wheels and the console in slow motion.
 * **Do:** press the E-stop. Release, wait, repeat **5 times**.
 * **Expected:** wheels lose power at once (coast to a stop, no driven
-  motion), console E-STOP within 100 ms (T8 method), resume only after
-  release + 2 s.
+  motion), console E-STOP within 100 ms (T8 method). After release + 2 s
+  the car stays **STOPPED and disarmed** (latched, "E-stop -> stopped and
+  disarmed"); ARM is refused while E-STOP holds. Only ARM + Line following
+  turns the wheels again.
 * **Pass:** 5 of 5: no driven wheel motion after the press, E-STOP shown,
-  no resume before the hold has passed.
+  no wheel motion after the release until ARM and a mode are selected.
 
 ## T13. Command watchdog (AC-3) 🛑 gate
 
-* **Set-up:** T11, demand 60 rpm.
+* **Set-up:** T11 (`--stand`, ARM, Line following), speed 60 rpm.
 * **Do A (process killed):** **[Pi, root]** `slay -s KILL sg-controld`
   (under the supervisor it is restarted after 0.5 s; that is fine and part
   of the evidence).
@@ -323,8 +332,9 @@ tyre, mm) and track (tyre centre to centre, mm). Add `--wheel-mm D
   no heartbeat for 250 ms, kills it and restarts it.
 * **Expected:** within **200 ms** of the last command the Pico ramps both
   wheels to 0 and the red lamp flashes; `cat /dev/stormguard/processes`
-  shows `restarts` (A) or `hangs` (B) increased; the car returns to its
-  mode after the restart.
+  shows `restarts` (A) or `hangs` (B) increased; after the restart the
+  controller is **STOPPED and disarmed** (it never resumes by itself), and
+  the wheels stay still until ARM + Line following.
 * **Measure:** slow-motion video, count frames from the command (screen) to
   the wheels stopping. Or record and look at `cmd_age_us` and
   `pwm_applied` in the decoded CSV around the event.
@@ -333,7 +343,7 @@ tyre, mm) and track (tyre centre to centre, mm). Add `--wheel-mm D
 
 ## T14. Hardware watchdog (AC-4) 🛑 gate
 
-* **Set-up:** T11 with demand 60 rpm, but the CAR Pico's **USB plugged into
+* **Set-up:** T11 (`--stand`, ARM, Line following) at 60 rpm, but the CAR Pico's **USB plugged into
   the laptop** (its UART still to the Pi).
 * **Do:** **[Windows PowerShell]**
   `python -c "import serial; serial.Serial('COM7', 115200).write(b'H')"`
@@ -349,7 +359,7 @@ floor.**
 
 ## T15. Stall cut
 
-* **Set-up:** T11, demand 60 rpm.
+* **Set-up:** T11 (`--stand`, ARM, Line following), speed 60 rpm.
 * **Do:** gently stop the **left** tyre with a cloth-covered hand (the
   FIT0450 stall torque is small, 0.8 kgf·cm). Hold for 2 s. Release.
   Repeat on the right.
@@ -361,14 +371,15 @@ floor.**
 
 ## T16. Link loss
 
-* **Set-up:** T11, demand 60 rpm.
+* **Set-up:** T11 (`--stand`, ARM, Line following), speed 60 rpm.
 * **Do A:** console Diagnostics → "Drop link for 2 s" (`inject_link_drop`).
 * **Do B:** pull the U2 jumper (Pi TX → Pico RX) for 2 s, then put it back.
 * **Expected:** A: QNX detects the loss within 150 ms → SAFE STOP, logged as
   injected. B: the Pico's 200 ms watchdog stops the wheels; QNX sees its
-  commands unanswered; both recover when the wire returns.
-* **Pass:** wheels stop in both; `link_losses` increments;
-  `link_last_loss_detect_ms` ≤ 150 for A.
+  commands unanswered. In both the stop latches: when the link returns the
+  car stays STOPPED and disarmed until ARM + Line following.
+* **Pass:** wheels stop in both and stay stopped after the link returns;
+  `link_losses` increments; `link_last_loss_detect_ms` ≤ 150 for A.
 
 ## T17. Roadside unit → car over the network (AC-10)
 

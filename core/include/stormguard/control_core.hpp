@@ -13,6 +13,7 @@
 #include "stormguard/envelope.hpp"
 #include "stormguard/estimator.hpp"
 #include "stormguard/hazard.hpp"
+#include "stormguard/operator.hpp"
 #include "stormguard/protocol.hpp"
 #include "stormguard/stats.hpp"
 #include "stormguard/supervisor.hpp"
@@ -27,6 +28,7 @@ struct CycleTiming {
   Micros wake = 0;       ///< when the control thread actually started running
   Micros decided = 0;    ///< after ControlCore::tick returned
   Micros sent = 0;       ///< after the command bytes were handed to the driver
+  Micros cpu = -1;       ///< CPU time the control thread used this cycle (< 0: not measured)
 };
 
 struct TimingSummary {
@@ -36,8 +38,11 @@ struct TimingSummary {
   LatencyStats::Summary sensor_to_decision{};///< frame rx -> decision
   LatencyStats::Summary decision_to_tx{};    ///< decision -> bytes written
   LatencyStats::Summary link_rtt{};          ///< command sent -> echoed (minus MCU hold time)
+  LatencyStats::Summary cpu{};               ///< control-thread CPU time per cycle (thread CPU clock)
   std::uint64_t cycles = 0;
-  std::uint64_t deadline_misses = 0;
+  std::uint64_t deadline_misses = 0;         ///< late cycles plus skipped release slots
+  std::uint64_t skipped_slots = 0;           ///< releases that never ran (overrun by whole periods)
+  float process_cpu_pct = -1.0f;             ///< controller process CPU, % of one core (< 0: not measured)
   Micros deadline = 0;
   bool measured = false;  ///< false when timing comes from simulated time
 };
@@ -65,6 +70,7 @@ struct RwuStatus {
 /// Car state for telemetry (vehicle profile only).
 struct CarState {
   bool enabled = false;
+  bool stand_test = false;         ///< sg-controld --stand (VehicleConfig::stand_test)
   LineReading line{};
   Guidance guidance{};
   WheelPwm wheels{};
@@ -77,6 +83,17 @@ struct CarState {
   bool motor_timeout = false;
   double vbat_v = -1.0;
   RwuStatus rwu{};
+};
+
+/// Operating mode, arming and the plain-language restriction (car only).
+struct DriveState {
+  OperatorStatus op{};
+  float requested_rpm = 0.0f;   ///< signed operator request (AUTO: cruise demand)
+  float permitted_rpm = 0.0f;   ///< largest |speed| all limits allow right now
+  float requested_pct = 0.0f;   ///< of max_rpm
+  float permitted_pct = 0.0f;
+  ShortName binding = "none";   ///< the tightest limit: envelope, obstacle, lateral, ...
+  char restriction[224] = {};   ///< e.g. "Requested 80%. Permitted 32%. Restriction: ..."
 };
 
 struct Snapshot {
@@ -100,6 +117,7 @@ struct Snapshot {
   bool envelope_enabled = false;
   Envelope envelope{};
   CarState car{};
+  DriveState drive{};
   Forecast forecast{};
   LinkStatus link{};
   TimingSummary timing{};
@@ -118,10 +136,25 @@ class ControlCore {
   void set_demand_rpm(float rpm) { demand_rpm_ = rpm; }
   float demand_rpm() const { return demand_rpm_; }
 
+  // Operator commands (operator.hpp). Car profile only; the bench profile
+  // refuses them. Each returns ok=false with a reason when refused.
+  OpResult op_arm(Micros now);
+  OpResult op_disarm(Micros now);
+  OpResult op_set_mode(DriveMode m, Micros now);
+  OpResult op_manual(float throttle, float turn, float speed, Micros now);
+  const OperatorControl& op() const { return op_; }
+
   /// One control cycle at time `now`. Returns the command to transmit.
   proto::CommandFrame tick(Micros now);
   /// Runtime reports timing for the cycle just executed.
   void record_timing(const CycleTiming& t);
+  /// Runtime reports release slots that were skipped after an overrun; each
+  /// counts as a deadline miss (it never produced a command).
+  void note_skipped_slots(std::uint64_t n) {
+    skipped_slots_ += n;
+    deadline_misses_ += n;
+  }
+  void set_process_cpu(float pct) { process_cpu_pct_ = pct; }
   /// Runtime reports the time the command with `seq` was transmitted.
   void note_sent(std::uint16_t seq, Micros t) { sent_at_[seq % sent_at_.size()] = {seq, t}; }
 
@@ -141,6 +174,7 @@ class ControlCore {
  private:
   void track_health_events(Micros now);
   void track_vehicle_events(Micros now);
+  void explain_restriction(Mode mode);
 
   const CoreConfig& cfg_;
   DataSource source_;
@@ -154,6 +188,8 @@ class ControlCore {
   ControlOutput last_out_{};
   Envelope env_{};
   // car
+  OperatorControl op_;
+  DriveState drive_{};
   VehicleGuidance guide_;
   DifferentialLoop diff_;
   LineReading line_{};
@@ -187,8 +223,10 @@ class ControlCore {
 
   // timing
   bool timing_measured_ = false;
-  LatencyStats period_err_, wake_lat_, exec_, s2d_, d2tx_, rtt_;
+  LatencyStats period_err_, wake_lat_, exec_, s2d_, d2tx_, rtt_, cpu_;
   std::uint64_t deadline_misses_ = 0;
+  std::uint64_t skipped_slots_ = 0;
+  float process_cpu_pct_ = -1.0f;
   Micros pending_rx_for_decision_ = -1;
 };
 

@@ -3,6 +3,7 @@ import { HISTORY_S } from '../store';
 import { Chart } from '../components/Chart';
 import { CarPanel, EnvelopePanel, EventTable, ForecastPanel, Hero, LinkPanel, SensorsPanel, SimPanel, VehiclePanel, WhyPanel } from '../components/panels';
 import { MODE_STATUS, fmt } from '../util';
+import { DriveStrip } from '../components/DriveStrip';
 import type { Mode } from '../types';
 
 const modeColor = (m: string) => `--${MODE_STATUS[m as Mode] ?? 'muted'}`.replace('--muted', '--rule-strong');
@@ -42,8 +43,9 @@ export function Live({ s, themeKey }: { s: State; themeKey: string }) {
   const car = tm.car != null;
   return (
     <div class="live">
-      <div class="fold">
+      <div class={`fold${tm.drive ? ' with-drive' : ''}`}>
         <Hero tm={tm} />
+        {tm.drive && <DriveStrip tm={tm} readOnly={readOnly} />}
         <div class="stage">
           <div class={`charts${car ? ' with-car' : ''}`}>
             <ChartPanel

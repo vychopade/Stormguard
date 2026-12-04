@@ -9,6 +9,9 @@ seed: 21
 duration: 140
 
 0    set air_temp=8.0 humidity=55 pressure=1015 surface_temp=9.0 wetness=0 demand=90 ir_present=0
+6    arm
+6    drive auto
+6    note Operator arms and selects AUTO (the car starts STOPPED and disarmed)
 10   expect mode=normal rwu=alive
 20   expect speed_mps>=0.25 lateral<=0.03
 120  expect laps>=5 lateral<=0.03 collision=false

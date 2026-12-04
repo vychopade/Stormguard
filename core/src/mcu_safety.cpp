@@ -11,16 +11,38 @@ std::int32_t iabs(std::int32_t v) { return v < 0 ? -v : v; }
 
 void McuSafety::on_command(std::uint16_t seq, bool motor_enable, std::int16_t pwm,
                            std::uint32_t now_us) {
-  // A repeated sequence number means a duplicated/replayed frame: ignore it so
-  // a stuck host cannot keep the watchdog fed with stale commands.
-  if (have_cmd_ && seq == last_seq_) return;
+  // Sequence acceptance. While driving, only a frame that is newer than the
+  // last one by 1..seq_window is accepted: a duplicate (replayed frame), an
+  // older one (reordered or delayed) or a wild jump (another sender, a
+  // corrupted-but-CRC-valid frame) is ignored and does not feed the
+  // watchdog, so a host that keeps resending stale commands trips it. In
+  // failsafe any sequence is taken as a new start (the host may have
+  // restarted from 1), but leaving failsafe takes rearm_commands frames in
+  // strict order with motor_enable clear: the host must first prove
+  // that it commands a stop. A replayed or looping stream of driving frames
+  // therefore can never re-enable the motors.
+  const std::uint16_t ahead = static_cast<std::uint16_t>(seq - last_seq_);
+  if (have_cmd_) {
+    if (!failsafe_ && (ahead == 0 || ahead > cfg_.seq_window)) {
+      ++rejected_;
+      return;
+    }
+    if (failsafe_ && ahead == 0) {
+      ++rejected_;
+      return;
+    }
+  }
+  const bool in_order = have_cmd_ && ahead == 1;
   have_cmd_ = true;
   last_cmd_us_ = now_us;
   last_seq_ = seq;
   enable_ = motor_enable;
   requested_ = clamp16(pwm, -cfg_.pwm_limit, cfg_.pwm_limit);
   if (failsafe_) {
-    if (++good_streak_ >= cfg_.rearm_commands) {
+    // motor_enable, not pwm == 0: a PWM passing through zero while the
+    // host still drives must not count, and both wheels share the flag.
+    good_streak_ = motor_enable ? 0 : (in_order ? static_cast<std::uint16_t>(good_streak_ + 1) : 1);
+    if (good_streak_ >= cfg_.rearm_commands) {
       failsafe_ = false;
       good_streak_ = 0;
     }

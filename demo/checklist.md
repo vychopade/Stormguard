@@ -14,15 +14,15 @@
 ## Setup
 - [ ] Car on the stand first: E-stop released, wheels clear
 - [ ] Pi boots QNX, Wi-Fi up (`qnxpi.local`), UART check passed (`docs/hardware/QNX_DEPLOYMENT.md` §5)
-- [ ] `sh start_stormguard.sh` with `car.args` (supervisor, controller, telemetry and `/dev/stormguard`, as uid 1000); `cat /dev/stormguard/processes` shows all three running
+- [ ] `sh start_stormguard.sh --record` (supervisor, controller, telemetry and `/dev/stormguard`, as uid 1000; picks up `car.args`); `cat /dev/stormguard/processes` shows all three running
 - [ ] Laptop: console (`docs/hardware/QNX_DEPLOYMENT.md` §10); on Windows `python scripts\hw\rwu_forward.py COMx qnxpi.local:7601` for the RWU; `telemetry_log.py` recording
 - [ ] Console shows **HARDWARE**, car link and RWU `alive`, all channels `ok`
-- [ ] Short stand test: small demand, both wheels forward, E-stop stops them
+- [ ] Short stand test: ARM, **Manual**, gentle W, both wheels forward; E-stop stops them and latches (ARM again to continue)
 - [ ] Theme dark; browser zoom 100 %; 1920 × 1080; notifications off
 - [ ] Screen recorder and both cameras running
 
 ## During
-- [ ] Low demand for the first lap
+- [ ] ARM, **Line following**, low speed for the first lap
 - [ ] Each segment matches the storyboard; say "simulation" for any simulated footage
 - [ ] After the E-stop, wait for the 2 s hold before continuing
 - [ ] Keep `runs/demo.sglog` for replay and as evidence

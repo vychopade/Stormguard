@@ -22,8 +22,8 @@ bool parse_double(const std::string& s, double& out) {
   return end && *end == '\0' && !s.empty();
 }
 
-const char* kActions[] = {"set", "ramp", "forecast", "fault", "clear", "estop", "expect", "note",
-                          "demand"};
+const char* kActions[] = {"set",  "ramp", "forecast", "fault", "clear",  "estop", "expect",
+                          "note", "demand", "arm",    "disarm", "drive", "manual"};
 
 }  // namespace
 
@@ -105,6 +105,11 @@ std::optional<Scenario> parse_scenario(const std::string& text, ParseError& err)
     }
     if (st.action == "estop" && st.positional != "on" && st.positional != "off") {
       err = {lineno, "estop needs on|off"};
+      return std::nullopt;
+    }
+    if (st.action == "drive" && st.positional != "stopped" && st.positional != "manual" &&
+        st.positional != "auto") {
+      err = {lineno, "drive needs stopped|manual|auto"};
       return std::nullopt;
     }
     if (st.action == "ramp" && st.args.find("over") == st.args.end()) {

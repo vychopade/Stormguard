@@ -74,3 +74,11 @@ jobs:
       - name: build
         working-directory: firmware/pico
         run: pio run -e ${{ matrix.env }}
+
+  static-analysis:
+    name: clang-tidy (bugprone, clang-analyzer) on core/
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: command -v clang-tidy || (sudo apt-get update && sudo apt-get install -y clang-tidy)
+      - run: scripts/validate_all.sh --quick --tidy

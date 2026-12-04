@@ -84,6 +84,7 @@ struct Options {
   bool trace = false;
   float demand_rpm = 0.0f;
   bool vehicle = false;  // car profile: guidance, two wheels, RWU input
+  bool stand = false;    // --stand: wheels off the ground, line taken as centred (VehicleConfig::stand_test)
   int rwu_port = 7601;   // TCP port for forwarded RWU frames (0 = off)
   bool heartbeat = false;  // pulse sg-supervisor once per control cycle
   sg::priv::RunAs run_as;  // drop to this uid/gid after setup
@@ -104,7 +105,7 @@ void usage() {
                "usage: sg-controld [-d /dev/ser1] [-b 115200] [--prio 40] [--rx-prio 42]\n"
                "                   [--policy fifo|rr|other] [--period-ms 20] [--demand RPM]\n"
                "                   [--record run.sglog] [--cycle-csv cycles.csv] [--trace]\n"
-               "                   [--vehicle] [--rwu-port 7601] [--heartbeat]\n"
+               "                   [--vehicle] [--stand] [--rwu-port 7601] [--heartbeat]\n"
                "                   [--run-as UID[:GID]]\n"
                "  car calibration (docs/hardware/COMPONENT_TESTING.md):\n"
                "                   [--line-white L,C,R] [--line-black L,C,R] [--wheel-mm D]\n"
@@ -112,6 +113,21 @@ void usage() {
 }
 
 // ------------------------------------------------------------------ time
+
+// CPU time consumed by the calling thread / the whole process (POSIX CPU-time
+// clocks, supported by QNX). -1 if the clock is unavailable. The accuracy
+// depends on the kernel's CPU-time accounting; exec_us (wall clock, same
+// cycle) is the cross-check.
+std::int64_t thread_cpu_ns() {
+  timespec ts{};
+  if (clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts) != 0) return -1;
+  return static_cast<std::int64_t>(ts.tv_sec) * 1000000000LL + ts.tv_nsec;
+}
+std::int64_t process_cpu_ns() {
+  timespec ts{};
+  if (clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &ts) != 0) return -1;
+  return static_cast<std::int64_t>(ts.tv_sec) * 1000000000LL + ts.tv_nsec;
+}
 
 Micros now_us() {
   timespec ts{};
@@ -139,6 +155,7 @@ struct Shared {
   SpscRing<std::uint8_t, 1 << 16> rec_ring;
   std::atomic<std::uint64_t> rec_overflow{0};
   SpscRing<std::uint8_t, 1 << 14> rwu_ring;  // encoded RWU frames for the recorder
+  SpscRing<std::uint8_t, 1 << 14> cmd_ring;  // operator commands (server thread) for the recorder
   int rwu_listen_fd = -1;
   // per-cycle log for benchmarks (preallocated; written on exit)
   std::vector<ipc::CycleRecord> cycles;
@@ -273,6 +290,7 @@ void* control_thread(void*) {
   timer_settime(timer, TIMER_ABSTIME, &its, nullptr);
 
   std::int64_t release = first;
+  std::int64_t cpu_window_ns = now_ns(), proc_cpu_prev = process_cpu_ns();
   std::uint8_t out[proto::kMaxEncoded + 1];
   while (!g->stop.load(std::memory_order_relaxed)) {
     _pulse pulse{};
@@ -290,8 +308,14 @@ void* control_thread(void*) {
       g->stale_pulses.fetch_add(1, std::memory_order_relaxed);
       continue;
     }
-    // If we overran by whole periods, skip to the current slot (counted as misses).
-    while (wake_ns - release >= period_ns) release += period_ns;
+    // If we overran by whole periods, skip to the current slot. Each skipped
+    // slot produced no command, so it is reported as a deadline miss.
+    std::uint64_t skipped = 0;
+    while (wake_ns - release >= period_ns) {
+      release += period_ns;
+      ++skipped;
+    }
+    const std::int64_t cpu0 = thread_cpu_ns();
     if (g->opt.trace) TraceEvent(_NTO_TRACE_INSERTUSRSTREVENT, 100, "cycle-start");
 
     proto::CommandFrame cmd;
@@ -306,10 +330,23 @@ void* control_thread(void*) {
     // at our priority, so transmission is not delayed by lower-priority work.
     const ssize_t w = write(g->fd, out, len);
     const std::int64_t sent_ns = now_ns();
+    const std::int64_t cpu1 = thread_cpu_ns();
     {
       Lock l(g->mtx);
       g->core->note_sent(cmd.seq, sent_ns / 1000);
-      g->core->record_timing(CycleTiming{release / 1000, wake_ns / 1000, decided_ns / 1000, sent_ns / 1000});
+      CycleTiming ct{release / 1000, wake_ns / 1000, decided_ns / 1000, sent_ns / 1000};
+      ct.cpu = (cpu0 >= 0 && cpu1 >= cpu0) ? (cpu1 - cpu0) / 1000 : -1;
+      g->core->record_timing(ct);
+      if (skipped) g->core->note_skipped_slots(skipped);
+      // Process CPU (all threads of sg-controld), once a second.
+      if (sent_ns - cpu_window_ns >= 1000000000LL) {
+        const std::int64_t p = process_cpu_ns();
+        if (p >= 0 && proc_cpu_prev >= 0)
+          g->core->set_process_cpu(static_cast<float>(100.0 * static_cast<double>(p - proc_cpu_prev) /
+                                                      static_cast<double>(sent_ns - cpu_window_ns)));
+        proc_cpu_prev = p;
+        cpu_window_ns = sent_ns;
+      }
     }
     if (g->opt.trace) TraceEvent(_NTO_TRACE_INSERTUSRSTREVENT, 101, "cycle-end");
     // Proof of life for sg-supervisor, sent only after a complete cycle. A
@@ -409,11 +446,32 @@ int open_rwu_listener(int port) {
   return fd;
 }
 
+// Commands that change the controller's decisions are recorded with the
+// time they were applied, so sg-replay reproduces a hardware run exactly.
+void record_command(Micros t, const char* json) {
+  if (g->opt.record_path.empty()) return;
+  const std::size_t n = std::strlen(json);
+  if (n == 0 || n > 255 ||
+      !g->cmd_ring.push_block(reinterpret_cast<const std::uint8_t*>(&t), sizeof t, static_cast<std::uint8_t>(n),
+                              reinterpret_cast<const std::uint8_t*>(json)))
+    g->rec_overflow.fetch_add(1, std::memory_order_relaxed);
+}
+
 std::string handle_command(const char* json) {
   auto j = parse_flat_json(json);
   if (!j) return "malformed json";
   const std::string c = json_string(*j, "cmd");
   Lock l(g->mtx);
+  const Micros t = now_us();
+  // Operator commands: arm, disarm/stop, drive_mode, manual. The core
+  // enforces every rule (arming preconditions, dead-man, latch); this
+  // process only forwards them. Bounded work under the lock.
+  std::string err;
+  if (apply_operator_command(*g->core, *j, t, err)) {
+    record_command(t, json);
+    return err;
+  }
+  if (c == "set_demand" || c == "forecast") record_command(t, json);
   if (c == "set_demand") {
     g->core->set_demand_rpm(static_cast<float>(json_number(*j, "rpm", 0)));
   } else if (c == "forecast") {
@@ -460,6 +518,9 @@ void* server_thread(void*) {
       continue;
     }
     switch (static_cast<ipc::MsgType>(msg.hdr.type)) {
+      case ipc::MsgType::Ping:  // no lock, no core access: measures the kernel path only
+        MsgReply(rcvid, EOK, nullptr, 0);
+        break;
       case ipc::MsgType::GetSnapshot: {
         {
           Lock l(g->mtx);
@@ -536,6 +597,12 @@ void* recorder_thread(void*) {
       rec.command(t, line + "\"}");
       any = true;
     }
+    if (g->cmd_ring.pop_block(ts, sizeof ts, n, data)) {
+      Micros t;
+      std::memcpy(&t, ts, sizeof t);
+      rec.command(t, std::string(reinterpret_cast<const char*>(data), n));
+      any = true;
+    }
     if (!any) usleep(5000);
   }
   return nullptr;
@@ -587,6 +654,7 @@ int main(int argc, char** argv) {
     else if (a == "--demand" && more) o.demand_rpm = static_cast<float>(std::atof(argv[++i]));
     else if (a == "--trace") o.trace = true;
     else if (a == "--vehicle") o.vehicle = true;
+    else if (a == "--stand") o.stand = true;
     else if (a == "--rwu-port" && more) o.rwu_port = std::atoi(argv[++i]);
     else if (a == "--heartbeat") o.heartbeat = true;
     else if (a == "--run-as" && more) {
@@ -610,6 +678,14 @@ int main(int argc, char** argv) {
   }
 
   if (o.vehicle) apply_vehicle_profile(shared.cfg);
+  if (o.stand) {
+    if (!o.vehicle) {
+      std::fprintf(stderr, "sg-controld: --stand needs --vehicle\n");
+      return 2;
+    }
+    shared.cfg.vehicle.stand_test = true;
+    std::fprintf(stderr, "sg-controld: STAND TEST: line taken as centred, AUTO drives straight. Wheels off the ground only.\n");
+  }
   if (calibrated) {
     if (!line_calibration_usable(calib.vehicle.line)) {
       std::fprintf(stderr, "sg-controld: line white/black must differ by >= 200 counts on every channel\n");
@@ -634,6 +710,9 @@ int main(int argc, char** argv) {
   shared.cfg.control_period = from_ms(o.period_ms);
   shared.core = std::make_unique<ControlCore>(shared.cfg, DataSource::Hardware);
   shared.core->set_timing_measured(true);
+  // --demand is the AUTO cruise speed. It never moves the car by itself:
+  // the controller starts STOPPED and disarmed (operator.hpp), also after a
+  // restart by sg-supervisor.
   shared.core->set_demand_rpm(o.demand_rpm);
   shared.cycles.resize(o.cycle_csv.empty() ? 0 : 200000);  // ~66 min at 50 Hz
 
@@ -693,6 +772,12 @@ int main(int argc, char** argv) {
   }
 
   pthread_t rx, ctl, srv, rec;
+  {
+    // The start-up cruise demand, so a replay of this recording starts alike.
+    char dem[64];
+    std::snprintf(dem, sizeof dem, "{\"cmd\":\"set_demand\",\"rpm\":%.3f}", static_cast<double>(o.demand_rpm));
+    record_command(now_us(), dem);
+  }
   pthread_create(&rx, nullptr, rx_thread, nullptr);
   pthread_create(&ctl, nullptr, control_thread, nullptr);
   pthread_create(&srv, nullptr, server_thread, nullptr);

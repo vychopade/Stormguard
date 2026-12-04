@@ -42,7 +42,7 @@ struct Truth {
   double ir_present = 1.0;
 };
 
-enum class FaultKind { None, Stale, Invalid, Spike, Stuck, Offset, Disconnect };
+enum class FaultKind { None, Stale, Invalid, Spike, Stuck, Offset, Disconnect, Duplicate, Delay };
 FaultKind fault_kind_from(const std::string& s);
 const char* fault_kind_name(FaultKind k);
 
@@ -70,6 +70,18 @@ class SimWorld {
     corrupt_rate_ = rate;
     corrupt_until_ = now + from_seconds(duration_s);
   }
+  /// Every frame (both directions) is sent twice, and every 4th frame is
+  /// followed by a replay of the frame sent three frames earlier (stale,
+  /// out of order). CRC-valid: only sequence checks can catch it.
+  void link_duplicate(double duration_s, Micros now) { dup_until_ = now + from_seconds(duration_s); }
+  /// Extra one-way latency in both directions (ms), order preserved.
+  void link_delay(double ms, double duration_s, Micros now) {
+    delay_us_ = from_ms(ms);
+    delay_until_ = now + from_seconds(duration_s);
+  }
+  /// Host -> MCU only: the controller stops sending (crashed or hung
+  /// process, as the MCU sees it). MCU -> host keeps flowing.
+  void host_silent(double duration_s, Micros now) { host_silent_until_ = now + from_seconds(duration_s); }
 
   /// Switches the world to the car (two wheels, line sensors, ToF, Motoron)
   /// with weather sensing moved to a Roadside Weather Unit whose frames
@@ -147,6 +159,9 @@ class SimWorld {
   Micros link_drop_until_ = 0;
   Micros corrupt_until_ = 0;
   double corrupt_rate_ = 0.0;
+  Micros dup_until_ = 0, delay_until_ = 0, delay_us_ = 0, host_silent_until_ = 0;
+  std::uint32_t dup_count_[2] = {0, 0};
+  std::vector<std::uint8_t> dup_hist_[2][3];  ///< last three frames per direction
   Micros last_step_ = 0;
   Micros tx_free_host_ = 0, tx_free_mcu_ = 0;  ///< UART serialisation
 };

@@ -2,7 +2,9 @@
 #include "stormguard/control_core.hpp"
 
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
+#include <cstring>
 
 namespace sg {
 
@@ -29,6 +31,7 @@ ControlCore::ControlCore(const CoreConfig& cfg, DataSource source)
       hazard_(cfg),
       sup_(cfg.supervisor),
       ctl_(cfg.control),
+      op_(cfg.op),
       guide_(cfg.vehicle),
       diff_(cfg.vehicle, cfg.control) {
   prev_health_.fill(Health::Missing);
@@ -205,8 +208,20 @@ proto::CommandFrame ControlCore::tick(Micros now) {
                 : LineReading{};
     GuidanceInputs gi;
     gi.now = now;
-    gi.driving = sup_.mode() != Mode::SafeStop && sup_.mode() != Mode::EStop;
+    gi.driving = sup_.mode() != Mode::SafeStop && sup_.mode() != Mode::EStop &&
+                 op_.mode() != DriveMode::Stopped;
     gi.demand_rpm = demand_rpm_;
+    gi.manual = op_.mode() == DriveMode::Manual;
+    gi.manual_forward = op_.manual_forward();
+    gi.manual_turn = op_.manual_turn();
+    gi.max_rpm = cfg_.control.max_rpm;
+    // Lateral grip scales like the traction-limited acceleration: with the
+    // envelope, mu_assumed / mu_dry; without it, the mode's accel ratio.
+    const float lat_scale =
+        ec.enabled ? env_.accel_scale
+                   : cfg_.control.limits[static_cast<std::size_t>(sup_.mode())].accel_rpm_s /
+                         std::fmax(cfg_.control.limits[0].accel_rpm_s, 1.0f);
+    gi.lat_accel_max_mps2 = cfg_.vehicle.lat_accel_dry_mps2 * lat_scale;
     gi.line = line_;
     gi.range_usable = est_.usable(Channel::Range);
     gi.range_m = est_.channel(Channel::Range).value;
@@ -220,9 +235,14 @@ proto::CommandFrame ControlCore::tick(Micros now) {
   in.link_alive = alive;
   in.estop = alive && (est_.estop_sense() || !est_.motor_power_present() || (car && est_.motor_no_power()));
   in.driver_fault = alive && est_.driver_fault();
-  in.line_lost = car && guidance_.line_lost;
-  in.mcu_failsafe = false;  // MCU failsafe is a consequence of link loss; reported, not an input
+  in.line_lost = car && op_.mode() == DriveMode::Auto && guidance_.line_lost;
+  // The MCU reports its own failsafe (its command watchdog tripped, e.g.
+  // because this process stalled or its frames stopped arriving). The host
+  // treats that as a link loss: SAFE STOP, which latches the operating mode
+  // and sends motor_enable clear, the only thing that re-arms the MCU.
+  in.mcu_failsafe = alive && est_.mcu_failsafe();
   const Mode mode = sup_.update(in, now, log_);
+  if (car) op_.update(mode, sup_.reason(), in.line_lost, now, log_);
   track_health_events(now);
 
   // 4. Control.
@@ -230,15 +250,21 @@ proto::CommandFrame ControlCore::tick(Micros now) {
   if (car) {
     track_vehicle_events(now);
     const bool both = wl_ok && wr_ok;
-    const float fwd_demand = (mode == Mode::SafeStop || mode == Mode::EStop) ? 0.0f : guidance_.forward_demand_rpm;
-    last_out_ = ctl_.step(mode, fwd_demand, both ? 0.5f * (wl + wr) : 0.0f, both, dt,
+    // STOPPED (or just latched this cycle) brakes like SAFE STOP and then
+    // de-energises the motors; the safety ladder itself is unchanged.
+    const bool stopped = op_.mode() == DriveMode::Stopped;
+    const Mode ctl_mode = stopped && severity(mode) < severity(Mode::SafeStop) ? Mode::SafeStop : mode;
+    const bool halt = ctl_mode == Mode::SafeStop || ctl_mode == Mode::EStop;
+    const float fwd_demand = halt ? 0.0f : guidance_.forward_demand_rpm;
+    last_out_ = ctl_.step(ctl_mode, fwd_demand, both ? 0.5f * (wl + wr) : 0.0f, both, dt,
                           ec.enabled ? &env_ : nullptr);
-    last_out_.demand_rpm = demand_rpm_;
-    const float steer = (mode == Mode::SafeStop || mode == Mode::EStop) ? 0.0f : guidance_.steer_rpm;
+    last_out_.demand_rpm = guidance_.requested_rpm;
+    const float steer = halt ? 0.0f : guidance_.steer_rpm;
     wheels_ = diff_.step(last_out_.pwm, steer, wl, wr, both, dt, last_out_.motor_enable);
     if (both) odometer_m_ += std::fabs(rpm_to_mps(0.5f * (wl + wr), cfg_.vehicle.wheel_diameter_m)) * dt;
     c.pwm = static_cast<std::int16_t>(std::lround(wheels_.left));
     c.pwm_r = static_cast<std::int16_t>(std::lround(wheels_.right));
+    explain_restriction(mode);
   } else {
     const auto& ws = est_.channel(Channel::WheelSpeed);
     last_out_ = ctl_.step(mode, demand_rpm_, ws.value, wl_ok, dt, ec.enabled ? &env_ : nullptr);
@@ -249,6 +275,140 @@ proto::CommandFrame ControlCore::tick(Micros now) {
   c.motor_enable = last_out_.motor_enable ? 1 : 0;
   c.lamp = static_cast<std::uint8_t>(lamp_for(mode));
   return c;
+}
+
+namespace {
+OpResult bench_refusal() {
+  OpResult r;
+  r.ok = false;
+  std::snprintf(r.why, sizeof r.why, "operating modes need the vehicle profile");
+  return r;
+}
+void log_refusal(EventLog& log, Micros now, const OpResult& r) {
+  if (!r.ok) log.push(now, EventSeverity::Warning, "op_refused", "%s", r.why);
+}
+}  // namespace
+
+OpResult ControlCore::op_arm(Micros now) {
+  if (!cfg_.vehicle.enabled) return bench_refusal();
+  const OpResult r = op_.arm(sup_.mode(), sup_.reason(), sup_.recovery_remaining(now), link_.alive, now, log_);
+  log_refusal(log_, now, r);
+  return r;
+}
+
+OpResult ControlCore::op_disarm(Micros now) {
+  if (!cfg_.vehicle.enabled) return bench_refusal();
+  return op_.disarm(now, log_);
+}
+
+OpResult ControlCore::op_set_mode(DriveMode m, Micros now) {
+  if (!cfg_.vehicle.enabled) return bench_refusal();
+  const DriveMode before = op_.mode();
+  const OpResult r = op_.set_mode(m, now, log_);
+  log_refusal(log_, now, r);
+  // Entering AUTO restarts the line timer (a fresh grace period) and the
+  // obstacle hold; the differential loop starts from zero.
+  if (r.ok && m != before && m == DriveMode::Auto) {
+    guide_.reset();
+    diff_.reset();
+  }
+  return r;
+}
+
+OpResult ControlCore::op_manual(float throttle, float turn, float speed, Micros now) {
+  if (!cfg_.vehicle.enabled) return bench_refusal();
+  return op_.manual(throttle, turn, speed, now, log_);
+}
+
+namespace {
+const char* envelope_phrase(const Envelope& e) {
+  const char* d = e.driver;
+  if (std::strcmp(d, "film_frozen") == 0) return "surface film inferred frozen";
+  if (std::strcmp(d, "freeze_predicted") == 0) return "elevated icing risk: surface predicted to reach 0 C";
+  if (std::strcmp(d, "moisture_cold") == 0) return "moisture on a near-freezing surface";
+  if (std::strcmp(d, "moisture") == 0) return "moisture on the surface";
+  if (std::strcmp(d, "low_confidence") == 0) return "road weather stale or uncertain";
+  if (std::strcmp(d, "wet_below_zero") == 0) return "wet surface below 0 C";
+  if (std::strcmp(d, "wet") == 0) return "wet surface";
+  return "road state";
+}
+}  // namespace
+
+void ControlCore::explain_restriction(Mode mode) {
+  DriveState& d = drive_;
+  d.op = op_.status();
+  const float maxr = std::fmax(cfg_.control.max_rpm, 1.0f);
+  const Guidance& g = guidance_;
+  d.requested_rpm = g.requested_rpm;
+  const float req = std::fabs(g.requested_rpm);
+  const bool manual = op_.mode() == DriveMode::Manual;
+
+  // Each candidate limit, in rpm of forward speed magnitude.
+  float permitted = req;
+  ShortName binding = "none";
+  const auto take = [&](float cap, const char* name) {
+    if (cap >= 0.0f && cap < permitted - 0.25f) {
+      permitted = cap;
+      binding = name;
+    }
+  };
+  const bool halt_ladder = mode == Mode::SafeStop || mode == Mode::EStop;
+  const bool stopped = op_.mode() == DriveMode::Stopped;
+  if (halt_ladder) take(0.0f, "safety_stop");
+  else if (stopped) take(0.0f, "stopped");
+  else {
+    take(last_out_.cap_rpm, cfg_.envelope.enabled ? "envelope" : "mode_cap");
+    // Guidance limits (obstacle, curve, line search, lateral, reverse): its
+    // output already is the minimum, and its limiter names the binding one.
+    if (std::strcmp(g.limiter, "demand") != 0) {
+      const char* name = g.limiter;
+      if (std::strcmp(name, "obstacle_hold") == 0) name = "obstacle";
+      take(std::fabs(g.forward_demand_rpm), name);
+    }
+  }
+  d.permitted_rpm = permitted;
+  d.binding = binding;
+  d.requested_pct = 100.0f * req / maxr;
+  d.permitted_pct = 100.0f * permitted / maxr;
+
+  char why[160] = {};
+  const char* b = binding;
+  if (std::strcmp(b, "safety_stop") == 0) {
+    std::snprintf(why, sizeof why, "%s (%s)", mode_name(mode), mode_reason_name(sup_.reason()));
+  } else if (std::strcmp(b, "stopped") == 0) {
+    std::snprintf(why, sizeof why, "STOPPED, %s (last stop: %s)", op_.armed() ? "armed" : "not armed",
+                  latch_cause_name(op_.status().latch));
+  } else if (std::strcmp(b, "envelope") == 0) {
+    std::snprintf(why, sizeof why, "%s; assumed mu %.2f, estimated braking %.0f%% of dry", envelope_phrase(env_),
+                  // Rounded half-up like the console's toFixed(2), so both show the same μ.
+                  std::round(static_cast<double>(env_.mu_assumed) * 100.0) / 100.0,
+                  static_cast<double>(env_.accel_scale * 100.0f));
+  } else if (std::strcmp(b, "mode_cap") == 0) {
+    std::snprintf(why, sizeof why, "%s speed cap", mode_name(mode));
+  } else if (std::strcmp(b, "obstacle") == 0) {
+    std::snprintf(why, sizeof why, "%s %.2f m ahead; must stop within %.2f m at the envelope's braking",
+                  g.obstacle_hold ? "holding: object" : "object",
+                  static_cast<double>(g.free_m + cfg_.vehicle.obstacle_margin_m),
+                  static_cast<double>(std::fmax(g.free_m, 0.0f)));
+  } else if (std::strcmp(b, "range_sensor") == 0) {
+    std::snprintf(why, sizeof why, "range sensor unusable: fixed low cap");
+  } else if (std::strcmp(b, "curve") == 0) {
+    std::snprintf(why, sizeof why, "curve slow-down (line offset %.2f)", static_cast<double>(line_.position));
+  } else if (std::strcmp(b, "line_search") == 0) {
+    std::snprintf(why, sizeof why, "line missing for %lld ms: searching at crawl speed",
+                  static_cast<long long>(g.line_missing_for / kMicrosPerMs));
+  } else if (std::strcmp(b, "lateral") == 0) {
+    std::snprintf(why, sizeof why, "turn limited to %.2f m/s2 lateral (scaled by assumed grip)",
+                  static_cast<double>(g.lat_limit_mps2));
+  } else if (std::strcmp(b, "reverse_cap") == 0) {
+    std::snprintf(why, sizeof why, "reverse limited: no rear obstacle sensor");
+  } else if (manual && op_.status().deadman_released) {
+    std::snprintf(why, sizeof why, "none (dead-man released: no drive key held)");
+  } else {
+    std::snprintf(why, sizeof why, "none");
+  }
+  std::snprintf(d.restriction, sizeof d.restriction, "Requested %.0f%%. Permitted %.0f%%. Restriction: %s.",
+                static_cast<double>(d.requested_pct), static_cast<double>(d.permitted_pct), why);
 }
 
 void ControlCore::record_timing(const CycleTiming& t) {
@@ -264,6 +424,7 @@ void ControlCore::record_timing(const CycleTiming& t) {
     s2d_.record(t.decided - pending_rx_for_decision_);
     pending_rx_for_decision_ = -1;
   }
+  if (t.cpu >= 0) cpu_.record(t.cpu);
   if (t.sent - t.release > cfg_.control_deadline) ++deadline_misses_;
 }
 
@@ -274,7 +435,9 @@ void ControlCore::reset_timing() {
   s2d_.reset();
   d2tx_.reset();
   rtt_.reset();
+  cpu_.reset();
   deadline_misses_ = 0;
+  skipped_slots_ = 0;
 }
 
 void ControlCore::fill_snapshot(Snapshot& s) const {
@@ -298,6 +461,7 @@ void ControlCore::fill_snapshot(Snapshot& s) const {
   s.envelope_enabled = cfg_.envelope.enabled;
   s.envelope = env_;
   s.car.enabled = cfg_.vehicle.enabled;
+  s.car.stand_test = cfg_.vehicle.enabled && cfg_.vehicle.stand_test;
   if (s.car.enabled) {
     s.car.line = line_;
     s.car.guidance = guidance_;
@@ -313,6 +477,8 @@ void ControlCore::fill_snapshot(Snapshot& s) const {
     s.car.motor_timeout = est_.motor_timeout();
     s.car.vbat_v = est_.vbat_v();
     s.car.rwu = rwu_;
+    s.drive = drive_;
+    s.drive.op = op_.status_at(last_tick_);
   }
   s.forecast = forecast_;
   s.link = link_;
@@ -323,7 +489,10 @@ void ControlCore::fill_snapshot(Snapshot& s) const {
   s.timing.decision_to_tx = d2tx_.summary();
   s.timing.link_rtt = rtt_.summary();
   s.timing.cycles = exec_.count();
+  s.timing.cpu = cpu_.summary();
   s.timing.deadline_misses = deadline_misses_;
+  s.timing.skipped_slots = skipped_slots_;
+  s.timing.process_cpu_pct = process_cpu_pct_;
   s.timing.deadline = cfg_.control_deadline;
   s.timing.measured = timing_measured_;
   s.event_next = log_.next_seq();

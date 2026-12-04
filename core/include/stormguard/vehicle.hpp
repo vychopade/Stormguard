@@ -52,6 +52,14 @@ struct GuidanceInputs {
   float range_m = 0.0f;
   float speed_rpm = 0.0f;             ///< measured forward speed (mean of both wheels)
   float accel_rpm_s = 400.0f;         ///< envelope acceleration limit (also the assumed braking)
+  // Operating mode (operator.hpp). AUTO follows the line at demand_rpm;
+  // MANUAL takes the operator's request instead. Both go through the same
+  // obstacle, lateral-acceleration and (in ControlCore) envelope limits.
+  bool manual = false;
+  float manual_forward = 0.0f;        ///< -1..1 of max_rpm, after the dead-man and speed slider
+  float manual_turn = 0.0f;           ///< -1 (left) .. +1 (right)
+  float max_rpm = 110.0f;
+  float lat_accel_max_mps2 = 0.8f;    ///< envelope-scaled lateral acceleration limit
 };
 
 struct Guidance {
@@ -65,6 +73,11 @@ struct Guidance {
   float stop_distance_m = 0.0f;       ///< at the measured speed and the envelope's deceleration
   float free_m = -1.0f;               ///< range minus margin (< 0: no target)
   ShortName limiter = "demand";     ///< what currently limits forward speed
+  bool line_search = false;           ///< AUTO: line missing, bounded search in progress
+  float requested_rpm = 0.0f;         ///< operator request before any limit (signed)
+  float lat_cap_rpm = -1.0f;          ///< < 0: lateral limit not active
+  float lat_accel_mps2 = 0.0f;        ///< v * omega of the command after limiting
+  float lat_limit_mps2 = 0.0f;        ///< the limit in force
 };
 
 class VehicleGuidance {

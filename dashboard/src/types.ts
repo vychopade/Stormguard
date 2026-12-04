@@ -36,11 +36,13 @@ export interface Telemetry {
   };
   envelope?: Envelope;
   car?: Car;
+  drive?: Drive;
   forecast: { valid: boolean; age_s?: number; issued_unix?: number; precip_prob_1h?: number; precip_mm_1h?: number; temp_min_3h_c?: number; freezing_precip?: boolean; alert_level?: number; from_cache?: boolean };
   link: { alive: boolean; age_ms: number | null; frames_ok: number; crc_errors: number; framing_errors: number; seq_gaps: number; losses: number; last_loss_detect_ms: number };
   timing: {
     measured: boolean; cycles: number; deadline_us: number; deadline_misses: number;
     jitter_us: Summary; wake_latency_us: Summary; exec_us: Summary; sensor_to_decision_us: Summary; decision_to_tx_us: Summary; link_rtt_us: Summary;
+    cpu_us?: Summary; skipped_slots?: number; process_cpu_pct?: number | null;
   };
   event_next: number;
 }
@@ -53,12 +55,23 @@ export interface Envelope {
 
 /** Present only when the runtime runs the car profile (core/src/telemetry.cpp). */
 export interface Car {
-  line: { valid: boolean; seen: boolean; position: number; darkness: number[]; lost: boolean; missing_ms: number };
+  line: { valid: boolean; seen: boolean; position: number; darkness: number[]; lost: boolean; missing_ms: number; stand_test?: boolean };
   range_m: number | null; obstacle_hold: boolean; range_fallback: boolean; obstacle_cap_rpm: number | null;
   stop_distance_m: number; free_m: number | null; forward_demand_rpm: number; steer_rpm: number; limiter: string;
   left_rpm: number; right_rpm: number; pwm_left: number; pwm_right: number; pwm_applied_left: number; pwm_applied_right: number;
   speed_mps: number; odometer_m: number; motor_no_power: boolean; motor_timeout: boolean; vbat_v: number | null;
   rwu: { alive: boolean; age_ms: number | null; frames: number; seq_gaps: number; losses: number };
+  lat_accel_mps2?: number; lat_limit_mps2?: number; line_search?: boolean;
+}
+
+export type DriveMode = 'stopped' | 'manual' | 'auto';
+/** Operating mode, arming and the restriction line (car profile, core/src/operator.cpp). */
+export interface Drive {
+  mode: DriveMode; armed: boolean; latch: string;
+  throttle: number; turn: number; speed: number; deadman_released: boolean; manual_age_ms: number | null;
+  arms: number; latches: number; rejected: number;
+  requested_rpm: number; permitted_rpm: number; requested_pct: number; permitted_pct: number;
+  binding: string; restriction: string;
 }
 
 export interface EventT { type: 'event'; seq: number; t: number; severity: 'info' | 'warning' | 'critical'; code: string; text: string; source: Source }

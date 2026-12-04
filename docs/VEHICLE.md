@@ -67,9 +67,9 @@ against.
 | 2 | 3 A slow-blow fuse; cells out for storage | Short / overload | Removes motor power | All software |
 | 3 | RP2350 hardware watchdog + L298N enable pull-downs | Core 0 loop stalls 250 ms, or the Pico resets or loses power | Pico resets; GPIOs float; pull-downs switch both bridges off | Pi, Pico firmware |
 | 4 | McuSafety stall cut | Wheel driven > 65 % but not turning for 0.5 s | Drive cut until QNX releases | Pi |
-| 5 | Pico command watchdog | No valid frame from the Pi for 200 ms | Ramps PWM to 0, lamps flash red | Pi |
+| 5 | Pico command watchdog and sequence window | No accepted frame from the Pi for 200 ms (duplicates, old or out-of-window sequence numbers are not accepted) | Ramps PWM to 0, lamps flash red; re-enables only after 5 in-order stop commands | Pi |
 | 6 | Pico core-1 heartbeat | Sensor core stalls 1 s | All sensor channels flagged invalid | Pi |
-| 7 | QNX supervisor | Link loss, E-stop sense, driver fault, stale sensors, line lost, obstacle | Mode ladder to SAFE STOP / E-STOP with a reason | — |
+| 7 | QNX supervisor and operating-mode latch | Link loss or MCU failsafe, E-stop sense, driver fault, stale sensors, line lost (AUTO), operator lost (MANUAL) | Mode ladder to SAFE STOP / E-STOP with a reason; STOPPED and disarmed until the operator arms again (`docs/OPERATING_MODES.md`) | — |
 | 8 | Obstacle governor | ToF distance inside the envelope's stopping distance + margin | Caps speed so the car can stop before the object | — |
 | 9 | Adaptive envelope | Estimated risk | Lowers the speed and acceleration caps | — |
 
@@ -93,7 +93,11 @@ QNX design is shown and measured.
 5. **Line follower.** Position −1…+1 from the 3 reflectance channels
    (weighted centroid after per-channel calibration). PD steering gives a
    differential term; forward speed is reduced with |position| so curves
-   are taken slower. Line lost for 300 ms → SAFE STOP (`line_lost`).
+   are taken slower, and steering respects a lateral-acceleration limit
+   scaled by the assumed grip. A line gap up to 150 ms is coasted; then the
+   car searches toward the last-seen side at 25 rpm; after 900 ms →
+   SAFE STOP (`line_lost`), latched. In MANUAL the operator's request
+   replaces line following; everything below still applies.
 6. **Obstacle governor.** Stopping distance at the current speed is
    `v²/(2·a_env) + v·t_latency`, with `a_env` the envelope's acceleration
    limit in m/s². The speed cap is the largest speed whose stopping

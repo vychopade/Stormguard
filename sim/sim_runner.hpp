@@ -64,6 +64,8 @@ class SimRunner {
 
  private:
   void record_demand(double rpm);
+  /// Applies and records an operator command (arm, drive_mode, manual, ...).
+  void op_command(const FlatJson& j);
   void apply_step(const ScenarioStep& st);
   void evaluate(const ScenarioStep& st);
   void drain_events();
@@ -82,6 +84,12 @@ class SimRunner {
   std::size_t next_step_ = 0;
   std::uint64_t event_seq_ = 0;
   std::vector<ExpectResult> results_;
+  // Scenario `manual ... for=S`: the console's 20 Hz command stream.
+  FlatJson manual_cmd_;
+  Micros manual_until_ = -1;     ///< >= 0 while the console streams
+  Micros manual_hold_until_ = 0; ///< key held until then
+  Micros manual_next_ = 0;
+  std::string last_op_error_;
 };
 
 }  // namespace sg::sim

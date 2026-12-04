@@ -18,9 +18,10 @@ Entry for the QNX Global Hackathon, Automotive & Mobility.
 
 | Part | State |
 |---|---|
-| Safety core (estimator, hazard engine, envelope, supervisor, guidance, controllers, MCU safety, protocol v3) | Done. 78 unit test cases, 10 scenario tests and 10 exact-replay tests pass under gcc, clang and ASan + UBSan |
-| Predictive vs reactive envelope | Done in simulation: the car in freezing drizzle, overspeed exposure 4843.5 → 9.2 rpm·s at 81 % of the reactive safe mobility, with the roadside unit as built (no IR sensor) (`benchmarks/policy_comparison.md`) |
-| Simulator (track, line sensors, ToF, roadside weather stream), record/replay | Done |
+| Safety core (estimator, hazard engine, envelope, supervisor, guidance, controllers, MCU safety, protocol v3) | Done. 101 unit test cases, 12 scenario tests and 12 exact-replay tests pass under gcc, clang and ASan + UBSan |
+| Predictive vs reactive envelope | Done in simulation: the car in freezing drizzle, overspeed exposure 4850.9 → 1.5 rpm·s at 81 % of the reactive safe mobility, with the roadside unit as built (no IR sensor) (`benchmarks/policy_comparison.md`) |
+| Operating modes STOPPED / MANUAL / AUTO, ARM and fault latch, manual driving (keyboard, pad, gamepad) through the same safety layers | Done in simulation and tests (`docs/OPERATING_MODES.md`). **Not yet run on QNX or the car** |
+| Simulator (track, line sensors, ToF, roadside weather stream, link and sensor fault injection), record/replay | Done |
 | Console and bridge (incl. RWU serial → car forwarding) | Done. Screenshots in `docs/img/` |
 | Pico 2 firmware (`car`, `rwu`) | Builds. **Not yet run on hardware** |
 | QNX runtime (`sg-controld --vehicle`, `sg-telemetryd`, `sg-devd` serving `/dev/stormguard`, `sg-supervisor`, `sg-load`) | Builds with QNX SDP 8.0 for aarch64le and x86_64; in an x86_64 QNX 8.0 VM on 2026-12-04 all unit tests passed (77/77 at the time) and the on-target feature test passes every check (crash and hang restarts, least privilege). **Not yet run on a Pi** |
@@ -58,12 +59,20 @@ acceptance criteria.
    200 ms of silence ramps the wheels down. If the Pico itself hangs, its
    hardware watchdog resets it after 250 ms and pull-down resistors switch
    the L298N off. The E-stop cuts motor power in hardware.
-5. The **console** shows the mode, the explanation and its factors, the
+5. The car starts **STOPPED and disarmed**. The operator arms it and picks
+   **MANUAL** (WASD, on-screen pad or gamepad, with a dead-man) or **AUTO**
+   (line following). Both go through the same envelope, obstacle governor
+   and watchdogs. Any critical stop (E-stop, link loss, driver fault, lost
+   line, lost operator) latches: the car stays stopped until it is armed
+   again (`docs/OPERATING_MODES.md`).
+6. The **console** shows the mode, the explanation and its factors, the
+   requested and permitted speed with the reason for the difference, the
    envelope, the car's line, range and wheel speeds, and the event log.
 
 Read next:
 
 * [`docs/HAZARD_MODEL.md`](docs/HAZARD_MODEL.md): the rules and their limits
+* [`docs/OPERATING_MODES.md`](docs/OPERATING_MODES.md): operating modes, arming, graded safety states
 * [`docs/QNX.md`](docs/QNX.md): the QNX design
 * [`docs/DECISIONS.md`](docs/DECISIONS.md): why it is built this way
 
@@ -98,7 +107,13 @@ temperature, water and faults:
 ./build/sim/sg-sim --interactive --port 7600
 ```
 
-Sanitizers: `cmake -S . -B build-asan -DSG_SANITIZE=ON`.
+Every check that runs without hardware (Release, ASan + UBSan, clang,
+QNX stub type-check, dashboard; `--tidy` adds clang-tidy, `--firmware` the
+Pico builds), with a PASS / FAIL / SKIP summary:
+
+```sh
+scripts/validate_all.sh
+```
 
 ## Build for QNX 8.0
 

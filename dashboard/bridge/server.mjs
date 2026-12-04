@@ -34,7 +34,13 @@ const DIST = join(here, '..', 'dist');
 const HISTORY = 3000; // 5 min of 10 Hz telemetry
 
 // Commands the UI may send. Anything else is dropped here, before the runtime.
-const ALLOWED = new Set(['set_demand', 'sim_set', 'fault', 'clear_fault', 'estop', 'reset_timing', 'inject_link_drop']);
+const ALLOWED = new Set(['set_demand', 'sim_set', 'fault', 'clear_fault', 'estop', 'reset_timing', 'inject_link_drop',
+  'arm', 'disarm', 'stop', 'drive_mode', 'manual']);
+// The browser that last sent a manual command. If it disconnects, the bridge
+// zeroes the request at once instead of waiting for the controller's
+// dead-man (300 ms); the controller still disarms after 1.5 s without
+// commands, so a dead bridge is covered too.
+let driver = null;
 
 const history = [];
 let lastProcesses = null; // latest sg-supervisor process table (QNX runtime only)
@@ -142,7 +148,13 @@ wss.on('connection', (ws) => {
     if (!j || !ALLOWED.has(j.cmd)) return;
     // Flatten to the runtime's flat-JSON command format.
     const flat = Object.fromEntries(Object.entries(j).filter(([, v]) => ['string', 'number', 'boolean'].includes(typeof v)));
+    if (j.cmd === 'manual') driver = ws;
     if (sock && runtimeUp) sock.write(JSON.stringify(flat) + '\n');
+  });
+  ws.on('close', () => {
+    if (driver !== ws) return;
+    driver = null;
+    if (sock && runtimeUp) sock.write(JSON.stringify({ cmd: 'manual', throttle: 0, turn: 0 }) + '\n');
   });
 });
 

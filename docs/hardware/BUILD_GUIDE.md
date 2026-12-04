@@ -481,6 +481,6 @@ Only after T12, T13 and T14 have passed (`COMPONENT_TESTING.md`).
    box goes on a **straight** (the ToF cannot see round curves).
 4. **Run order:** E-stop pressed → start StormGuard (with your calibration
    options) → console HARDWARE, all `alive` → car on the line → release
-   E-stop → demand 20 rpm. Raise only when it tracks the line.
+   E-stop → speed 20 rpm, ARM, Line following. Raise only when it tracks the line.
 5. Stand by the E-stop with the car in reach. Continue with
    [`INTEGRATION_GUIDE.md`](INTEGRATION_GUIDE.md).

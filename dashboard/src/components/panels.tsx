@@ -239,7 +239,7 @@ export function VehiclePanel({ tm, readOnly }: { tm: Telemetry; readOnly: boolea
   return (
     <Section title="Drive" aside={`cap ${fmt(v.cap_rpm, 0)} rpm`}>
       <div class="ctl-row">
-        <label for="demand">Driver demand</label>
+        <label for="demand">{tm.car ? 'Line-following speed' : 'Driver demand'}</label>
         <input id="demand" type="range" min={0} max={150} step={1} value={shown} disabled={readOnly} onInput={(e) => onInput(Number((e.target as HTMLInputElement).value))} />
         <span class="num r">{shown.toFixed(0)}</span>
       </div>

@@ -1,0 +1,44 @@
+# Communication faults between the QNX controller and the I/O MCU.
+# Demonstrates: corrupted bytes are dropped by the CRC and the car keeps
+# driving; duplicated and replayed (stale, out-of-order) frames pass the CRC
+# but are rejected by the MCU's sequence window; extra latency inside the
+# budget is tolerated, latency beyond it is a link loss; a controller that
+# stops sending (crash or hang, as the MCU sees it) trips the MCU watchdog
+# and the host latches STOPPED. Every recovery needs an explicit ARM.
+name: Vehicle link faults
+description: Corruption, duplicates and replays, latency and a silent controller on the UART link.
+profile: vehicle
+seed: 37
+duration: 110
+
+0    set air_temp=8.0 humidity=55 pressure=1015 surface_temp=9.0 wetness=0 demand=90 ir_present=0
+6    arm
+6    drive auto
+12   expect speed_mps>=0.25 mode=normal crc_errors<=0
+# 1 % of bytes get a flipped bit for 6 s (both directions).
+14   fault link kind=spike value=0.01 duration=6
+19   expect crc_errors>=5 link=alive drive=auto speed_mps>=0.2
+# Every frame twice plus stale replays, for 6 s.
+24   fault link kind=duplicate duration=6
+29   expect mcu_rejected>=100 link=alive drive=auto speed_mps>=0.2 mcu_failsafe=false
+# 60 ms extra one-way latency: inside the 150 ms link budget.
+34   fault link kind=delay value=60 duration=6
+39   expect link=alive drive=auto mode=normal speed_mps>=0.12
+# 400 ms latency: the first gap exceeds the budget -> link loss, latched.
+44   fault link kind=delay value=400 duration=3
+44.5 expect mode=safe_stop drive=stopped latch=link_loss
+46   expect speed_mps<=0.05
+54   expect link=alive drive=stopped speed_mps<=0.02
+55   arm
+55   drive auto
+62   expect speed_mps>=0.25
+# Controller stops sending for 1 s (crash or hang): the MCU watchdog stops
+# the wheels on its own; the host sees the MCU's failsafe and latches.
+65   fault host kind=disconnect duration=1
+65.4 expect mcu_failsafe=true mode=safe_stop drive=stopped latch=link_loss
+67   expect speed_mps<=0.02
+75   expect mcu_failsafe=false mode=normal drive=stopped speed_mps<=0.02
+76   arm
+76   drive auto
+84   expect speed_mps>=0.25
+100  expect collision=false lateral<=0.03
