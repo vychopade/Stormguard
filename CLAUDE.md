@@ -95,8 +95,6 @@ the script, not the SVGs, and re-run it.
 
 ### Outstanding validation (as of 2026-12-04; nothing below has run)
 
-* Rebuild the QNX binaries with `qcc` on the owner's PC: the calibration
-  options in `qnx/controld/main.cpp` were only type-checked here.
 * QNX serial console on Pi pins 8/10 (`QNX_DEPLOYMENT.md` §5) before wiring
   the UART.
 * On arrival: FIT0450 pinout and encoder high level (T6a), counts per wheel

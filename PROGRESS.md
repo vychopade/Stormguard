@@ -23,7 +23,7 @@ github.com/vychopade/stormguard (Apache-2.0); CI runs on every push to main.
 | Console end to end | sg-sim (vehicle profile) → bridge → browser; redesigned console (2026-12-04) renders in both themes and at phone width with no console errors; runtime-disconnected banner checked | Works. Screenshots in `docs/img/` (vehicle freeze scenario at about 2:02; before: `console-before-redesign.png`) |
 | Bench report tool | `scripts/bench/test_report.py` on a hand-written fixture | pass |
 | Hardware tools | `hw_tools` ctest (`scripts/hw/test_hw_tools.py`): `sgframes.py` decodes a sim `.sglog`, finds the E-stop transitions and latency, counts a corrupted frame as a CRC error; `rwu_forward.py` against a pty (20/20 frames identical), 2026-12-04 | pass. **Sim data and a pty, not a real Pico** |
-| Calibration options | `sg-controld --line-white/--line-black/--wheel-mm/--track-mm/--wet-raw/--envelope` (`hw_calibration.hpp`), unit test in `test_vehicle.cpp`; QNX side type-checked with `check_qnx_syntax.sh`, 2026-12-04 | pass. **Not yet built with `qcc`** |
+| Calibration options | `sg-controld --line-white/--line-black/--wheel-mm/--track-mm/--wet-raw/--envelope` (`hw_calibration.hpp`), unit test in `test_vehicle.cpp`; QNX side built with SDP 8.0 on Windows (`build_direct.sh` aarch64le, `build_qnx.sh` aarch64le and x86_64, `-Werror`), 2026-12-04 | pass: all six targets link, 0 warnings, all six option strings present in each `sg-controld`. **Not yet run on a target** |
 
 ## Simulation model (2026-12-04)
 
