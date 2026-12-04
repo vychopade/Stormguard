@@ -283,3 +283,58 @@ TEST("hazard: baseline without the freeze detector relaxes when the film freezes
   CHECK(a.hazard != Hazard::IcingLikely);  // threshold-only logic downgrades on frozen ice
   CHECK(!a.freeze_observed);
 }
+
+TEST("hazard: contact-only lag compensation estimates a colder skin while cooling") {
+  // Without IR the surface is the lagged contact probe. Cooling at 1.5 C/min
+  // with tau = 12 s, the skin runs 0.3 C colder than the probe.
+  Rig r;
+  Env e;
+  e.ir_ok = false;
+  e.wet = 0.8f;
+  e.contact = 4.0f;
+  r.run(e, 2);
+  for (int i = 0; i < 60 * 50; ++i) {
+    e.contact = 4.0f - 1.5f * static_cast<float>(i) / 50.0f / 60.0f;
+    r.run(e, 0.02);
+  }
+  const auto& a = r.hz.last();
+  CHECK(a.trend_valid);
+  CHECK_NEAR(a.lag_comp_c, -1.5 / 60.0 * 12.0, 0.02);
+  CHECK_NEAR(a.surface_c, e.contact - 0.3, 0.03);
+  CHECK_NEAR(a.time_to_freeze_s, (2.5 - 0.3) / 1.5 * 60.0, 5.0);
+  CHECK(a.icing_predicted);
+}
+
+TEST("hazard: lag compensation is off with IR, while warming, and when tau is 0") {
+  for (int variant = 0; variant < 3; ++variant) {
+    Rig r;
+    r.cfg.hazard.ir_emissivity = 1.0f;
+    if (variant == 2) r.cfg.hazard.contact_lag_tau_s = 0.0f;
+    Env e;
+    e.ir_ok = variant == 0;
+    e.wet = 0.8f;
+    e.ir = e.contact = 2.0f;
+    r.run(e, 2);
+    const float dir = variant == 1 ? +1.0f : -1.0f;  // variant 1 warms
+    for (int i = 0; i < 30 * 50; ++i) {
+      e.ir = e.contact = 2.0f + dir * 1.5f * static_cast<float>(i) / 50.0f / 60.0f;
+      r.run(e, 0.02);
+    }
+    CHECK(r.hz.last().lag_comp_c == 0.0f);
+  }
+}
+
+TEST("hazard: lag compensation is capped") {
+  Rig r;
+  r.cfg.hazard.contact_lag_max_c = 0.5f;
+  Env e;
+  e.ir_ok = false;
+  e.wet = 0.8f;
+  e.contact = 8.0f;
+  r.run(e, 2);
+  for (int i = 0; i < 30 * 50; ++i) {  // 6 C/min: uncapped it would be -1.2 C
+    e.contact = 8.0f - 6.0f * static_cast<float>(i) / 50.0f / 60.0f;
+    r.run(e, 0.02);
+  }
+  CHECK_NEAR(r.hz.last().lag_comp_c, -0.5, 1e-4);
+}

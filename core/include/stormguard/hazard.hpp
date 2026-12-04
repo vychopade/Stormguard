@@ -70,6 +70,7 @@ struct Assessment {
   float surface_c = 0.0f;
   bool surface_disagree = false;
   float ir_correction_c = 0.0f;  ///< emissivity correction applied to the IR reading (negative = colder)
+  float lag_comp_c = 0.0f;       ///< contact-probe lag compensation applied (contact only; <= 0)
   bool dew_valid = false;
   float dew_point_c = 0.0f;
   bool wetness_valid = false;  ///< false while the wetness channel is unusable

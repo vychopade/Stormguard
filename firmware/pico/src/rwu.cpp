@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 // StormGuard Roadside Weather Unit (RWU) firmware, Raspberry Pi Pico 2.
 //
-// A stationary unit beside the road tile: BME280 (air), MLX90614 IR
-// (surface), DS18B20 (contact) and the conductive film probe. It sends one
+// A stationary unit beside the road tile: BME280 (air), DS18B20 (contact
+// surface temperature), the conductive film probe and, optionally, an
+// MLX90614 IR thermometer. The revision-4 unit is built without the IR
+// sensor: it is detected at boot and re-probed every 5 s, and while absent
+// the frame never marks the IR channel valid or fresh, so the car's core
+// uses the contact probe with its lag compensation (HazardConfig). It sends one
 // protocol-v3 SensorFrame with kF2Rwu every 100 ms over USB serial to the
 // laptop, whose bridge forwards it to the car over the network. It drives
 // nothing, so it has no safety loop; the car treats its data as remote and
@@ -35,6 +39,7 @@ struct Latest {
   uint16_t fresh = 0;  ///< kFlagFresh* bits since the last frame
 };
 static Latest g;
+static bool g_ir_fitted = false;  ///< an IR thermometer answered on the bus
 static uint16_t g_seq = 0;
 
 static int16_t clamp16(double v) {
@@ -84,22 +89,29 @@ void setup() {
   g_ds.requestTemperatures();
   g_bme.begin();
   ir_begin();
+  g_ir_fitted = ir_detect();
   rp2040.wdt_begin(2000);  // a hung bus resets the unit; the car sees the gap as stale data
 }
 
 void loop() {
   using namespace sg::proto;
-  static uint32_t next_fast = 0, next_bme = 0, next_ds = 800;
+  static uint32_t next_fast = 0, next_bme = 0, next_ds = 800, next_ir_probe = 5000;
   const uint32_t now = millis();
 
   if (static_cast<int32_t>(now - next_fast) >= 0) {  // 10 Hz: IR + film, then one frame
     next_fast = now + 100;
-    float ir = 0;
-    const int ir_res = ir_poll(ir);
-    if (ir_res != 0) {
-      g.ir_ok = ir_res > 0;
-      if (ir_res > 0) g.ir_c = ir;
-      g.fresh |= kFlagFreshIr;
+    if (g_ir_fitted) {
+      float ir = 0;
+      const int ir_res = ir_poll(ir);
+      if (ir_res != 0) {
+        g.ir_ok = ir_res > 0;
+        if (ir_res > 0) g.ir_c = ir;
+        g.fresh |= kFlagFreshIr;
+      }
+    } else if (static_cast<int32_t>(now - next_ir_probe) >= 0) {
+      next_ir_probe = now + 5000;  // not fitted: no polling (no bus timeouts), re-probe slowly
+      g_ir_fitted = ir_detect();
+      g.ir_ok = false;
     }
     // Pulsed excitation limits electrolysis of the probe.
     digitalWrite(PIN_WET_EXCITE, HIGH);

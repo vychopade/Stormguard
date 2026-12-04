@@ -1,22 +1,23 @@
 # Progress
 
-Last updated: 2026-12-04. Direction: the vehicle (`docs/VEHICLE.md`). The repository is **local only**. Publishing to
-GitHub waits for the owner's approval.
+Last updated: 2026-12-04. Direction: the vehicle (`docs/VEHICLE.md`). The repository is public at
+github.com/vychopade/stormguard (Apache-2.0); CI runs on every push to main.
 
 ## Verified (actually executed)
 
 | What | How it was checked | Result |
 |---|---|---|
-| Unit tests | `sg_tests` (gcc, Release), 2026-12-04 | 69 cases pass |
+| Unit tests | `sg_tests` (gcc, Release), 2026-12-04 | 77 unit test cases pass |
 | Scenario tests | 10 scenarios (6 bench, 4 vehicle: track, obstacle, faults, freeze), all `expect` lines | pass |
 | Exact replay | `replay_*` ctest entries via `scripts/compare_runs.py`, including recorded RWU frames | 10 / 10 identical |
-| Predictive vs reactive A/B | `policy_ab` ctest entry (`scripts/eval_policies.py --check`, 75 % of reactive safe mobility) | pass; vehicle freezing drizzle overspeed 5473.1 → 24.6 rpm·s at 80 % safe mobility (sim) |
+| Predictive vs reactive A/B | `policy_ab` ctest entry (`scripts/eval_policies.py --check`, 75 % of reactive safe mobility), with IR and again with every scenario forced to no IR | pass; the car in freezing drizzle with the roadside unit as built (no IR): overspeed 4843.5 → 9.2 rpm·s at 81 % safe mobility (sim) |
 | Sanitizers | `build-asan` (ASan + UBSan), same suite, 2026-12-04 | 22 / 22 ctest entries pass |
 | Clang | Release build with clang++, `-Werror`, 2026-12-04 | 22 / 22 pass |
 | QNX sources | `scripts/check_qnx_syntax.sh` (stub headers, g++), including the `--vehicle` RWU listener | type-check passes. **This is not a QNX build** |
 | QNX build | `scripts/qnx/build_direct.sh` with QNX SDP 8.0 on Windows (q++ `-Vgcc_ntoaarch64le`, gcc 12.2.0, Release, `-Werror`), 2026-12-04 | `sg-controld`, `sg-telemetryd`, `sg-load`, `sg_tests` compile and link for aarch64le, 0 warnings. Same result with CMake 4.5.1 + Ninja (`scripts/build_qnx.sh` configuration, `build-qnx/`). **Not run on a target.** |
 | QNX unit tests | `sg_tests` in an SDP 8.0 x86_64 QNX VM (VirtualBox, `mkqnximage`), 2026-12-04 | 69 / 69 pass (`benchmarks/results/qnx-vm-tests-2026-12-04.txt`). **VM, not a Pi** |
 | QNX runtime in a VM | `sg-controld --vehicle` against `sg-simlink` (simulated car on a pty) + forwarded RWU frames over TCP 7601; timing matrix `scripts/qnx/vm_bench.sh 2` | Runs; reaches normal mode; FIFO 40 under 4 × FIFO 30 load: p99 wake 285 µs, 0 misses in 5,999 cycles; idle VM runs unreliable (`docs/BENCHMARKS.md`). **VM, not a Pi** |
+| QNX resource manager, supervisor, least privilege | `scripts/qnx/qnx_features_test.sh 1000:1000` in the same VM, 2026-12-04; aarch64le and x86_64 builds with SDP 8.0, `-Werror`, 0 warnings | All checks PASS on the second run (`/dev/stormguard` files, rejected bad writes, blocking event stream, all three daemons at uid 1000 with abilities locked, `kill -9` restarts, a `SIGSTOP`ped controller detected as hung after 294 ms and restarted). The first run found 3 bugs, fixed: an include-order build error, `sg-devd` not reconnecting after a controller restart, and interleaved log lines. `sg_tests` 77/77 on the VM (`benchmarks/results/qnx-vm-features-2026-12-04.txt`, `qnx-vm-tests-2026-12-04-r2.txt`). **VM, not a Pi** |
 | Firmware | `pio run -e car_vendored -e car_motoron_vendored -e rwu_vendored -e pico2_vendored` (2026-12-04, after the L298N became the default `car` build) | All four build. Car (L298N): RAM 2.0 %, flash 1.2 % |
 | Dashboard | `npm test` (8 tests: weather gateway, RWU frame splitter and serial→TCP forwarding against a file and a local socket), `npm run build` (tsc + vite) | pass |
 | Console end to end | sg-sim (vehicle profile) → bridge → browser; redesigned console (2026-12-04) renders in both themes and at phone width with no console errors; runtime-disconnected banner checked | Works. Screenshots in `docs/img/` (vehicle freeze scenario at about 2:02; before: `console-before-redesign.png`) |
@@ -73,25 +74,25 @@ the FIT0450 cable ends; caster height; QNX on the 1 GB Pi 5.
 * **The bridge reading a real RWU over USB.** Tested only against a file
   standing in for the serial device.
 * **Any vehicle behaviour on hardware** (AC-1 to AC-11). The car exists only
-  in simulation; the parts are not yet ordered (revision-4 final list
-  approved for ordering by the owner 2026-12-04; the owner places the orders).
-* **MLX90632 temperature accuracy** on a wet, sub-zero tile.
-* **GitHub Actions.** The workflow is written but has never run. The
-  firmware job uses the PlatformIO registry, which was blocked in the
-  development container.
+  in simulation; all parts were ordered 2026-12-04 and arrive Dec 5–9.
+* **The DS18B20 lag time constant** (`contact_lag_tau_s`, 12 s estimate) on
+  the real tile (`docs/CALIBRATION.md` §1b). The roadside unit is built
+  without an IR sensor; the no-IR path has run only in simulation.
+* **GitHub Actions** runs green on main (first runs 2026-12-04); this file
+  lists only what was run by hand.
 * **Open-Meteo fetch.** It could not be reached from the development
   container. The gateway was built from the API documentation and tested
   against a fixture.
 * **Prices, stock and delivery dates** marked "estimate" in the purchasing
   guide, the X2 chassis' fit for the FIT0450 shaft and the Pi under QNX with
   the Active Cooler (fan control unknown).
-* **Any QNX timing number.** None exist yet.
+* **Any QNX timing number on the Pi.** The only numbers are from the x86_64
+  VM (`docs/BENCHMARKS.md`).
 
 ## Next steps
 
-See `PROJECT_PLAN.md`: M1 (owner places the approved order, Dec 4) and M3
-(the binaries build with SDP 8.0 on the owner's PC; next is running
-`sg_tests` on the Pi under QNX).
+See `PROJECT_PLAN.md`. M1 is done (all parts ordered Dec 4). Next is M3:
+running `sg_tests` on the Pi under QNX the day the Pi arrives.
 
 ## Resume commands
 

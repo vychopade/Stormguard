@@ -30,5 +30,5 @@ cmake -S "$root" -B "$build" "${gen[@]}" \
 cmake --build "$build" -j"$(nproc 2>/dev/null || echo 4)"
 echo
 echo "built ($arch):"
-ls -l "$build/qnx/sg-controld" "$build/qnx/sg-telemetryd" "$build/qnx/sg-load"
+ls -l "$build/qnx/sg-controld" "$build/qnx/sg-telemetryd" "$build/qnx/sg-load" "$build/qnx/sg-devd" "$build/qnx/sg-supervisor"
 if [[ -f "$build/tests/sg_tests" ]]; then echo "on-target tests: ${build#$root/}/tests/sg_tests"; fi  # -f: no exec bit on Windows

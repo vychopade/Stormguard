@@ -213,6 +213,8 @@ export function WhyPanel({ tm }: { tm: Telemetry }) {
         </dd>
         <dt>IR emissivity fix</dt>
         <dd class="num">{h.ir_correction_c == null ? DASH : `${fmtSigned(h.ir_correction_c, 2)} °C`}</dd>
+        <dt>Contact lag fix</dt>
+        <dd class="num">{h.lag_comp_c == null ? DASH : `${fmtSigned(h.lag_comp_c, 2)} °C`}</dd>
       </dl>
       <p class="note">Hazards are inferred from temperature, moisture and trend. Nothing here measures friction directly.</p>
     </aside>

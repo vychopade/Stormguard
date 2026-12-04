@@ -4,7 +4,8 @@
 // process: if it stalls, crashes or is flooded by the network, the control
 // loop is unaffected (tested in benchmarks/fault_isolation.md).
 //
-// NOTE: written against QNX SDP 8.0 documentation; not yet compiled on target.
+// Least privilege: after opening its TCP port it keeps no procmgr abilities
+// at all and, with --run-as, switches to an unprivileged uid.
 
 #include <cerrno>
 #include <csignal>
@@ -17,6 +18,7 @@
 #include <time.h>
 #include <unistd.h>
 
+#include "../common/privilege.hpp"
 #include "../common/sg_ipc.hpp"
 #include "ndjson_server.hpp"
 #include "stormguard/telemetry.hpp"
@@ -35,14 +37,24 @@ std::string platform() {
 }  // namespace
 
 int main(int argc, char** argv) {
+  // The supervised processes share one log; line-buffer stderr so each line
+  // reaches it in one write instead of interleaving character by character.
+  std::setvbuf(stderr, nullptr, _IOLBF, BUFSIZ);
   int port = 7600;
   int rate_hz = 10;
   std::string sched = "control fifo/40, rx fifo/42";
+  priv::RunAs run_as;
   for (int i = 1; i < argc; ++i) {
     const std::string a = argv[i];
     if (a == "--port" && i + 1 < argc) port = std::atoi(argv[++i]);
     else if (a == "--rate" && i + 1 < argc) rate_hz = std::atoi(argv[++i]);
     else if (a == "--sched-label" && i + 1 < argc) sched = argv[++i];
+    else if (a == "--run-as" && i + 1 < argc) {
+      if (!priv::parse_run_as(argv[++i], run_as)) {
+        std::fprintf(stderr, "sg-telemetryd: --run-as UID[:GID]\n");
+        return 2;
+      }
+    }
   }
   std::signal(SIGINT, on_signal);
   std::signal(SIGTERM, on_signal);
@@ -54,6 +66,11 @@ int main(int argc, char** argv) {
     std::fprintf(stderr, "sg-telemetryd: listen :%d: %s\n", port, err.c_str());
     return 1;
   }
+  if (!priv::drop_privileges(run_as, nullptr, 0, err)) {
+    std::fprintf(stderr, "sg-telemetryd: %s\n", err.c_str());
+    return 1;
+  }
+  priv::log_privileges("sg-telemetryd", run_as, "none");
   RuntimeInfo info{platform(), "sg-controld", "", sched};
 
   int coid = -1;

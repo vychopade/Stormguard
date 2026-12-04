@@ -29,7 +29,9 @@ void usage() {
                "usage: sg-sim [scenario.scn] [--fast | --realtime | --interactive]\n"
                "              [--port N] [--speed X] [--out telemetry.ndjson] [--record run.sglog]\n"
                "              [--loop] [--quiet] [--policy predictive|reactive|fixed]\n"
-               "              [--metrics metrics.json]\n");
+               "              [--metrics metrics.json] [--no-ir] [--no-lag-comp]\n"
+               "  --no-ir   roadside unit without the optional IR sensor (the car as built)\n"
+               "  --no-lag-comp  disable the contact-probe lag compensation (for the A/B)\n");
 }
 
 const char* kInteractive = R"(name: interactive
@@ -53,7 +55,8 @@ std::string platform_label() {
 
 int main(int argc, char** argv) {
   std::string path, out_path, record_path, metrics_path, policy = "predictive";
-  bool fast = false, realtime = false, interactive = false, loop = false, quiet = false;
+  bool fast = false, realtime = false, interactive = false, loop = false, quiet = false, no_ir = false,
+       no_lag_comp = false;
   int port = 7600;
   double speed = 1.0;
   for (int i = 1; i < argc; ++i) {
@@ -63,6 +66,8 @@ int main(int argc, char** argv) {
     else if (a == "--interactive") interactive = true;
     else if (a == "--loop") loop = true;
     else if (a == "--quiet") quiet = true;
+    else if (a == "--no-ir") no_ir = true;
+    else if (a == "--no-lag-comp") no_lag_comp = true;
     else if (a == "--port" && i + 1 < argc) port = std::atoi(argv[++i]);
     else if (a == "--speed" && i + 1 < argc) speed = std::atof(argv[++i]);
     else if (a == "--out" && i + 1 < argc) out_path = argv[++i];
@@ -93,10 +98,12 @@ int main(int argc, char** argv) {
   if (policy == "reactive") cfg.envelope.reactive_baseline = true;
   else if (policy == "fixed") cfg.envelope.enabled = false;
   else if (policy != "predictive") { std::fprintf(stderr, "unknown --policy %s\n", policy.c_str()); return 2; }
+  if (no_lag_comp) cfg.hazard.contact_lag_tau_s = 0.0f;
   RuntimeInfo info{platform_label(), "sg-sim", sc->name, "n/a (simulated time)"};
 
   do {
     sim::SimRunner runner(*sc, cfg);
+    if (no_ir) runner.world().set("ir_present", 0.0);
     std::ofstream out;
     if (!out_path.empty()) out.open(out_path);
     std::unique_ptr<rt::Recorder> rec;

@@ -38,5 +38,9 @@ rcvid_t MsgReceive(int chid, void* msg, size_t bytes, struct _msg_info* info);
 int MsgReply(rcvid_t rcvid, long status, const void* msg, size_t bytes);
 int MsgError(rcvid_t rcvid, int error);
 long MsgSend(int coid, const void* smsg, size_t sbytes, void* rmsg, size_t rbytes);
+int MsgSendPulse(int coid, int priority, int code, int value);
+#define _NTO_TIMEOUT_SEND (1 << 6)
+#define _NTO_TIMEOUT_REPLY (1 << 7)
+int TimerTimeout(clockid_t id, int flags, const struct sigevent* notify, const uint64_t* ntime, uint64_t* otime);
 }
 #define SIGEV_PULSE_INIT(e, c, p, cd, v) ((void)(e), (void)(c), (void)(p), (void)(cd), (void)(v))

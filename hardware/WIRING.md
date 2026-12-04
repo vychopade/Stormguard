@@ -202,5 +202,6 @@ sensor's field of view and the DS18B20 tip reach the tile.
 
 Revision 4 drops the MLX90614 IR sensor: the surface temperature comes
 from the DS18B20 alone (the hazard engine reports lower confidence for a
-single surface sensor). The firmware still reads an MLX90614 at 0x5A if
-one is fitted. Calibration: `docs/CALIBRATION.md`.
+single surface sensor, and estimates the skin from the probe's cooling
+rate). The firmware probes for an MLX90614 at 0x5A at boot and every 5 s,
+and reads it only if one answers. Calibration: `docs/CALIBRATION.md`.

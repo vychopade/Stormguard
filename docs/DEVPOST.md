@@ -1,0 +1,137 @@
+# Devpost submission (draft)
+
+Draft text for the QNX Global Hackathon form, Automotive & Mobility. Every
+number here comes from the repository; anything not yet measured on the
+Raspberry Pi is marked **PENDING** and must be filled from a real run or cut
+before submitting. Draft 1, 2026-12-04.
+
+---
+
+## Name and tagline
+
+**StormGuard**: a QNX car that slows down *before* the road freezes.
+
+## Inspiration
+
+Winter in Edmonton turns a wet road into ice in minutes, and most driver-assist
+systems react only once a wheel slips. In the United States, weather is a
+factor in about 12 % of motor-vehicle crashes (744,911 a year, 3,807 deaths,
+2019–2023 averages), and over 1,300 people a year are killed in crashes on
+snowy, slushy or icy pavement ([FHWA Road Weather Management](https://ops.fhwa.dot.gov/weather/roadimpact.htm),
+[FHWA Snow and Ice](https://ops.fhwa.dot.gov/Weather/weather_events/snow_ice.htm)).
+Roadside weather stations already exist; what is missing is a vehicle that
+treats their data as an input to its real-time safety envelope, and stays safe
+when that data is late, wrong or gone.
+
+## What it does
+
+A small autonomous car follows a taped track under hard real-time control on a
+Raspberry Pi 5 running QNX 8.0. A stationary Roadside Weather Unit watches a
+road tile (air temperature and humidity, surface temperature, a water-film
+probe) and streams it to the car, like a V2I roadside station. The car:
+
+* infers the road surface (*Clear, Wet, Frost risk, Icing possible, Icing
+  likely*) from temperature, moisture, dew/frost point and the cooling trend;
+* predicts the freeze from the trend and **lowers its assumed friction, speed
+  cap and acceleration limit before the film freezes**, and detects a film
+  that froze while it watched (its conductivity collapses at 0 °C);
+* keeps its stopping distance at the assumed friction inside the free range
+  measured by its distance sensor, so it brakes earlier for an obstacle on ice;
+* explains every decision on screen and in `/dev/stormguard/state`;
+* gets *more careful*, never blind, when weather data goes stale or missing.
+
+Honest limits: nothing measures friction or detects black ice directly; hazards
+are inferred, and the friction values are assumptions per surface class.
+
+## How we built it: QNX at the centre
+
+| QNX feature | Where (file, function) | What it buys |
+|---|---|---|
+| Timer pulses on an absolute 20 ms grid, `MsgReceivePulse` | `qnx/controld/main.cpp`, `control_thread` | A 50 Hz control loop whose every release, wake, decision and transmit time is measured |
+| `SCHED_FIFO` priorities (receive 42 > control 40 > everything else) and priority-inheritance mutexes | `qnx/controld/main.cpp`, `set_self_sched`, `main` | Fresh sensor frames are never stuck behind computation; no priority inversion |
+| Native message passing, `name_attach` / `MsgSend` / `MsgReply` | `qnx/common/sg_ipc.hpp`, `server_thread` | Telemetry and tools are separate processes; the server runs at the *client's* priority |
+| **A resource manager**: `/dev/stormguard` | `qnx/devd/main.cpp` (`io_read`, `io_write`, `io_unblock`), text in `runtime/devtext.cpp` | `cat /dev/stormguard/state`, `echo 60 > /dev/stormguard/demand_rpm`, and `cat /dev/stormguard/events`, which blocks until the next event |
+| **Microkernel isolation + a heartbeat supervisor** | `qnx/supervisor/main.cpp` | The control loop pulses the supervisor every cycle. A crashed *or hung* process is detected (250 ms) and restarted; the car's MCU watchdog has already stopped the wheels |
+| **Least privilege** with `procmgr_ability` | `qnx/common/privilege.hpp` | Each process keeps only the abilities it needs, locks out the rest, and runs as a non-root user |
+| `TraceEvent` cycle markers | `controld --trace` | The 50 Hz loop visible in a kernel trace (System Profiler) |
+
+Determinism is measured, not asserted. In an x86_64 QNX 8.0 VM with four
+CPU hogs at FIFO 30, the control thread at FIFO 40 had a p99 wake latency of
+285 µs with 0 missed deadlines in 5,999 cycles (`docs/BENCHMARKS.md`). On the
+Raspberry Pi 5: **PENDING** (idle, under load, and with the priorities
+deliberately wrong).
+
+The rest of the stack: a portable C++17 safety core shared by the QNX runtime,
+the simulator, replay and the tests (no heap in the control path); a Pico 2 as
+the car's I/O and safety MCU (1 kHz safety loop, 200 ms command watchdog,
+hardware watchdog, a latching hardware E-stop in the motor battery line); a
+second Pico 2 in the Roadside Weather Unit; a Node bridge and a Preact
+engineering console.
+
+## Does predicting beat reacting?
+
+Same scenario, same seed, ground truth from the simulator, the weather unit as
+built (contact surface probe, no IR thermometer): with the car in freezing
+drizzle, overspeed exposure (rpm·s above the safe speed for the true surface)
+falls from 4843.5 → 9.2 rpm·s against a reactive baseline that waits for
+"wet and below 0 °C", while keeping 81 % of the reactive car's safe mobility
+(`benchmarks/policy_comparison.md`, checked on every build). Simulation, not
+road data. Hardware run on the chilled tile: **PENDING**.
+
+## Challenges
+
+* **A cheap surface probe lags the surface.** The weather unit's only surface
+  sensor is a DS18B20 taped to the tile. While the surface cools, the engine
+  estimates the skin temperature from the probe and its cooling rate (a
+  first-order lag model), and it reports lower confidence than two sensors
+  would. The lag constant is measured on the real tile.
+* **Pointers do not cross process boundaries.** Two labels in the snapshot
+  sent between QNX processes were `const char*`; they compiled, passed
+  `is_trivially_copyable`, and would have dangled in the receiver. They are
+  now inline, with a test that proves it.
+* **Weather is fallible.** Every channel is gated for range, staleness and
+  spikes, and missing data raises caution instead of blocking control.
+
+## Accomplishments
+
+* 77 unit test cases, 10 scenario tests and 10 exact-replay tests, clean under
+  gcc, clang and ASan/UBSan; the same unit tests pass natively on QNX 8.0.
+* Faults shown live: weather unit unplugged, line lost, controller killed,
+  controller hung, E-stop.
+
+## What's next
+
+A QNX boot image that starts StormGuard at power-on; road-weather data from a
+real roadside station feed; a friction estimate from wheel slip to close the
+loop on the assumed friction.
+
+## Built with
+
+QNX SDP 8.0 (QNX Everywhere), C++17, CMake, Raspberry Pi 5, Raspberry Pi
+Pico 2 (RP2350, Arduino-Pico), TypeScript, Preact, uPlot, Node.js.
+
+## Testing instructions for judges
+
+No hardware is needed to see the software work:
+
+```sh
+git clone https://github.com/vychopade/Stormguard && cd Stormguard
+cmake -S . -B build && cmake --build build -j && ctest --test-dir build
+cd dashboard && npm ci && npm run build && cd ..
+./build/sim/sg-sim scenarios/vehicle_freeze.scn --realtime --speed 4 --port 7600 &
+node dashboard/bridge/server.mjs --runtime 127.0.0.1:7600 --port 8080   # http://localhost:8080
+```
+
+On QNX 8.0 (an x86_64 VM from `mkqnximage` or a Pi 5), build with
+`scripts/build_qnx.sh`, deploy with `scripts/qnx/deploy_pi.sh`, and run
+`sh qnx_features_test.sh` on the target: it starts the simulated car, the
+supervisor and `/dev/stormguard`, then kills and hangs processes and prints
+PASS/FAIL for each check (`docs/QNX.md`).
+
+## Video (under 3 minutes)
+
+**PENDING** (`demo/storyboard.md`).
+
+## Repository
+
+https://github.com/vychopade/Stormguard (Apache-2.0)

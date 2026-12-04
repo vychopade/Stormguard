@@ -9,7 +9,7 @@ profile: vehicle
 seed: 29
 duration: 120
 
-0    set air_temp=7.0 humidity=55 pressure=1014 surface_temp=8.0 wetness=0 demand=90
+0    set air_temp=7.0 humidity=55 pressure=1014 surface_temp=8.0 wetness=0 demand=90 ir_present=0
 10   expect mode=normal rwu=alive mu>=0.75
 12   fault rwu kind=disconnect duration=12
 12   note Roadside weather unit unplugged for 12 s

@@ -9,7 +9,7 @@ profile: vehicle
 seed: 31
 duration: 260
 
-0    set air_temp=1.5 humidity=88 pressure=1008 surface_temp=3.0 wetness=0 demand=100 freeze_model=1
+0    set air_temp=1.5 humidity=88 pressure=1008 surface_temp=3.0 wetness=0 demand=100 freeze_model=1 ir_present=0
 15   expect mode=normal speed_mps>=0.25
 20   ramp wetness=0.75 over=10
 40   expect hazard>=wet

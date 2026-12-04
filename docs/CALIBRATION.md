@@ -14,7 +14,27 @@ with `sg-controld --record` so the values can be re-derived later.
    ±0.5 °C; record the offset. The hazard model's thresholds have 1 °C of
    margin (`freeze_margin_c`), so an offset under 0.3 °C needs no action.
 
-## 2. IR sensor (MLX90614ESF-BCC) at 0 °C, setting emissivity
+## 1b. Contact probe lag (time constant) on the tile
+
+The car as built has no IR sensor, so the hazard engine estimates the tile's
+skin temperature from the DS18B20 and its cooling rate
+(`HazardConfig::contact_lag_tau_s`, 12 s **estimate**). Measure it:
+
+1. Tape the probe to the tile exactly as it will be used (same tape, same
+   spot) and let tile and probe settle at room temperature.
+2. Start a recording, then put the tile into the freezer (or onto a block
+   of ice) in one movement and leave it for 3 minutes.
+3. From the recording, fit `T(t) = T_end + (T_0 − T_end)·exp(−t/τ)` to the
+   `surface_contact` channel over the first 2 minutes, or read the time to
+   63 % of the change. The tile itself also lags the freezer air, so this
+   overstates the probe's lag; use the result as an upper bound and set
+   `contact_lag_tau_s` to it only if it is under 30 s.
+4. Re-run `scripts/eval_policies.py` with the new value and note both the
+   value and the date here.
+
+Measured value: **not yet measured** (parts arrive Dec 5–9, 2026).
+
+## 2. IR sensor (MLX90614ESF-BCC) at 0 °C, setting emissivity (optional, not fitted on the revision-4 unit)
 
 The IR sensor reports a blackbody-equivalent temperature. The core corrects
 it with `HazardConfig::ir_emissivity` and the BME280 air temperature as the
