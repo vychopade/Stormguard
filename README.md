@@ -18,7 +18,7 @@ Entry for the QNX Global Hackathon, Automotive & Mobility.
 
 | Part | State |
 |---|---|
-| Safety core (estimator, hazard engine, envelope, supervisor, guidance, controllers, MCU safety, protocol v3) | Done. 100 unit test cases, 12 scenario tests and 12 exact-replay tests pass under gcc, clang and ASan + UBSan |
+| Safety core (estimator, hazard engine, envelope, supervisor, guidance, controllers, MCU safety, protocol v3) | Done. 101 unit test cases, 12 scenario tests and 12 exact-replay tests pass under gcc, clang and ASan + UBSan |
 | Predictive vs reactive envelope | Done in simulation: the car in freezing drizzle, overspeed exposure 4850.9 → 1.5 rpm·s at 81 % of the reactive safe mobility, with the roadside unit as built (no IR sensor) (`benchmarks/policy_comparison.md`) |
 | Operating modes STOPPED / MANUAL / AUTO, ARM and fault latch, manual driving (keyboard, pad, gamepad) through the same safety layers | Done in simulation and tests (`docs/OPERATING_MODES.md`). **Not yet run on QNX or the car** |
 | Simulator (track, line sensors, ToF, roadside weather stream, link and sensor fault injection), record/replay | Done |

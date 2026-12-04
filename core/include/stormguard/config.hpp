@@ -147,6 +147,14 @@ struct LineCalibration {
 /// configuration, which all bench scenarios use.
 struct VehicleConfig {
   bool enabled = false;
+  // Stand test (sg-controld --stand): the car is on blocks with no line
+  // under the sensors. AUTO then drives straight at the line-following
+  // speed with the line taken as centred, so the wheel, encoder, watchdog
+  // and timing tests (docs/hardware) can run for minutes without a held key.
+  // Everything else is unchanged: ARM and a mode select are still needed,
+  // and the envelope, obstacle governor and MCU limits still apply.
+  // Never use it off the stand: the car does not follow a line.
+  bool stand_test = false;
   float wheel_diameter_m = 0.066f;   ///< TT wheel, ~65-66 mm (estimate); measure the kit wheel
   float track_width_m = 0.15f;       ///< estimate for the home-made two-plate chassis; measure tyre centres after assembly
   // Line following.

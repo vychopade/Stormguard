@@ -60,15 +60,18 @@ Guidance VehicleGuidance::update(const GuidanceInputs& in) {
   if (first) line_last_seen_ = in.now;  // grace period from start-up
 
   // ---- line ----
-  if (in.line.valid && in.line.seen) {
+  LineReading stand_line;
+  stand_line.valid = stand_line.seen = true;  // centred, see VehicleConfig::stand_test
+  const LineReading& line = cfg_.stand_test ? stand_line : in.line;
+  if (line.valid && line.seen) {
     if (have_line_) {
-      const float raw_d = (in.line.position - last_position_) / dt;
+      const float raw_d = (line.position - last_position_) / dt;
       d_position_ += (raw_d - d_position_) * 0.3f;  // light low-pass on the derivative
     } else {
       d_position_ = 0.0f;
     }
     have_line_ = true;
-    last_position_ = in.line.position;
+    last_position_ = line.position;
     line_last_seen_ = in.now;
   }
   g.line_missing_for = in.now - line_last_seen_;

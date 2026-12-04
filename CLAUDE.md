@@ -108,6 +108,9 @@ the script, not the SVGs, and re-run it.
   latency), `telemetry_log.py` (telemetry to CSV), `rwu_forward.py` (RWU on
   Windows → car TCP 7601), `collect_pi_results.sh` (results off the Pi).
   Covered by the `hw_tools` ctest.
+* **Stand tests** run with `sg-controld --stand` (`start_stormguard.sh
+  --stand`): the line is taken as centred so Line following drives straight
+  on blocks. Never on the floor. ARM and a mode select are still required.
 * **Labels:** every number is SIM, VM, PI-SIMCAR, BENCH or TRACK
   (`docs/hardware/BENCHMARKING.md` §1). Never quote VM timing as Pi timing.
 * **Safety order:** no motion off the test stand until T12 (E-stop), T13

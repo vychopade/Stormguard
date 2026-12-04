@@ -7,7 +7,7 @@ github.com/vychopade/stormguard (Apache-2.0); CI runs on every push to main.
 
 | What | How it was checked | Result |
 |---|---|---|
-| Unit tests | `sg_tests` (gcc, Release), 2026-12-04 | 100 unit test cases pass (operating modes, MCU sequence window, lateral limit, line search, seeded fuzzing of the decoder and command parser added in the hardening pass) |
+| Unit tests | `sg_tests` (gcc, Release), 2026-12-04 | 101 unit test cases pass (operating modes, MCU sequence window, lateral limit, line search, seeded fuzzing of the decoder and command parser added in the hardening pass) |
 | Hardening pass (2026-12-04) | `scripts/validate_all.sh --tidy` in the development container | Release, ASan + UBSan and clang: 28 / 28 ctest entries each; QNX stub type-check; dashboard tests and build; clang-tidy (bugprone, clang-analyzer) clean on `core/`. New scenarios `vehicle_manual` and `vehicle_link_faults` with exact replays. **Simulation and host only**: the new code has not been built with qcc or run on QNX |
 | Scenario tests | 10 scenarios (6 bench, 4 vehicle: track, obstacle, faults, freeze), all `expect` lines | pass |
 | Exact replay | `replay_*` ctest entries via `scripts/compare_runs.py`, including recorded RWU frames | 10 / 10 identical |

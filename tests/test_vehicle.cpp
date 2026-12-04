@@ -105,6 +105,22 @@ TEST("vehicle: line lost only after the timeout, and recovers when seen") {
   CHECK(!back.line_search);
 }
 
+TEST("vehicle: stand test takes the line as centred, so AUTO drives straight without a line") {
+  CoreConfig cfg;
+  cfg.vehicle.stand_test = true;
+  VehicleGuidance g(cfg.vehicle);
+  const LineReading none = line_at(0, 0, 0);
+  for (int ms = 20; ms <= 5000; ms += 20) {
+    const Guidance s = g.update(drive(from_ms(ms), none));
+    CHECK(!s.line_lost);
+    CHECK(!s.line_search);
+    CHECK_NEAR(s.steer_rpm, 0.0, 1e-3);
+  }
+  CHECK_NEAR(g.update(drive(from_ms(5020), none)).forward_demand_rpm, 90.0, 1e-3);
+  // The obstacle governor still applies.
+  CHECK(g.update(drive(from_ms(5040), none, 0.10f)).obstacle_hold);
+}
+
 TEST("vehicle: obstacle governor caps speed to the stopping distance, holds, then resumes") {
   CoreConfig cfg;
   VehicleGuidance g(cfg.vehicle);

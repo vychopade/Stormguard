@@ -150,8 +150,9 @@ VBAT_SW drops to 0 V and the L298N loses motor power **whatever the
 software does**. Twist to release.
 
 * The PC817 sees VBAT_SW disappear; the Pico reports `estop_sense`; QNX
-  latches **E-STOP** and only resumes after the button is released and a
-  2 s hold (`estop_recover_hold`, `config.hpp`) has passed.
+  latches **E-STOP**. After the button is released and a 2 s hold
+  (`estop_recover_hold`, `config.hpp`) the car is STOPPED and disarmed; it
+  drives again only after ARM and a mode select in the console.
 * The E-stop does **not** switch off the Pi or the Pico (on purpose: they
   keep logging and can show why the car stopped). To switch the whole car
   off, follow §6.
@@ -170,14 +171,14 @@ Do it in this order every time. Each step has a visible check.
 | 4 | The car Pico gets power from the Pi's USB. | Red lamp **flashes** (failsafe: no commands yet) |
 | 5 | Start StormGuard on the Pi (`QNX_DEPLOYMENT.md` §9). | `cat /dev/stormguard/state` prints a mode; lamp pattern changes |
 | 6 | Laptop: start the bridge (and the roadside forwarder). | Console shows **HARDWARE**, link `alive`, 0 CRC errors |
-| 7 | Demand at **0** in the console. Release the E-stop. | Console: E-STOP clears after the 2 s hold; wheels still |
-| 8 | Raise demand slowly. | Wheels turn forward, both the same way |
+| 7 | Release the E-stop. | Console: E-STOP clears after the 2 s hold; mode STOPPED, disarmed; wheels still |
+| 8 | Speed slider low, **ARM**, then **Manual** and hold W gently (or **Line following** if started with `--stand`). | Wheels turn forward, both the same way |
 
 ## 6. Safe shutdown sequence
 
 | # | Action |
 |---|---|
-| 1 | Demand to 0; wait until the wheels stop. |
+| 1 | Select **Stopped** in the console (or Space); wait until the wheels stop. |
 | 2 | **Press the E-stop.** |
 | 3 | Stop StormGuard on the Pi (`QNX_DEPLOYMENT.md` §9, "Stop"). The Pico's red lamp starts flashing (failsafe). |
 | 4 | On the Pi as root: `shutdown`. Wait until the green activity LED stops blinking (about 10–20 s, estimate). |

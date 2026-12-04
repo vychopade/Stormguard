@@ -29,6 +29,7 @@ type-check and the dashboard build.
 | Console | A driving strip with mode buttons, ARM, WASD and arrow keys (MANUAL only), an on-screen pad, a gamepad with a held trigger as the dead-man, a speed slider, and the requested vs permitted bar. When the driver's browser disconnects, the bridge sends a zero manual command. | `npm test`, `npm run build`, screenshots in `docs/img/` |
 | Recording | Operator and demand commands go into `.sglog`, so a hardware run replays exactly. | `replay_main.cpp`, exact-replay ctests |
 | QNX timing instrumentation | Per-cycle control-thread CPU time (`CLOCK_THREAD_CPUTIME_ID`), process CPU %, and skipped release slots, which now count as deadline misses. `sg-ipcbench` measures `MsgSend` round-trip latency. | `test_system.cpp`; QNX stub type-check only |
+| Stand test | `sg-controld --stand` / `start_stormguard.sh --stand`: the line is taken as centred so the long stand tests (T11–T16, BENCH timing) can run in Line following without tape. The hardware guides were updated for ARM, mode select and latching. | `test_vehicle.cpp` |
 | One validation command | `scripts/validate_all.sh [--quick] [--tidy] [--firmware]` prints a PASS / FAIL / SKIP summary. CI also runs `--quick --tidy`. | CI job `static-analysis` |
 | Policy A/B | Re-run after the lateral limit was added. Car in freezing drizzle, no IR: 4850.9 → 1.5 rpm·s at 81 % of reactive safe mobility. The operator-driven scenario is excluded from the comparison. | `benchmarks/policy_comparison.md`, `policy_ab` ctest |
 

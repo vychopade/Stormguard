@@ -147,7 +147,10 @@ export function DriveStrip({ tm, readOnly }: { tm: Telemetry; readOnly: boolean 
   return (
     <section class="drive-strip" aria-label="Driving">
       <div class="drive-modes">
-        <div class="eyebrow">Driving</div>
+        <div class="eyebrow">
+          Driving
+          {tm.car?.line.stand_test && <span class="st-warn"> · stand test: line taken as centred, wheels off the ground only</span>}
+        </div>
         <div class="seg-group" role="radiogroup" aria-label="Operating mode">
           {MODES.map((m) => (
             <button

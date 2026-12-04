@@ -177,7 +177,7 @@ std::string snapshot_json(const Snapshot& s, const RuntimeInfo& info) {
     j.key("darkness").begin_arr();
     for (float d : c.line.darkness) j.num(d, 3);
     j.end_arr();
-    j.kvb("lost", c.guidance.line_lost);
+    j.kvb("lost", c.guidance.line_lost).kvb("stand_test", c.stand_test);
     j.kvi("missing_ms", c.guidance.line_missing_for / kMicrosPerMs);
     j.end_obj();
     j.key("range_m"); c.range_m >= 0 ? j.num(c.range_m, 3) : j.null();

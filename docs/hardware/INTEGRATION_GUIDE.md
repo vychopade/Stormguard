@@ -15,15 +15,18 @@ the Pi, so every run uses the same values. **[Pi, root]**
 ```sh
 cd /home/qnxuser/stormguard
 cat > car.args <<'EOF'
--d /dev/ser1 --vehicle
+# per-car calibration for sg-controld (lines starting with # are ignored)
 --line-white 410,395,430 --line-black 3150,3080,3200
 --wheel-mm 65.5 --track-mm 178 --wet-raw 120,2300
 EOF
 # replace the example numbers with yours (T5, T6, R3), then:
-bin/sg-supervisor --run-as 1000:1000 -- $(cat car.args) \
-    --record runs/$(date +%Y%m%d-%H%M%S).sglog > /tmp/stormguard.log 2>&1 &
+sh start_stormguard.sh --record          # reads car.args, records runs/<time>.sglog
 grep calibration /tmp/stormguard.log     # sg-controld prints the values it uses
 ```
+
+`sh start_stormguard.sh --stop` stops everything. For the AC-13 baseline
+run, copy the file, add `--envelope reactive`, and start with
+`--args car-reactive.args`.
 
 On the laptop: the console (`QNX_DEPLOYMENT.md` §10), the roadside
 forwarder (Windows) and a telemetry recording for evidence:
@@ -63,7 +66,7 @@ stand**; 2.8 onwards on the **track**.
 
 ### 2.3 Dynamic safety envelope (AC-6)
 
-* **Do:** with the wheels turning at a demand of 100 rpm on the stand, go
+* **Do:** started with `--stand`, ARM and Line following at 100 rpm on the stand, go
   from the dry room-temperature tile to the chilled, misted tile.
 * **Verify:** envelope panel: assumed μ falls (dry ≈ 0.8 toward the ice
   value), speed cap and acceleration limit fall, the reason names the
@@ -73,7 +76,7 @@ stand**; 2.8 onwards on the **track**.
 
 ### 2.4 Motor response
 
-* **Do:** demand steps 0 → 60 → 100 → 40 rpm on the stand.
+* **Do:** on the stand with `--stand`, ARM and Line following, speed steps 0 → 60 → 100 → 40 rpm.
 * **Verify:** both wheels follow within ±5 rpm after 2 s (AC-5);
   acceleration limited by the envelope's limit (slower ramps when the
   hazard is higher).
@@ -103,8 +106,10 @@ Repeat T12 on the integrated system, 5 presses. **Pass:** AC-2.
 ### 2.8 Autonomous control on the track (AC-7)
 
 * **Before starting:** the checklist in §3 below, all ticked.
-* **Do:** car on the line on the straight, E-stop pressed. Start, release,
-  demand 20 rpm. If it tracks, 40, then 60, then the full 110 rpm cap.
+* **Do:** car on the line on the straight, E-stop pressed. Start **without**
+  `--stand`, release, line-following speed 20 rpm, **ARM**, **Line
+  following**. If it tracks, 40, then 60, then the full 110 rpm cap. Lifting
+  the car or losing the line stops it (latched): ARM and select again.
 * **Verify:** line position stays small (|position| < 0.5 on straights),
   the car slows in curves (curve slowdown), no line loss.
 * **Pass (AC-7):** 5 laps without leaving the line, at the speed you will

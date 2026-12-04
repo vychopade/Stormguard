@@ -6,6 +6,12 @@
 #   cd ~/stormguard && sh start_stormguard.sh                 # car Pico on /dev/ser1
 #   sh start_stormguard.sh --sim                              # simulated car on a pty (no Pico)
 #   sh start_stormguard.sh --uart /dev/serusb1 --record       # other port; record runs/<time>.sglog
+#   sh start_stormguard.sh --args my.args                     # per-car calibration options for sg-controld
+#   sh start_stormguard.sh --stand                            # wheels off the ground: AUTO drives straight, no line needed
+#
+# Calibration: if ./car.args exists (or --args FILE is given), its words
+# are passed to sg-controld, e.g. "--line-white 410,395,430 --wheel-mm 65.5"
+# (docs/hardware/INTEGRATION_GUIDE.md section 1). --args none skips it.
 #   sh start_stormguard.sh --stop
 #
 # Runs as root (the daemons drop to --run-as, default 1000:1000, after
@@ -17,6 +23,8 @@ UART=/dev/ser1
 RUNAS=1000:1000
 SIM=0
 RECORD=0
+STAND=0
+ARGS=car.args
 LOG=/tmp/stormguard.log
 
 while [ $# -gt 0 ]; do
@@ -25,6 +33,8 @@ while [ $# -gt 0 ]; do
     --uart) UART=$2; shift ;;
     --run-as) RUNAS=$2; shift ;;
     --record) RECORD=1 ;;
+    --stand) STAND=1 ;;
+    --args) ARGS=$2; shift ;;
     --stop)
       # The supervisor stops its children on SIGTERM.
       for f in /tmp/sg-supervisor.pid /tmp/sg-simlink.pid; do
@@ -59,6 +69,18 @@ elif [ ! -e "$UART" ]; then
 fi
 
 set -- -d "$UART" --vehicle
+if [ "$ARGS" != none ] && [ -f "$ARGS" ]; then
+  # Word splitting is intended: the file holds options separated by spaces or newlines.
+  # shellcheck disable=SC2046
+  set -- "$@" $(grep -v '^#' "$ARGS")
+  echo "calibration options from $ARGS: $(grep -v '^#' "$ARGS" | tr '\n' ' ')"
+elif [ "$ARGS" != car.args ] && [ "$ARGS" != none ]; then
+  echo "$ARGS not found"; exit 1
+fi
+if [ $STAND = 1 ]; then
+  set -- "$@" --stand
+  echo "STAND TEST: AUTO drives straight without a line. Wheels off the ground only."
+fi
 if [ $RECORD = 1 ]; then
   mkdir -p runs && chown "$RUNAS" runs 2>/dev/null
   set -- "$@" --record "runs/$(date +%Y%m%d-%H%M%S).sglog"

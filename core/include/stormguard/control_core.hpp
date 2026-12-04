@@ -70,6 +70,7 @@ struct RwuStatus {
 /// Car state for telemetry (vehicle profile only).
 struct CarState {
   bool enabled = false;
+  bool stand_test = false;         ///< sg-controld --stand (VehicleConfig::stand_test)
   LineReading line{};
   Guidance guidance{};
   WheelPwm wheels{};

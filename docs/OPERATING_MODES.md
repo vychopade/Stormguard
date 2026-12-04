@@ -74,6 +74,20 @@ this table-top car, `config.hpp`). AUTO keeps the steering it needs and
 slows down (`lat_cap_rpm`); MANUAL keeps the operator's speed and gets less
 steering. Unverified on hardware (AC-7 track tests).
 
+## Stand test (`--stand`)
+
+On the test stand there is no tape under the line sensors, so AUTO would
+search and then latch LINE LOST within a second. `sg-controld --stand`
+(`sh start_stormguard.sh --stand`) sets `VehicleConfig::stand_test`: the
+line is taken as centred, so **Line following** drives both wheels straight
+at the selected speed. Everything else is unchanged: the car still starts
+STOPPED and disarmed, needs ARM and a mode select, and the envelope,
+obstacle governor, latches and MCU limits all apply. Telemetry reports
+`car.line.stand_test` and the console shows a warning beside "Driving".
+Use it only with the wheels off the ground (T11–T16 in
+`docs/hardware/COMPONENT_TESTING.md`). Test: `test_vehicle.cpp`, "stand
+test takes the line as centred".
+
 ## Graded safety states
 
 The ladder has seven modes so that the console can say exactly why the car

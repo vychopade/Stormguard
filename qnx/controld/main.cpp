@@ -84,6 +84,7 @@ struct Options {
   bool trace = false;
   float demand_rpm = 0.0f;
   bool vehicle = false;  // car profile: guidance, two wheels, RWU input
+  bool stand = false;    // --stand: wheels off the ground, line taken as centred (VehicleConfig::stand_test)
   int rwu_port = 7601;   // TCP port for forwarded RWU frames (0 = off)
   bool heartbeat = false;  // pulse sg-supervisor once per control cycle
   sg::priv::RunAs run_as;  // drop to this uid/gid after setup
@@ -104,7 +105,7 @@ void usage() {
                "usage: sg-controld [-d /dev/ser1] [-b 115200] [--prio 40] [--rx-prio 42]\n"
                "                   [--policy fifo|rr|other] [--period-ms 20] [--demand RPM]\n"
                "                   [--record run.sglog] [--cycle-csv cycles.csv] [--trace]\n"
-               "                   [--vehicle] [--rwu-port 7601] [--heartbeat]\n"
+               "                   [--vehicle] [--stand] [--rwu-port 7601] [--heartbeat]\n"
                "                   [--run-as UID[:GID]]\n"
                "  car calibration (docs/hardware/COMPONENT_TESTING.md):\n"
                "                   [--line-white L,C,R] [--line-black L,C,R] [--wheel-mm D]\n"
@@ -653,6 +654,7 @@ int main(int argc, char** argv) {
     else if (a == "--demand" && more) o.demand_rpm = static_cast<float>(std::atof(argv[++i]));
     else if (a == "--trace") o.trace = true;
     else if (a == "--vehicle") o.vehicle = true;
+    else if (a == "--stand") o.stand = true;
     else if (a == "--rwu-port" && more) o.rwu_port = std::atoi(argv[++i]);
     else if (a == "--heartbeat") o.heartbeat = true;
     else if (a == "--run-as" && more) {
@@ -676,6 +678,14 @@ int main(int argc, char** argv) {
   }
 
   if (o.vehicle) apply_vehicle_profile(shared.cfg);
+  if (o.stand) {
+    if (!o.vehicle) {
+      std::fprintf(stderr, "sg-controld: --stand needs --vehicle\n");
+      return 2;
+    }
+    shared.cfg.vehicle.stand_test = true;
+    std::fprintf(stderr, "sg-controld: STAND TEST: line taken as centred, AUTO drives straight. Wheels off the ground only.\n");
+  }
   if (calibrated) {
     if (!line_calibration_usable(calib.vehicle.line)) {
       std::fprintf(stderr, "sg-controld: line white/black must differ by >= 200 counts on every channel\n");

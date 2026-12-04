@@ -55,7 +55,7 @@ export interface Envelope {
 
 /** Present only when the runtime runs the car profile (core/src/telemetry.cpp). */
 export interface Car {
-  line: { valid: boolean; seen: boolean; position: number; darkness: number[]; lost: boolean; missing_ms: number };
+  line: { valid: boolean; seen: boolean; position: number; darkness: number[]; lost: boolean; missing_ms: number; stand_test?: boolean };
   range_m: number | null; obstacle_hold: boolean; range_fallback: boolean; obstacle_cap_rpm: number | null;
   stop_distance_m: number; free_m: number | null; forward_demand_rpm: number; steer_rpm: number; limiter: string;
   left_rpm: number; right_rpm: number; pwm_left: number; pwm_right: number; pwm_applied_left: number; pwm_applied_right: number;

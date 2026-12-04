@@ -380,7 +380,9 @@ void ControlCore::explain_restriction(Mode mode) {
                   latch_cause_name(op_.status().latch));
   } else if (std::strcmp(b, "envelope") == 0) {
     std::snprintf(why, sizeof why, "%s; assumed mu %.2f, estimated braking %.0f%% of dry", envelope_phrase(env_),
-                  static_cast<double>(env_.mu_assumed), static_cast<double>(env_.accel_scale * 100.0f));
+                  // Rounded half-up like the console's toFixed(2), so both show the same μ.
+                  std::round(static_cast<double>(env_.mu_assumed) * 100.0) / 100.0,
+                  static_cast<double>(env_.accel_scale * 100.0f));
   } else if (std::strcmp(b, "mode_cap") == 0) {
     std::snprintf(why, sizeof why, "%s speed cap", mode_name(mode));
   } else if (std::strcmp(b, "obstacle") == 0) {
@@ -459,6 +461,7 @@ void ControlCore::fill_snapshot(Snapshot& s) const {
   s.envelope_enabled = cfg_.envelope.enabled;
   s.envelope = env_;
   s.car.enabled = cfg_.vehicle.enabled;
+  s.car.stand_test = cfg_.vehicle.enabled && cfg_.vehicle.stand_test;
   if (s.car.enabled) {
     s.car.line = line_;
     s.car.guidance = guidance_;
