@@ -409,7 +409,7 @@ void* server_thread(void*) {
   static ipc::GetSnapshotReply snap_reply;  // large: keep off the stack
   static ipc::GetEventsReply ev_reply;
   while (!g->stop.load(std::memory_order_relaxed)) {
-    const int rcvid = MsgReceive(att->chid, &msg, sizeof msg, nullptr);
+    const rcvid_t rcvid = MsgReceive(att->chid, &msg, sizeof msg, nullptr);
     if (rcvid < 0) continue;
     if (rcvid == 0) {  // pulse (e.g. client disconnect)
       if (msg.pulse.code == _PULSE_CODE_DISCONNECT) ConnectDetach(msg.pulse.scoid);
