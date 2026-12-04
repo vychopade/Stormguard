@@ -22,10 +22,23 @@ if(SG_SANITIZE)
   add_link_options(-fsanitize=address,undefined)
 endif()
 
+if(QNX OR CMAKE_SYSTEM_NAME STREQUAL "QNX")
+  # -std=c++17 (CMAKE_CXX_EXTENSIONS OFF) makes the QNX headers strict ANSI and
+  # hides POSIX/QNX declarations (open, close, clock_gettime, timer_create,
+  # pthread_setname_np, cfmakeraw, fcntl, ...). _QNX_SOURCE exposes them again.
+  add_compile_definitions(_QNX_SOURCE)
+endif()
+
 add_subdirectory(core)
 
 if(QNX OR CMAKE_SYSTEM_NAME STREQUAL "QNX")
   add_subdirectory(qnx)
+  if(SG_BUILD_TESTS)
+    # sg_tests runs natively on the target (scripts/qnx/deploy_pi.sh); it
+    # needs the simulator library. Scenario tests are host-only (ctest).
+    add_subdirectory(sim)
+    add_subdirectory(tests)
+  endif()
 else()
   if(SG_BUILD_SIM)
     add_subdirectory(sim)
