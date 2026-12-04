@@ -4,7 +4,8 @@ Everything for the target product: a small autonomous car running QNX 8.0
 on a Raspberry Pi 5, plus a stationary Roadside Weather Unit (RWU) that
 keeps water and ice away from the car. Architecture: `docs/VEHICLE.md`.
 
-> **Nothing has been ordered.** The owner approves and places every order.
+> **Approved by the owner on 2026-12-03 (recommended set). Nothing has been
+> ordered by this project;** the owner places every order.
 > Revisions 1 and 2 (single-wheel bench) are **superseded**.
 >
 > **How things are marked.** *verified* = read from the seller's live page
@@ -87,7 +88,7 @@ Part numbers are exact. **Prices are estimates; confirm in the cart.**
 | B8 | In-line fuse holder, 5×20 mm, with leads | Littelfuse 01500274Z | 1 | 5–8 | [digikey](https://www.digikey.ca/en/products/detail/littelfuse-inc/01500274Z/29453) |
 | B9 | Fuse 3 A time-lag 5×20 mm | Littelfuse 0218003.MXP | 2 | 2–4 | search "0218003.MXP" |
 | B10 | Electrolytic 100 µF 35 V radial | e.g. Panasonic EEU-FR1V101 | 2 | 1–2 | |
-| B11 | Resistors 1/4 W: 2.2 kΩ ×1, 10 kΩ ×5, 15 kΩ ×4, 330 Ω ×6, 4.7 kΩ ×1 | any | — | 3–6 | |
+| B11 | Resistors 1/4 W: 2.2 kΩ ×1, 10 kΩ ×5, 15 kΩ ×4, 330 Ω ×6, 4.7 kΩ ×3 | any | — | 3–6 | |
 | B12 | 1N4148, 100 nF ceramic | any | 2 + 2 | 2 | |
 | | **Subtotal (estimate)** | | | **~120–160** | |
 

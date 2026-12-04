@@ -33,8 +33,10 @@ Motoron and the motor cables.
 | 1 | GP0 | Pi 5 GPIO15 (RXD0, pin 10) | UART TX 115200 8N1 |
 | 2 | GP1 | Pi 5 GPIO14 (TXD0, pin 8) | UART RX |
 | 3 | GND | Pi 5 GND (pin 6) | Common ground required |
-| 6 | GP4 | I2C0 SDA: Motoron SDA, VL53L1X SDA (STEMMA QT blue) | 100 kHz. Adafruit 3967 has pull-ups. |
-| 7 | GP5 | I2C0 SCL: Motoron SCL, VL53L1X SCL (STEMMA QT yellow) | |
+| 4 | GP2 | I2C1 SDA: VL53L1X SDA (STEMMA QT blue) | 400 kHz, owned by core 1. Adafruit 3967 has pull-ups. |
+| 5 | GP3 | I2C1 SCL: VL53L1X SCL (STEMMA QT yellow) | |
+| 6 | GP4 | I2C0 SDA: Motoron SDA | 400 kHz, owned by core 0 (safety loop). Add 4.7 kΩ pull-ups to 3V3 on SDA and SCL. |
+| 7 | GP5 | I2C0 SCL: Motoron SCL | |
 | 9 | GP6 | Green LED via 330 Ω | NORMAL |
 | 10 | GP7 | Amber LED via 330 Ω | CAUTION steady; RESTRICTED/DEGRADED flashing |
 | 11 | GP8 | Red LED via 330 Ω | SEVERE steady; SAFE STOP, E-STOP, failsafe flashing |
@@ -46,7 +48,7 @@ Motoron and the motor cables.
 | 31 | GP26 / ADC0 | Line sensor LEFT OUT | |
 | 32 | GP27 / ADC1 | Line sensor CENTRE OUT | |
 | 34 | GP28 / ADC2 | Line sensor RIGHT OUT | |
-| 36 | 3V3(OUT) | Motoron VDD, VL53L1X VIN (STEMMA red), 3 × line sensor VCC | ≈ 80 mA total, budget 300 mA |
+| 36 | 3V3(OUT) | Motoron VDD, VL53L1X VIN (STEMMA red), 3 × line sensor VCC, I2C0 pull-ups | ≈ 80 mA total, budget 300 mA |
 | 40 | VBUS | Both encoder Vcc (blue) | 5 V from the Pi's USB port |
 | 38 etc. | GND | Logic ground | Joined to GND_M by one wire |
 
@@ -65,11 +67,16 @@ centre), about 3 mm above the floor. Power them from **3V3**, never 5 V: at
 | SDA / SCL | Pico GP4 / GP5 |
 | GND (logic) | Pico GND |
 
-The firmware sets the Motoron's command timeout to 250 ms with a coast
-response, clears its reset flag at start-up and reads its status every
-cycle. "No power" and "motor fault" are reported to QNX. If the right
-wheel turns backwards for a positive command, set
-`kMotorFlip[1] = true` in the firmware rather than swapping wires.
+Each core owns one I2C controller: the Motoron is on I2C0 with the safety
+loop (core 0), the ToF on I2C1 with core 1. The firmware sets the Motoron's
+command timeout to 250 ms with a coast response, clears its reset flag at
+start-up (and re-initialises it if it ever resets), sends both speeds at
+200 Hz and reads status at 50 Hz and VIN at 10 Hz. "No power", "motor
+fault" and "command timeout" are reported to QNX; a Motoron that stops
+answering for 100 ms is reported as a driver fault. The motors face
+opposite ways, so the right one is reversed in software
+(`kMotorFlip`, `kEncFlip` in `car.cpp`); if a wheel still turns the wrong
+way for a positive command, change those flags rather than the wires.
 
 **Bench check (on the test stand):** batteries in, E-stop released, Pi not
 connected. The Pico should flash red (failsafe) and the wheels stay still.
