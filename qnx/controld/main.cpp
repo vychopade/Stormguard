@@ -233,7 +233,7 @@ void* control_thread(void*) {
     return nullptr;
   }
   sigevent ev{};
-  SIGEV_PULSE_INIT(&ev, coid, g->opt.control_prio, ipc::kPulseTimer, 0);
+  SIGEV_PULSE_INIT(&ev, coid, static_cast<short>(g->opt.control_prio), ipc::kPulseTimer, 0);
   timer_t timer{};
   if (timer_create(CLOCK_MONOTONIC, &ev, &timer) != 0) {
     std::perror("sg-controld: timer_create");
