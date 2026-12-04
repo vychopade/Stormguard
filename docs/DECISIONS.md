@@ -161,7 +161,7 @@ The date is when the decision was made (2026-12-03 unless noted).
   with `millis()` would have declared core 1 dead after 71.6 minutes, when
   the 32-bit microsecond counter wraps.
 * Only core 1 uses the ADC; `analogRead` is not safe from two cores.
-* The 500 ms hardware watchdog is fed only by core 0's 1 kHz loop.
+* The hardware watchdog (500 ms bench, 250 ms car) is fed only by core 0's 1 kHz loop.
 
 ### D19. A line-following car with a ToF sensor; no SLAM, LiDAR, camera or ROS 2
 * **Why:** the judged qualities are QNX real-time behaviour, safety
@@ -218,3 +218,18 @@ The date is when the decision was made (2026-12-03 unless noted).
   the Hiwonder 4WD aluminium chassis (RobotShop, 180 × 140 mm, TT motors
   1:120, extension bracket on 32 mm pillars) replaces it with the same
   rear-drive-plus-caster layout.
+
+### D24. L298N as the ordered driver; the RP2350 watchdog is the hang stop
+* **Context:** 2026-12-04, at checkout, Pololu's shipping to Canada was
+  too expensive for the owner, so the Motoron (D23) was not ordered.
+* **Decision:** the L298N module (RobotShop) is the driver and the default
+  firmware build (`car`); the Motoron stays as `car_motoron`. A hung Pico
+  is stopped by the RP2350 hardware watchdog, shortened to 250 ms on the
+  car: it is a hardware timer that resets the chip when core 0 stops
+  feeding it, and on reset the GPIOs float so the 10 kΩ enable pull-downs
+  switch both bridges off.
+* **Cost:** the stop path is on the same chip as the code it guards, and
+  firmware that keeps feeding the watchdog while driving a wrong PWM is
+  caught only by McuSafety and the E-stop. No battery voltage in the
+  console (the L298N cannot measure it). The ~2 V L298N drop means the
+  6 V motors run at about 5–6.4 V from 6 NiMH cells.

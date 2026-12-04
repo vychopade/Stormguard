@@ -19,6 +19,79 @@ an affordable two-deck TT-motor robot chassis. Architecture:
 > the delivery date in each cart before paying. On Digi-Key, "In stock" is
 > what ships; "manufacturer lead time" only applies beyond that stock.
 
+## 0. As ordered (owner, 2026-12-04): this section wins over the rest
+
+Pololu is dropped (shipping cost), so there is **no Motoron**: the driver
+is an **L298N** and the car firmware's default build (`car`) drives it.
+RobotShop's L298N and 3/4" caster are backordered, and the owner prefers
+**Amazon.ca**, so the plan is now three sites: Digi-Key, PiShop and
+Amazon.ca.
+
+| Site | Items |
+|---|---|
+| **Digi-Key** | FIT0450 ×2, Adafruit 3967 (VL53L1X), Adafruit 4209 ×2, Omron A22E-M-01, Omron A22NZ-A-B101Y box, PC817 ×2, P6KE12A ×2, fuse holder 01500274Z(XU) ×1, 100 µF 35 V ×2, 1N4148 (through-hole) ×2, SparkFun 10969 resistor kit (has 1 kΩ, 10 kΩ for the 2 L298N enable pull-downs, 3.3 kΩ + 4.7 kΩ for the 4 encoder dividers, 330 Ω; it has **no 15 kΩ**, so the dividers use 3.3 k/4.7 k) |
+| **PiShop** | Pico 2 with header ×2, BME280, DS18B20, YL-69, Raspberry Pi 5 1 GB starter kit (and the Active Cooler if the kit has no cooler) |
+| **Amazon.ca** | DUTTY TCRT5000 10-pack (AO/DO/GND/VCC, 3.3–5 V; replaces Mouser's DFR0022); SazkJere 4 TT motors + 4 × 65 mm wheels + 1 L298N (wheels on the FIT0450, its L298N is the car driver, TT motors are spares); QTEATAK AA holder 8-pack (two 3×AA in series = 6×AA, no switch: the E-stop is the motor off switch); ELEGOO EL-CK-003 kit (830-point breadboard, jumpers, LEDs); BOJACK T3AL250V 5 × 20 mm 3 A slow-blow fuse 20-pack (checked: time-lag, correct); Pawfly 640-piece M3 nylon standoff kit (with screws and nuts; stack M-F standoffs to reach 40–50 mm for the upper plate). The second breadboard (RWU) and the female-to-male jumpers come from the owner's university. The BOJACK L298N 4-pack and the YonPhsy chassis were dropped: the chassis is home-made (`BUILD_GUIDE.md` §3). |
+
+**What to check on each Amazon.ca listing** (Amazon pages cannot be read
+from the development container, so none of these listings has been
+checked by this project):
+
+* **Chassis:** two acrylic decks, about 200 × 140 mm or larger, kit with
+  two TT motors, two 65 mm wheels and a front caster (ball or swivel). The
+  FIT0450 is DFRobot's "TT Motor with Encoder", so it should take the TT
+  motor brackets and wheels; check the photos for the TT mounting
+  brackets. Keep the kit's TT motors as spares. Measure the track width and
+  wheel diameter after assembly (`VehicleConfig`).
+* **Line sensors:** single-channel TCRT5000 boards with **four pins: VCC,
+  GND, DO, AO**. Three-pin "digital output only" boards (e.g. KY-033) do not
+  work: the steering needs the analog value. Power them from **3V3**, never
+  5 V, so AO stays inside the Pico ADC range. A 5- or 10-pack leaves spares.
+* **L298N:** the common red/green module with the 5 V regulator jumper
+  and ENA/ENB jumpers (they are removed in `BUILD_GUIDE.md` §3).
+* **Caster** (only if the chassis has none): a metal ball caster whose
+  total height can be shimmed with M3 standoffs to the axle height
+  (about 33 mm axle height with 66 mm wheels, estimate).
+
+**Local (Home Depot / Canadian Tire / anywhere):**
+
+* 1.5 inch swivel caster (the lower plate sits roughly 40–45 mm above the
+  floor, estimate; a 1 inch caster needs spacers) and its screws
+* Two plates, 3–6 mm plywood or acrylic, about 250 × 150 mm (ask the store
+  to cut them)
+* **4 small steel corner braces** (L brackets) for the motors, 4 × M3 × 30 mm
+  screws + nuts, a few M3 × 10 mm screws, nuts and washers
+* **Hook-up wire**, 20–22 AWG stranded, about 1 m red and 1 m black (battery,
+  fuse, E-stop, Wagos and L298N screw terminals; Dupont jumpers do not hold
+  in Wagos or screw terminals)
+* **Wago 221**: 2 × 221-415 (5-way, for VBAT_SW and GND_M) and 4 × 221-413
+  (GND_M second half, battery series join, battery + to fuse, spare), or a
+  221 assortment pack
+* 6 × AA NiMH + charger
+* USB-C power bank, 5 V 3 A, and a 3 A USB-C cable
+* 2 micro-USB **data** cables (Pico to Pi, Pico to laptop); a USB-C adapter
+  if the laptop has only USB-C
+* Thermal paste (small tube), foam tape, zip ties, 25 mm matte black gaffer
+  tape, white poster board, ~30 × 30 cm matte tile, two wood blocks ≥ 5 cm
+  (test stand), a cardboard box (obstacle)
+* Tools if not owned: multimeter, drill with 3 and 4 mm bits, small
+  screwdrivers, wire stripper
+
+**Check on arrival:** the Pi starter kit includes a microSD card (the QNX
+image goes on it; the laptop needs a microSD reader); if the kit's case
+has a fan, skip the Active Cooler (they do not fit together); the
+FIT0450 cables' far ends.
+
+**Pi 5 1 GB:** the QNX 8.0 image for the Pi 5 has not been tried on the
+1 GB model by this project. StormGuard's processes are small (estimate:
+well under 100 MB), so memory is unlikely to be the limit; confirm the
+image boots on it first.
+
+Sections 1–7 below were written when the Motoron was the plan; where they
+disagree with this section, this section is right. `WIRING.md` and
+`BUILD_GUIDE.md` are updated for the L298N; they describe the TCRT5000
+sensors and the home-made two-plate chassis.
+
 ## 1. The owner's final issues, resolved
 
 | Issue | Resolution | Evidence |
@@ -39,8 +112,10 @@ an affordable two-deck TT-motor robot chassis. Architecture:
 | # | Part | Qty | Price | Availability | Link |
 |---|---|---:|---:|---|---|
 | A1 | Motoron M2T256 Dual I²C Motor Controller (Header Pins Soldered), #5064 | 1 | US$24.95 (read) | "Active and Preferred", "backorders allowed"; stock count not shown: **confirm it is in stock in the cart** | [pololu](https://www.pololu.com/product/5064) |
-| A2 | Ball caster with 3/4″ plastic ball, #955 (rides under the nose; shim with M3 standoffs) | 1 | ~US$3–4 (estimate) | check in cart | search "Pololu 955" on pololu.com |
+| A2 | Pololu ball caster with 3/4″ plastic ball, #954 (rides under the nose; shim with M3 standoffs): **buy at RobotShop with the chassis** | 1 | 7.28 (read, sale) | "Only 2 units left" (RobotShop, read 2026-12-04) | [robotshop](https://ca.robotshop.com/products/pololu-ball-caster-3-4-in-plastic-ball) |
 | | **Subtotal** | | **~US$29 ≈ 40 CAD** | | + shipping and any brokerage (estimate 15–40 CAD) |
+
+**Update 2026-12-04:** Pololu's own shipping was too expensive for the owner. The caster moves to RobotShop. The Motoron's only Canadian listing is the Digi-Key Marketplace (ships from Pololu, USA; set the currency to USD to see it). If its shipping is also too high, order the L298N (E1) instead and flash `car_l298n`.
 
 Pololu is the one cross-border order. Choose an expedited option at
 checkout and check its date. If the date lands after **Dec 10**, also order
@@ -107,7 +182,7 @@ Dec 10. With the L298N, a hung Pico is stopped by the RP2350 watchdog
 | F4 | USB-C cable, short, 3 A | | 1 | 8–12 |
 | F5 | Lever connectors | Wago 221-413 (3-way) | 6 | 6–10 |
 | F6 | Breadboards | half-size (400 tie), one for the car, one for the RWU | 2 | 8–14 |
-| F7 | Jumper wires | 20 cm, M-M, M-F and F-F (one mixed kit). F-F leads are cut for the Motoron power and motor pins. | 1 kit | 6–12 |
+| F7 | Jumper wires | 20 cm, M-M, M-F and F-F (one mixed kit) | 1 kit | 6–12 |
 | F8 | LEDs | 5 mm green, amber, red | 3 | 1–3 |
 | F9 | Standoffs and screws | M3 nylon standoff kit (6–25 mm) with screws and nuts; M2.5 × 10 mm standoffs for the Pi | 1 set | 10–18 |
 | F10 | Fixing | double-sided foam tape, small zip ties | 1 each | 6–10 |
@@ -176,7 +251,7 @@ watchdog). Ways to save, each with a cost:
 | Battery current | Peak with both wheels stalled at the 6 V cap: ≈ 2 × 2.8 A × 6/8.4 ≈ 4 A for ≤ 0.5 s; normal 0.6–1.2 A total (estimates). | NiMH AA cells handle these currents; alkaline AA sag heavily above 1 A, so NiMH only. The 3 A time-lag fuse does not open on a 0.5 s, 4 A pulse but does on a sustained fault. |
 | Runtime | 2000 mAh at ~0.6–1.2 A | ~1.5–3 h (estimate) |
 | Driver logic | Motoron logic 3.0–5.5 V ← Pico 3.3 V; I²C up to 400 kHz; 4.7 kΩ pull-ups to 3.3 V on I2C0 | OK |
-| Encoders | FIT0450 encoder supply 4.5–7.5 V ← Pico VBUS 5 V; outputs through 10 k/15 k dividers → 3.0 V | OK; DFRobot warns the printed pinout can be wrong: **check with a meter first** |
+| Encoders | FIT0450 encoder supply 4.5–7.5 V ← Pico VBUS 5 V; outputs through 3.3 k/4.7 k dividers → 2.9 V | OK; DFRobot warns the printed pinout can be wrong: **check with a meter first** |
 | Encoder cables | JST-PH 4-pin to female DuPont (encoder) and JST-PH 2-pin to loose wire (motor), per earlier seller reading | Encoder: M-M jumpers into the breadboard. Motor: loose wires into Wagos with the Motoron leads. No soldering. |
 | Line sensor voltage | DFR0022: 3.3–5 V documented, analog output; at 3.3 V supply the output stays below the 3.3 V ADC limit | OK |
 | Line sensor height | Not documented by DFRobot | Start at ~10 mm and adjust on the stand (Diagnostics view); a bring-up step |

@@ -17,7 +17,7 @@ GitHub waits for the owner's approval.
 | QNX build | `scripts/qnx/build_direct.sh` with QNX SDP 8.0 on Windows (q++ `-Vgcc_ntoaarch64le`, gcc 12.2.0, Release, `-Werror`), 2026-12-04 | `sg-controld`, `sg-telemetryd`, `sg-load`, `sg_tests` compile and link for aarch64le, 0 warnings. Same result with CMake 4.5.1 + Ninja (`scripts/build_qnx.sh` configuration, `build-qnx/`). **Not run on a target.** |
 | QNX unit tests | `sg_tests` in an SDP 8.0 x86_64 QNX VM (VirtualBox, `mkqnximage`), 2026-12-04 | 69 / 69 pass (`benchmarks/results/qnx-vm-tests-2026-12-04.txt`). **VM, not a Pi** |
 | QNX runtime in a VM | `sg-controld --vehicle` against `sg-simlink` (simulated car on a pty) + forwarded RWU frames over TCP 7601; timing matrix `scripts/qnx/vm_bench.sh 2` | Runs; reaches normal mode; FIFO 40 under 4 × FIFO 30 load: p99 wake 285 µs, 0 misses in 5,999 cycles; idle VM runs unreliable (`docs/BENCHMARKS.md`). **VM, not a Pi** |
-| Firmware | `pio run -e car_vendored -e car_l298n_vendored -e rwu_vendored -e pico2_vendored` (2026-12-04, after the revision-4 final driver change) | All four build. Car (Motoron): RAM 2.0 %, flash 1.2 % |
+| Firmware | `pio run -e car_vendored -e car_motoron_vendored -e rwu_vendored -e pico2_vendored` (2026-12-04, after the L298N became the default `car` build) | All four build. Car (L298N): RAM 2.0 %, flash 1.2 % |
 | Dashboard | `npm test` (8 tests: weather gateway, RWU frame splitter and serial→TCP forwarding against a file and a local socket), `npm run build` (tsc + vite) | pass |
 | Console end to end | sg-sim (vehicle profile) → bridge → browser; car and safety-envelope panels render in both themes with no console errors | Works. Screenshots in `docs/img/` (vehicle freeze scenario at 1:59) |
 | Bench report tool | `scripts/bench/test_report.py` on a hand-written fixture | pass |
@@ -39,15 +39,25 @@ design estimates until the car is measured. Two findings from the switch:
   compares *safe mobility* (mean of min(speed, safe speed)) at the plan's
   75 % threshold; raw mean speed is still in the table.
 
-## Ordering notes (2026-12-04)
+## Purchases (2026-12-04, final)
 
-* Chassis: the X2 Robotics kit was unavailable; replaced by the Hiwonder
-  4WD aluminium chassis from RobotShop (purchasing guide D1). Its fit for
-  the FIT0450 and the deck space are unverified until it arrives.
-* Line sensors: DFR0022 from Mouser (Digi-Key had 2 of 3 on backorder).
-* The 3 A time-lag 5 × 20 mm fuse was not on Digi-Key; the owner buys it
-  locally (guide F13, e.g. Bussmann GMD-3A). Local items (section F) are
-  bought after the online orders.
+Exact lists in `hardware/PURCHASING_GUIDE.md` §0; assembly in arrival
+order in `hardware/BUILD_GUIDE.md`. **Digi-Key:** FIT0450 ×2, VL53L1X + 2
+STEMMA cables, Omron E-stop + box, PC817, P6KE12A, fuse holder, 1N4148,
+100 µF caps, SparkFun resistor kit. **PiShop:** Pi 5 1 GB starter kit,
+2 × Pico 2, BME280, DS18B20, YL-69, Active Cooler. **Amazon.ca:** DUTTY
+TCRT5000 ×10 (AO on 3V3), SazkJere TT motors + 65 mm wheels + L298N (the
+car driver; `car` is the L298N build), QTEATAK AA holders (2 × 3×AA in
+series), ELEGOO EL-CK-003 kit, BOJACK 3 A slow-blow fuses, Pawfly M3
+standoffs. **University:** second breadboard, F-M jumpers. **Local:**
+home-made two-plate chassis (plywood/acrylic ~250 × 150 mm), corner
+braces + M3 screws for the motors, 1.5 in caster, hook-up wire, Wago
+221-415 ×2 + 221-413 ×4, NiMH cells + charger, power bank, micro-USB data
+cables, thermal paste, tape, tile, poster board. Pololu, Mouser and
+RobotShop were dropped (shipping cost, backorders).
+
+Unverified until the parts arrive: TT wheel fit on the FIT0450 shaft and
+the FIT0450 cable ends; caster height; QNX on the 1 GB Pi 5.
 
 ## Not yet verified
 
@@ -57,7 +67,7 @@ design estimates until the car is measured. Two findings from the switch:
   TCP listener has run only in the VM (frames from sg-simlink). 230400/460800 baud on the Pi 5 UART
   driver is untested (default is 115200).
 * **Firmware on a real Pico 2.** `car` and `rwu` compile but have never been
-  flashed. Motoron, VL53L1X, DFR0022 line sensors (sensing height, polarity),
+  flashed. L298N, VL53L1X, TCRT5000 line sensors (sensing height, polarity),
   encoder signs, motor directions, the VIN duty cap, the 0.5 s stall cut,
   the `H` hang test, lamps and watchdogs are unverified on hardware.
 * **The bridge reading a real RWU over USB.** Tested only against a file

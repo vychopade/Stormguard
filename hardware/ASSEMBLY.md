@@ -6,49 +6,50 @@ dimensions are design estimates that the simulator and the firmware assume
 (`core/include/stormguard/config.hpp`, `VehicleConfig`). Measure at
 assembly and change the config if the build differs.
 
-## 1. Car layout (Hiwonder 4WD aluminium chassis + extension bracket, nose up)
+## 1. Car layout (home-made two-plate chassis, nose up)
 
 ```
- TOP LEVEL (extension bracket / top plate) LOWER DECK and below
+ UPPER PLATE                                 LOWER PLATE and below
  ┌──────────────── nose ────────────────┐    ┌──────────────── nose ────────────────┐
- │ VL53L1X on the front edge, looking   │    │ ball caster (#955) on M3 standoffs   │
- │ forward, nothing in its 27° cone     │    │ 3 × DFR0022 under the nose, 24 mm    │
- │ breadboard: Pico 2 #1, lamps G/A/R,  │    │ apart, ~10 mm above the floor,       │
+ │ VL53L1X on the front edge, looking   │    │ caster on M3 standoffs (centre line) │
+ │ forward, nothing in its 27° cone     │    │ 3 × TCRT5000 under the nose, 24 mm    │
+ │ breadboard: Pico 2 #1, lamps G/A/R,  │    │ apart, ~5 mm above the floor,        │
  │ dividers, PC817, pull-ups            │    │ centred on the car's axis            │
- │ E-stop box (screwed down)            │    │ Motoron on foam tape, Wagos, fuse,   │
+ │ E-stop box (screwed down)            │    │ L298N on standoffs, Wagos, fuse,     │
  │ Pi 5 + Active Cooler on standoffs    │    │ C1/D1 on the Wagos                   │
- │ power bank (strapped)                │    │ 6×AA NiMH holder, switch reachable   │
+ │ power bank (strapped)                │    │ 2 × 3×AA NiMH holders in series      │
  │                                      │    │ [wheel] FIT0450 ═══ ═══ FIT0450 [wheel] │ ← rear axle
  └──────────────────────────────────────┘    └──────────────────────────────────────┘
 ```
 
-* **Drive.** Mount the two FIT0450 in the kit's **rear** motor positions;
-  leave the front motor positions empty (keep the kit motors as spares).
-  Check that the kit wheels fit the FIT0450 shaft before final assembly.
+* **Drive.** The two FIT0450 go under the **rear** of the lower plate,
+  shafts on one line, fixed with M3 × 30 mm screws through their gearbox
+  holes (`BUILD_GUIDE.md` §3). Wheels are the 65 mm TT wheels from the
+  SazkJere set; check they fit the FIT0450 shaft before final assembly.
 * **Wheel track and diameter.** The config assumes 150 mm (tyre centre to
   centre) and 66 mm. Measure and change `VehicleConfig::track_width_m` /
   `wheel_diameter_m`.
-* **Caster.** The axle sits about 33 mm above the floor. Shim the caster
-  with M3 nylon standoffs until the lower deck is level or slightly
-  nose-down. Use the deck's slots; drill two 3 mm holes only if none line
-  up (acrylic drills easily; go slowly).
+* **Caster.** A 1.5 inch swivel caster under the nose. The axle sits
+  about 33 mm above the floor. Shim the caster with M3 nylon spacers until the lower deck is level or slightly
+  nose-down. Drill two 3 mm holes on the centre line (acrylic drills easily;
+  go slowly).
 * **Line sensors ahead of the axle** give the steering loop look-ahead:
   put them at the very front, roughly 15–20 cm ahead of the axle on this
   chassis. Hang them from the lower deck on M3 standoffs so their height
-  can be changed. DFRobot does not state a sensing height; start at
-  ~10 mm.
+  can be changed. The TCRT5000 works best close to the floor; start
+  at ~5 mm.
 * **E-stop.** Screw the Omron control box to the top deck through its base
   holes and the deck's slots (M3 or M4 screws with nuts), button up and
   reachable from any side. Battery leads enter through the box's cable
   entry; strain-relieve them with a zip tie. Never mount it with tape only.
-* **Weight low and between the wheels.** Battery holder and power bank go
+* **Weight low and between the wheels.** Battery holders and power bank go
   near the rear axle so the caster carries little load. Strap the power
   bank with zip ties or a hook-and-loop strap.
-* **Pi.** Active Cooler fitted, Pi on M2.5 standoffs with the cooler's
-  air gap clear. Route the UART jumpers (Pi pins 6, 8, 10) to the
-  breadboard.
+* **Pi.** In the starter kit's case with the lid off, taped and zip-tied
+  to the upper plate; the case fan or the Active Cooler, not both. Route
+  the UART jumpers (Pi pins 6, 8, 10) to the breadboard.
 * **Motor power stays on the Wagos** (battery, fuse, E-stop, C1, D1,
-  Motoron VIN), never on the breadboard. Keep motor leads away from the
+  L298N power), never on the breadboard. Keep motor leads away from the
   encoder and I2C wires.
 
 ## 2. Test stand
@@ -90,7 +91,8 @@ run away. Keep the E-stop reachable.
 
 Flash with `cd firmware/pico && pio run -e car -t upload` (car) and
 `-e rwu -t upload` (RWU), or the `*_vendored` envs if the PlatformIO
-registry is unreachable. (`car_l298n` is the L298N fallback build.)
+registry is unreachable. `car` is the L298N build that was ordered; `car_motoron` is the
+unordered Motoron alternative.
 
 1. **Car Pico alone, on the stand.** USB to the laptop, motor battery off.
    The red LED flashes: no commands, so the watchdog keeps the motors off.
@@ -105,16 +107,15 @@ registry is unreachable. (`car_l298n` is the L298N fallback build.)
    positive. If not, flip `kEncFlip` for that side in `car.cpp`.
 5. **Motors, still on the stand.** Batteries in, E-stop released. Set a
    small demand: both wheels must turn forward. If one turns backward,
-   flip `kMotorFlip` for that side (not the wires). Motor battery shows a
-   voltage in the Car panel.
+   flip `kMotorFlip` for that side (not the wires). (With the L298N the
+   console shows no battery voltage; the Motoron build would.)
 6. **E-stop.** Press it: both wheels stop at once, the console shows
-   E-STOP within 100 ms (AC-2), and the Motoron's "no power" flag and GP20
-   both report it. Release → 2 s hold → resume.
+   E-STOP within 100 ms (AC-2), reported by the PC817 on GP20. Release → 2 s hold → resume.
 7. **Watchdogs.** `slay sg-controld`: within 200 ms the Pico ramps the
    wheels to zero and flashes red (AC-3). Then, with a wheel turning, send
    `H` on the car Pico's USB serial console: the Pico freezes with its
-   pins driven, the Motoron must coast the wheels within 250 ms (AC-4),
-   and the RP2350 watchdog resets the Pico at 500 ms.
+   pins driven; the RP2350 hardware watchdog resets it after 250 ms and the
+   enable pull-downs stop the wheels (AC-4).
 8. **RWU.** Plug the RWU into the laptop and start the bridge with
    `--rwu /dev/ttyACM0` (`docs/QNX.md`). The Car panel shows the roadside
    weather unit `alive`; unplugging it makes it stale after 2 s and the
@@ -127,8 +128,7 @@ See `docs/CALIBRATION.md`: ice-point checks for both surface sensors, IR
 emissivity, wetness end points and the freeze signature. For the line
 sensors, read the raw values on white and on tape (Diagnostics view) and
 set `LineCalibration` white/black per channel. The defaults (350 / 3300)
-are QRE1113 values used by the simulator; the DFR0022 will differ and may
-read higher on white, which the calibration handles. Adjust the sensor
+are QRE1113 values used by the simulator; the TCRT5000 boards will differ, which the calibration handles. Adjust the sensor
 height first so white and tape are far apart.
 
 **Cold test (the demo).** Chill the tile outside (Edmonton in December) or

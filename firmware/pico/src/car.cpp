@@ -7,28 +7,29 @@
 //   motor driver, and 50 Hz protocol-v3 frames to QNX.
 //
 // Motor driver, chosen at build time:
-//   default, SG_DRIVER_MOTORON=1 (env car, hardware revision 4 final): a
-//     Pololu Motoron M2T256 on I2C0. Its own 250 ms command timeout coasts
-//     both motors if this firmware stops sending, even if the Pico hangs
-//     with its pins still driven. Duty is capped from the measured VIN so
-//     the 6 V FIT0450 motors never see more than kMotorMaxAvgMv on average.
-//   SG_DRIVER_MOTORON=0 (env car_l298n, fallback): an L298N module driven
-//     directly by PWM, with 10 kOhm enable pull-downs. That only covers a
-//     reset Pico (pins floating), not a hung one with PWM still running.
+//   default, SG_DRIVER_MOTORON=0 (env car, hardware revision 4 as ordered):
+//     an L298N module driven directly by PWM. Both enable pins have 10 kOhm
+//     pull-downs. If this firmware hangs, the RP2350 hardware watchdog (a
+//     timer in silicon, not code) resets the chip after kWatchdogMs; on
+//     reset every GPIO becomes a high-impedance input, the pull-downs take
+//     ENA/ENB low and both bridges switch off.
+//   SG_DRIVER_MOTORON=1 (env car_motoron): a Pololu Motoron M2T256 on I2C0
+//     with its own 250 ms command timeout and a duty cap from its measured
+//     VIN (not ordered for this build).
 // Core 1 (perception): three line-sensor ADC channels and the VL53L1X ToF on
 //   I2C1. Each core owns its own I2C controller, so a hung ToF cannot delay
 //   the motor commands. Core 0 never blocks on core 1 (try-lock snapshot).
 //
 // Independent stop paths, outermost first: the E-stop opens the motor
-// battery; the driver turns off by itself if this firmware dies (L298N
-// 250 ms timeout, or the L298N enable pull-downs); the RP2350 watchdog
-// resets this firmware if core 0 stalls 500 ms; McuSafety ramps the wheels
-// down if QNX is silent for 200 ms.
+// battery; the RP2350 hardware watchdog resets the chip if core 0 stalls
+// for kWatchdogMs, and the L298N enable pull-downs (or the Motoron's own
+// timeout) then turn the driver off; McuSafety ramps the wheels down if QNX
+// is silent for 200 ms and cuts a stalled wheel after 0.5 s.
 //
 // Pin map: hardware/WIRING.md (keep in sync).
 
 #ifndef SG_DRIVER_MOTORON
-#define SG_DRIVER_MOTORON 1
+#define SG_DRIVER_MOTORON 0
 #endif
 
 #include <Arduino.h>
@@ -46,6 +47,11 @@
 #include "stormguard/protocol.hpp"
 
 // ------------------------------------------------------------------ pins
+// Hardware watchdog: core 0 feeds it every 1 ms tick. 250 ms leaves ample
+// margin for the worst I2C transaction (bus timeout 3 ms) and matches the
+// Motoron's command timeout.
+constexpr uint32_t kWatchdogMs = 250;
+
 constexpr uint8_t PIN_UART_TX = 0;     // -> Pi GPIO15 (RXD0)
 constexpr uint8_t PIN_UART_RX = 1;     // <- Pi GPIO14 (TXD0)
 constexpr uint8_t PIN_TOF_SDA = 2;     // I2C1 (core 1): VL53L1X
@@ -63,7 +69,7 @@ constexpr uint8_t PIN_IN_B[2] = {16, 19}; // IN2, IN4
 constexpr uint8_t PIN_LAMP_GREEN = 6;
 constexpr uint8_t PIN_LAMP_AMBER = 7;
 constexpr uint8_t PIN_LAMP_RED = 8;
-constexpr uint8_t PIN_ENC_LA = 10;     // via 10k/15k dividers from the 5 V encoders
+constexpr uint8_t PIN_ENC_LA = 10;     // via 3.3k/4.7k dividers from the 5 V encoders
 constexpr uint8_t PIN_ENC_LB = 11;
 constexpr uint8_t PIN_ENC_RA = 12;
 constexpr uint8_t PIN_ENC_RB = 13;
@@ -347,7 +353,7 @@ void setup() {
   Serial1.begin(115200);
   Serial.begin(115200);  // USB: diagnostics only
 
-  rp2040.wdt_begin(500);
+  rp2040.wdt_begin(kWatchdogMs);
   g_next_frame_us = micros() + 20000;
 }
 
@@ -358,7 +364,8 @@ void loop() {
 
   // Bench hang test (AC-4), USB console only: 'H' freezes this loop with the
   // motor pins still driven. The Motoron must coast within its 250 ms
-  // timeout; the RP2350 watchdog then resets the Pico at 500 ms.
+  // timeout (Motoron) or the RP2350 watchdog reset at kWatchdogMs turns
+  // the L298N off through its enable pull-downs.
   if (Serial.available() > 0 && Serial.read() == 'H') {
     for (;;) {
     }

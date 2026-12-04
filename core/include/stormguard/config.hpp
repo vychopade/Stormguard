@@ -126,7 +126,7 @@ struct EnvelopeConfig {
 
 /// Per-channel reflectance calibration for the 3-channel line sensor
 /// (12-bit ADC). Either polarity works: QRE1113 reads higher on black, other
-/// sensors (DFRobot DFR0022) may read higher on white. Measured on the real
+/// sensors may read higher on white (the car uses TCRT5000 boards). Measured on the real
 /// track surface; the defaults are the QRE1113 values used by the simulator.
 struct LineCalibration {
   std::array<float, 3> white{{350.0f, 350.0f, 350.0f}};
@@ -138,7 +138,7 @@ struct LineCalibration {
 struct VehicleConfig {
   bool enabled = false;
   float wheel_diameter_m = 0.066f;   ///< TT wheel, ~65-66 mm (estimate); measure the kit wheel
-  float track_width_m = 0.15f;       ///< estimate for the Hiwonder 4WD chassis (140 mm frame + wheels); measure tyre centres after assembly
+  float track_width_m = 0.15f;       ///< estimate for the home-made two-plate chassis; measure tyre centres after assembly
   // Line following.
   LineCalibration line{};
   float line_seen = 0.45f;           ///< normalised darkness on any channel that counts as "line seen"
