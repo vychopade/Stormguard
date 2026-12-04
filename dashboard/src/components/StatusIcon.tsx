@@ -42,7 +42,10 @@ export function StatusIcon({ status, size = 12 }: { status: Status; size?: numbe
   }
 }
 
+// Nominal states are written out in plain text with no glyph, so the eye only
+// lands on what needs attention. Anything else gets shape + colour + words.
 export function StatusLabel({ status, children }: { status: Status; children: preact.ComponentChildren }) {
+  if (status === 'ok' || status === 'muted') return <span class="quiet">{children}</span>;
   return (
     <span class={`health st-${status}`}>
       <StatusIcon status={status} />
