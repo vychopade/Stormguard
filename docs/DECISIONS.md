@@ -214,3 +214,7 @@ The date is when the decision was made (2026-12-03 unless noted).
   the top deck. The L298N stays as the `car_l298n` fallback build.
 * **Cost:** about 90–130 CAD above the earlier revision-4 draft, and one
   cross-border order (Pololu).
+* **Update 2026-12-04:** the X2 kit became unavailable before ordering;
+  the Hiwonder 4WD aluminium chassis (RobotShop, 180 × 140 mm, TT motors
+  1:120, extension bracket on 32 mm pillars) replaces it with the same
+  rear-drive-plus-caster layout.

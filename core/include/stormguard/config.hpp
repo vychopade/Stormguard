@@ -137,8 +137,8 @@ struct LineCalibration {
 /// configuration, which all bench scenarios use.
 struct VehicleConfig {
   bool enabled = false;
-  float wheel_diameter_m = 0.066f;   ///< TT wheel, ~65-66 mm (estimate); measure the X2 kit wheel
-  float track_width_m = 0.15f;       ///< estimate for the X2 4WD chassis (15 cm wide); measure tyre centres after assembly
+  float wheel_diameter_m = 0.066f;   ///< TT wheel, ~65-66 mm (estimate); measure the kit wheel
+  float track_width_m = 0.15f;       ///< estimate for the Hiwonder 4WD chassis (140 mm frame + wheels); measure tyre centres after assembly
   // Line following.
   LineCalibration line{};
   float line_seen = 0.45f;           ///< normalised darkness on any channel that counts as "line seen"

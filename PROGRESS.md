@@ -37,6 +37,16 @@ design estimates until the car is measured. Two findings from the switch:
   compares *safe mobility* (mean of min(speed, safe speed)) at the plan's
   75 % threshold; raw mean speed is still in the table.
 
+## Ordering notes (2026-12-04)
+
+* Chassis: the X2 Robotics kit was unavailable; replaced by the Hiwonder
+  4WD aluminium chassis from RobotShop (purchasing guide D1). Its fit for
+  the FIT0450 and the deck space are unverified until it arrives.
+* Line sensors: DFR0022 from Mouser (Digi-Key had 2 of 3 on backorder).
+* The 3 A time-lag 5 × 20 mm fuse was not on Digi-Key; the owner buys it
+  locally (guide F13, e.g. Bussmann GMD-3A). Local items (section F) are
+  bought after the online orders.
+
 ## Not yet verified
 
 * **Running on a Pi under QNX.** The binaries build with SDP 8.0
