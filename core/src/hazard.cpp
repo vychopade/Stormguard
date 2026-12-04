@@ -198,6 +198,16 @@ const Assessment& HazardEngine::update(const Estimator& est, const Forecast& fc,
       a_.trend_valid = true;
       a_.trend_c_per_min = static_cast<float>(f->slope_per_s * 60.0);
       const float slope_s = static_cast<float>(f->slope_per_s);
+      // Contact-only lag compensation. Without the IR sensor the surface is
+      // the DS18B20 taped to the tile, a first-order lag (time constant tau)
+      // behind the skin. During a steady ramp the lag error is slope * tau,
+      // so the skin is estimated as contact + slope * tau. Applied only while
+      // cooling (the conservative direction), capped, and only to a contact-
+      // only reading: the trend itself is fitted to the raw value.
+      if (!ir_ok && ct_ok && slope_s < 0.0f && hc.contact_lag_tau_s > 0.0f) {
+        a_.lag_comp_c = std::max(-hc.contact_lag_max_c, slope_s * hc.contact_lag_tau_s);
+        a_.surface_c += a_.lag_comp_c;
+      }
       if (a_.trend_c_per_min <= -hc.trend_min_slope_c_per_min && a_.surface_c > hc.ice_c) {
         a_.time_to_freeze_s = (a_.surface_c - hc.ice_c) / -slope_s;
       }

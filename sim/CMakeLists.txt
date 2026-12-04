@@ -1,6 +1,7 @@
 # Portable POSIX runtime helpers (TCP telemetry server, session recorder).
-add_library(sg_runtime STATIC ../runtime/ndjson_server.cpp ../runtime/recorder.cpp)
+add_library(sg_runtime STATIC ../runtime/ndjson_server.cpp ../runtime/recorder.cpp ../runtime/devtext.cpp)
 target_include_directories(sg_runtime PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/../runtime)
+target_link_libraries(sg_runtime PUBLIC sg_core)  # devtext formats core snapshots
 target_compile_options(sg_runtime PRIVATE ${SG_WARNINGS})
 if(QNX OR CMAKE_SYSTEM_NAME STREQUAL "QNX")
   target_link_libraries(sg_runtime PUBLIC socket)  # TCP server; sockets are in libsocket on QNX

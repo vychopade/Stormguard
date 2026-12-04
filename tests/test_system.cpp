@@ -2,6 +2,7 @@
 // Telemetry serialisation, scenario parsing, closed-loop determinism and
 // record/replay equivalence.
 #include <cstdio>
+#include <cstring>
 #include <memory>
 #include <string>
 #include <vector>
@@ -58,6 +59,27 @@ TEST("telemetry: snapshot JSON is well formed and labelled") {
   CHECK(j.find("\\\"8.0\\\"") != std::string::npos);  // quotes escaped
   CHECK(j.find("\"surface_c\":null") != std::string::npos);  // no data -> null, never 0
   CHECK(j.find("nan") == std::string::npos);
+}
+
+TEST("ipc: snapshot labels live inside the struct (safe to copy between processes)") {
+  // sg-controld sends Snapshot to other processes as raw bytes. A label that
+  // is a pointer would dangle there, so every label must be stored inline.
+  static CoreConfig cfg;
+  static ControlCore core(cfg, DataSource::Hardware);
+  core.tick(from_ms(20));
+  static Snapshot s;
+  core.fill_snapshot(s);
+  const char* lo = reinterpret_cast<const char*>(&s);
+  const char* hi = lo + sizeof s;
+  const auto inside = [&](const char* p) { return p >= lo && p < hi; };
+  CHECK(inside(s.envelope.driver));
+  CHECK(inside(s.car.guidance.limiter));
+  static Snapshot copy;
+  std::memcpy(static_cast<void*>(&copy), &s, sizeof s);
+  std::memset(static_cast<void*>(&s), 0x55, sizeof s);  // the original is gone, as in another process
+  CHECK(std::strlen(copy.envelope.driver) > 0);
+  CHECK(std::strcmp(copy.car.guidance.limiter, "demand") == 0);
+  core.fill_snapshot(s);
 }
 
 TEST("telemetry: flat JSON command parsing") {

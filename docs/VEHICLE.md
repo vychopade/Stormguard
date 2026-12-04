@@ -7,8 +7,9 @@ Weather Unit (RWU), so water and ice never come near the car's
 electronics.
 
 Status as of 2026-12-04: designed, simulated and unit-tested on a Linux
-host. **Nothing has been built, flashed or run on QNX yet.** Parts are not
-ordered (final revision-4 list in `hardware/PURCHASING_GUIDE.md`). This document is the target that `PROJECT_PLAN.md` measures
+host; the QNX binaries build with SDP 8.0 and run in an x86_64 QNX VM.
+**Nothing has been built, flashed or run on the Pi yet.** All parts were
+ordered on 2026-12-04 (`hardware/PURCHASING_GUIDE.md` §0). This document is the target that `PROJECT_PLAN.md` measures
 against.
 
 ## 1. The three physical pieces
@@ -16,7 +17,7 @@ against.
 ```
    ┌──────────────── Roadside Weather Unit (RWU) ────────────────┐
    │ Pico 2 #2: BME280 (air), DS18B20 (surface contact), YL-69    │
-   │ film probe, on a ceramic road tile (IR sensor optional).     │
+   │ film probe, on a ceramic road tile. No IR thermometer.       │
    │ Water, spray and the freezer tile stay here.                 │
    └───────────── USB ──► laptop: sg-bridge forwards frames ──────┘
                                      │  Wi-Fi / Ethernet, TCP :7601

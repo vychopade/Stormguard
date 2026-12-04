@@ -20,7 +20,8 @@ read -r -a o <<< "${SG_SSH_OPTS:-}"
 host="${1:?usage: deploy_pi.sh <pi-ip> [user]}"; user="${2:-qnxuser}"
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 b="${SG_BUILD_DIR:-$root/build-qnx}"   # SG_BUILD_DIR=build-qnx-x86_64 for the QNX VM
-bins=("$b/qnx/sg-controld" "$b/qnx/sg-telemetryd" "$b/qnx/sg-load" "$b/tests/sg_tests" "$b/sim/sg-simlink")
+bins=("$b/qnx/sg-controld" "$b/qnx/sg-telemetryd" "$b/qnx/sg-load" "$b/qnx/sg-devd" "$b/qnx/sg-supervisor"
+      "$b/tests/sg_tests" "$b/sim/sg-simlink")
 # -f, not -x: a Windows build host has no exec bit to carry over (chmod below).
 for f in "${bins[@]}"; do [[ -f "$f" ]] || { echo "missing $f: run scripts/build_qnx.sh first" >&2; exit 1; }; done
 
@@ -28,7 +29,7 @@ for f in "${bins[@]}"; do [[ -f "$f" ]] || { echo "missing $f: run scripts/build
 # line endings, which break sh on the target.
 stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
-for s in scripts/bench/run_matrix.sh scripts/qnx/vm_bench.sh; do
+for s in scripts/bench/run_matrix.sh scripts/qnx/vm_bench.sh scripts/qnx/qnx_features_test.sh; do
   git -C "$root" show "HEAD:$s" > "$stage/$(basename "$s")"
 done
 

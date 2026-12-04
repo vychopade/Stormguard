@@ -73,6 +73,18 @@ static void ir_begin() {}
 static int ir_poll(float& out_c) { return mlx_read(0x07, out_c) ? 1 : -1; }
 #endif
 
+/// The IR thermometer is optional (the revision-4 roadside unit has none).
+/// True if one answers on the bus. Cheap: one address probe.
+[[maybe_unused]] static bool ir_detect() {
+#if SG_IR_MLX90632
+  ir_begin();
+  return g_mlx_ok;
+#else
+  Wire.beginTransmission(ADDR_MLX90614);
+  return Wire.endTransmission() == 0;
+#endif
+}
+
 // Minimal BME280 driver (forced mode not needed; normal mode, 1 Hz reads).
 struct Bme280 {
   uint16_t T1; int16_t T2, T3;

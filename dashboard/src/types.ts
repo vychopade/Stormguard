@@ -26,7 +26,7 @@ export interface Telemetry {
     surface_c: number | null; surface_disagree: boolean; dew_point_c: number | null;
     wetness: number | null; wet: boolean; trend_c_per_min: number | null; time_to_freeze_s: number | null;
     moisture: number; cold: number; explanation: string; factors: Factor[];
-    ir_correction_c?: number; freeze_observed?: boolean; freeze_plateau?: boolean; conductivity_drop?: number;
+    ir_correction_c?: number; lag_comp_c?: number; freeze_observed?: boolean; freeze_plateau?: boolean; conductivity_drop?: number;
   };
   channels: ChannelT[];
   vehicle: {

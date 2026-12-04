@@ -36,6 +36,10 @@ struct Truth {
   double freeze_model = 0.0;
   double ice_fraction = 0.0;  ///< 0 liquid .. 1 frozen
   double skin_c = 5.0;        ///< film/skin temperature seen by the sensors
+  /// 1 = the roadside unit has the optional MLX90614 IR sensor. The car as
+  /// built (revision 4) has none: vehicle scenarios `set ir_present=0`, and
+  /// `sg-sim --no-ir` forces it off for any scenario.
+  double ir_present = 1.0;
 };
 
 enum class FaultKind { None, Stale, Invalid, Spike, Stuck, Offset, Disconnect };
