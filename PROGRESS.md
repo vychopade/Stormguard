@@ -19,7 +19,7 @@ GitHub waits for the owner's approval.
 | QNX runtime in a VM | `sg-controld --vehicle` against `sg-simlink` (simulated car on a pty) + forwarded RWU frames over TCP 7601; timing matrix `scripts/qnx/vm_bench.sh 2` | Runs; reaches normal mode; FIFO 40 under 4 × FIFO 30 load: p99 wake 285 µs, 0 misses in 5,999 cycles; idle VM runs unreliable (`docs/BENCHMARKS.md`). **VM, not a Pi** |
 | Firmware | `pio run -e car_vendored -e car_motoron_vendored -e rwu_vendored -e pico2_vendored` (2026-12-04, after the L298N became the default `car` build) | All four build. Car (L298N): RAM 2.0 %, flash 1.2 % |
 | Dashboard | `npm test` (8 tests: weather gateway, RWU frame splitter and serial→TCP forwarding against a file and a local socket), `npm run build` (tsc + vite) | pass |
-| Console end to end | sg-sim (vehicle profile) → bridge → browser; car and safety-envelope panels render in both themes with no console errors | Works. Screenshots in `docs/img/` (vehicle freeze scenario at 1:59) |
+| Console end to end | sg-sim (vehicle profile) → bridge → browser; redesigned console (2026-12-04) renders in both themes and at phone width with no console errors; runtime-disconnected banner checked | Works. Screenshots in `docs/img/` (vehicle freeze scenario at about 2:02; before: `console-before-redesign.png`) |
 | Bench report tool | `scripts/bench/test_report.py` on a hand-written fixture | pass |
 
 ## Simulation model (2026-12-04)

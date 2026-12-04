@@ -7,6 +7,8 @@ import { Benchmarks } from './views/Benchmarks';
 import { StatusIcon } from './components/StatusIcon';
 import { MODE_LABEL, MODE_STATUS, fmtClock } from './util';
 
+const SOURCE_LABEL: Record<string, string> = { simulation: 'Simulated', replay: 'Replay', hardware: 'Live car', none: 'No data' };
+
 type View = 'live' | 'diagnostics' | 'events' | 'benchmarks';
 type Theme = 'dark' | 'light';
 const VIEWS: [View, string][] = [
@@ -94,11 +96,9 @@ export function App() {
   const ms = tm ? MODE_STATUS[tm.mode.active] : 'muted';
 
   return (
-    <div class="shell" style={{ gridTemplateRows: banner ? '40px auto 1fr' : undefined }}>
+    <div class="shell" style={{ gridTemplateRows: banner ? '52px auto 1fr' : undefined }}>
       <header class="topbar">
-        <div class="wordmark">
-          StormGuard<span>console</span>
-        </div>
+        <div class="wordmark">StormGuard</div>
         <nav class="tabs" role="tablist">
           {VIEWS.map(([v, label]) => (
             <button key={v} class="tab" role="tab" aria-selected={view === v} onClick={() => setView(v)}>
@@ -108,24 +108,21 @@ export function App() {
         </nav>
         <div class="spacer" />
         <div class="meta">
-          {tm && (
-            <>
-              <span class={`health st-${ms}`}>
-                <StatusIcon status={ms} />
-                <span>{MODE_LABEL[tm.mode.active]}</span>
-              </span>
-              <span>
-                <span class="k">t</span>
-                <span class="num">{fmtClock(tm.t)}</span>
-              </span>
-              <span class="hide-narrow">
-                <span class="k">runtime</span>
-                {tm.runtime.process} · {tm.runtime.platform}
-              </span>
-            </>
+          {tm && view !== 'live' && (
+            <span class={`health st-${ms}`}>
+              <StatusIcon status={ms} />
+              <span>{MODE_LABEL[tm.mode.active]}</span>
+            </span>
           )}
+          {tm && (
+            <span class="hide-narrow">
+              {tm.runtime.process} on {tm.runtime.platform.replace(/\s*\(simulation\)$/, '')}
+            </span>
+          )}
+          {tm && <span class="num clock">{fmtClock(tm.t)}</span>}
           <span class={`source ${src}`} title="Where the telemetry on screen comes from">
-            {src === 'none' ? 'NO DATA' : src.toUpperCase()}
+            <i />
+            {SOURCE_LABEL[src] ?? src}
           </span>
           <button class="icon-btn" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label="Toggle colour theme">
             {theme === 'dark' ? 'Light' : 'Dark'}

@@ -33,145 +33,189 @@ function Meter({ value, max, status }: { value: number; max: number; status: Sta
   );
 }
 
-const riskStatus = (r: number): Status => (r >= 70 ? 'crit' : r >= 45 ? 'serious' : r >= 20 ? 'warn' : 'ok');
 
 // Supervisor state ladder, least to most restrictive. Degraded sits beside
 // Restricted (same speed cap, different cause), E-stop is the hardware state.
 const LADDER: Mode[] = ['normal', 'caution', 'restricted', 'degraded', 'severe', 'safe_stop', 'estop'];
-const LADDER_SHORT: Record<Mode, string> = {
-  normal: 'NORM', caution: 'CAUT', restricted: 'RSTR', degraded: 'DEGR', severe: 'SEVR', safe_stop: 'SAFE', estop: 'E-STOP',
-};
 function ModeLadder({ active }: { active: Mode }) {
   return (
-    <ol class="ladder" aria-label="Supervisor modes">
-      {LADDER.map((x) => (
-        <li key={x} class={x === active ? `on bg-${MODE_STATUS[x]}` : ''} aria-current={x === active ? 'step' : undefined} title={MODE_LABEL[x]}>
-          {LADDER_SHORT[x]}
-        </li>
-      ))}
-    </ol>
+    <div class="ladder">
+      <ol aria-label="Supervisor modes, least to most restrictive">
+        {LADDER.map((x) => (
+          <li key={x} class={x === active ? `on bg-${MODE_STATUS[x]}` : ''} aria-current={x === active ? 'step' : undefined} title={MODE_LABEL[x]}>
+            <span class="sr">{MODE_LABEL[x]}</span>
+          </li>
+        ))}
+      </ol>
+      <div class="ladder-ends">
+        <span>Normal</span>
+        <span>E-stop</span>
+      </div>
+    </div>
   );
 }
 
-// ------------------------------------------------------------------ state
-export function StatePanel({ tm }: { tm: Telemetry }) {
+const REASON_TEXT: Record<string, string> = {
+  hazard: 'the road assessment',
+  sensor: 'a sensor problem',
+  sensors: 'a sensor problem',
+  link: 'the MCU link',
+  estop: 'the E-stop',
+  operator: 'the operator',
+};
+const reasonText = (r: string) => REASON_TEXT[r] ?? (r ? r.replace(/_/g, ' ') : DASH);
+
+// Core explanations use "C" for degrees and "->" for transitions; tidy for display only.
+export const tidy = (t: string) =>
+  t
+    .replace(/(\d) C\b/g, '$1 °C')
+    .replace(/ C\/min/g, ' °C/min')
+    .replace(/\s->\s/g, ' → ')
+    .replace(/\b(icing_possible|icing_likely|frost_risk|safe_stop)\b/g, (m) => m.replace('_', ' '));
+
+// ------------------------------------------------------------------ hero
+/** The one thing to read first: what mode the car is in, why, and what it is doing about it. */
+export function Hero({ tm }: { tm: Telemetry }) {
   const m = tm.mode;
   const h = tm.hazard;
+  const v = tm.vehicle;
+  const e = tm.envelope;
   const ms = MODE_STATUS[m.active];
   const hs = HAZARD_STATUS[h.class];
   const pending = m.pending !== m.active;
+  const cap = e?.enabled ? e.cap_rpm : v.cap_rpm;
+  const limited = cap < v.demand_rpm - 0.5;
+  const capPct = v.demand_rpm > 0 ? Math.max(0, Math.min(1, cap / v.demand_rpm)) * 100 : 0;
   return (
-    <>
-      <Section title="Operating mode" aside={`since ${fmtClock(m.since)}`}>
-        <div class="status-block">
-          <div class={`status-bar bg-${ms}`} />
-          <div>
-            <div class="mode-name">
-              <StatusIcon status={ms} size={16} />
-              {MODE_LABEL[m.active]}
-            </div>
-            <ModeLadder active={m.active} />
-            <div class="mode-sub">
-              Reason: {(m.reason || DASH).replace(/_/g, ' ')}
-              {pending && <> · pending {MODE_LABEL[m.pending]}</>}
-              {m.recovery_remaining_s > 0 && <> · recovery in {m.recovery_remaining_s.toFixed(1)} s</>}
-            </div>
-          </div>
+    <section class="hero" aria-label="Current state">
+      <div class="hero-mode">
+        <div class="eyebrow">Operating mode</div>
+        <div class={`hero-word st-${ms}`}>
+          <StatusIcon status={ms} size={22} />
+          <span>{MODE_LABEL[m.active]}</span>
         </div>
-      </Section>
-      <Section title="Road surface assessment" aside={h.awareness_degraded ? <StatusLabel status="warn">degraded awareness</StatusLabel> : undefined}>
-        <div class="status-block">
-          <div class={`status-bar bg-${hs}`} />
-          <div>
-            <div class="mode-name">
-              <StatusIcon status={hs} size={16} />
-              {HAZARD_LABEL[h.class]}
-            </div>
-            <div class="mode-sub">
-              Recommends {MODE_LABEL[h.recommended]}
-              {h.icing_predicted && (
-                <>
-                  {' · '}
-                  <span class="st-serious">freezing predicted in {fmtDuration(h.time_to_freeze_s)}</span>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-        <p class="explain">{h.explanation || 'No assessment yet: waiting for sensor data.'}</p>
-        <div class="risk-row">
-          <div>
-            <div class="metric-label">Risk index (0–100)</div>
-            <div class="metric-value">{fmt(h.risk, 0)}</div>
-            <Meter value={h.risk} max={100} status={riskStatus(h.risk)} />
-          </div>
-          <div>
-            <div class="metric-label">Evidence confidence</div>
-            <div class="metric-value">{fmt(h.confidence * 100, 0)}%</div>
-            <Meter value={h.confidence} max={1} status={h.confidence < 0.5 ? 'warn' : 'muted'} />
-          </div>
-        </div>
-        <dl class="kv" style={{ marginTop: '12px' }}>
-          <dt>Surface (fused)</dt>
-          <dd class="num">
-            {fmt(h.surface_c, 1, '°C')}
-            {h.surface_disagree && <span class="st-warn"> · sensors disagree</span>}
-          </dd>
-          <dt>Dew point</dt>
-          <dd class="num">{fmt(h.dew_point_c, 1, '°C')}</dd>
-          <dt>Surface trend</dt>
-          <dd class="num">{h.trend_c_per_min == null ? DASH : `${fmtSigned(h.trend_c_per_min, 2)} °C/min`}</dd>
-          <dt>Wetness index</dt>
-          <dd class="num">
-            {fmt(h.wetness, 2)} {h.wet ? '(wet)' : '(dry)'}
-          </dd>
-          <dt title="Inferred from the conductivity collapse at or below 0.5 °C; a plateau near 0 °C is supporting evidence">Film state (inferred)</dt>
-          <dd>
-            {h.freeze_observed ? (
-              <StatusLabel status="crit">
-                frozen (−{fmt((h.conductivity_drop ?? 0) * 100, 0)}%{h.freeze_plateau ? ', plateau' : ''})
-              </StatusLabel>
-            ) : h.wet ? 'liquid' : 'none detected'}
-          </dd>
-          <dt>IR emissivity correction</dt>
-          <dd class="num">{h.ir_correction_c == null ? DASH : `${fmtSigned(h.ir_correction_c, 2)} °C`}</dd>
-        </dl>
-      </Section>
-      <Section title="Contributing factors" aside="additive points">
-        {h.factors.length === 0 ? (
-          <p class="note">No factor is contributing.</p>
-        ) : (
-          <table class="grid factors">
-            <thead>
-              <tr>
-                <th>Factor</th>
-                <th class="r">Value</th>
-                <th class="r">Points</th>
-              </tr>
-            </thead>
-            <tbody>
-              {h.factors.map((f) => (
-                <tr key={f.code}>
-                  <td title={f.code}>
-                    <div class="f-label">{f.label}</div>
-                    <span class="prov">{f.provenance}</span>
-                  </td>
-                  <td class="r num">
-                    {fmt(f.value, Math.abs(f.value) < 10 ? 2 : 0)} {unitLabel(f.unit)}
-                  </td>
-                  <td class="r num">
-                    <span class="contrib">
-                      <i style={{ width: `${Math.min(100, (f.contribution / 55) * 100)}%` }} />
-                    </span>
-                    {f.contribution.toFixed(0)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <ModeLadder active={m.active} />
+        <p class="hero-note">
+          Since {fmtClock(m.since)}, set by {reasonText(m.reason)}.
+          {pending && <> Moving to {MODE_LABEL[m.pending].toLowerCase()}.</>}
+          {m.recovery_remaining_s > 0 && <> Can relax in {m.recovery_remaining_s.toFixed(0)} s if conditions hold.</>}
+        </p>
+      </div>
+      <div class="hero-road">
+        <div class="eyebrow">Road surface{h.awareness_degraded && <> · <StatusLabel status="warn">reduced awareness</StatusLabel></>}</div>
+        <h1 class="hero-hazard">
+          <StatusIcon status={hs} size={16} />
+          {HAZARD_LABEL[h.class]}
+        </h1>
+        <p class="hero-explain">{h.explanation ? tidy(h.explanation) : 'Waiting for the first sensor readings.'}</p>
+        {h.icing_predicted && (
+          <p class="hero-callout st-serious">
+            <StatusIcon status="serious" />
+            Surface expected to reach 0 °C in {fmtDuration(h.time_to_freeze_s)}.
+          </p>
         )}
-      </Section>
-    </>
+      </div>
+      <div class="hero-car">
+        <div class="eyebrow">Speed limit</div>
+        <div class="hero-figure">
+          <span class="num">{fmt(cap, 0)}</span>
+          <span class="unit">rpm</span>
+        </div>
+        <div class="cap-bar" role="meter" aria-valuemin={0} aria-valuemax={v.demand_rpm} aria-valuenow={cap} aria-label="Speed limit against requested speed">
+          <i style={{ width: `${capPct}%` }} />
+        </div>
+        <p class="hero-note">
+          {limited ? <>Held below the {fmt(v.demand_rpm, 0)} rpm requested</> : <>Not limiting the {fmt(v.demand_rpm, 0)} rpm requested</>}
+.
+          {e?.enabled && (
+            <>
+              {' '}
+              Assumes friction μ {fmt(e.mu_assumed, 2)} ({DRIVER_LABEL[e.driver] ?? e.driver}).
+            </>
+          )}
+        </p>
+      </div>
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------ why
+const PROV_TEXT: Record<string, string> = { measured: 'measured', derived: 'derived', forecast: 'forecast', system: 'system' };
+
+/** How the risk number is built: additive factor points, then the readings behind them. */
+export function WhyPanel({ tm }: { tm: Telemetry }) {
+  const h = tm.hazard;
+  const total = h.factors.reduce((a, f) => a + Math.max(0, f.contribution), 0);
+  const scale = total > 0 ? Math.min(100, h.risk) / total : 0;
+  const pos = h.factors.filter((f) => f.contribution > 0).map((f) => f.code);
+  return (
+    <aside class="why">
+      <h2 class="why-title">
+        Risk <span class="num">{fmt(h.risk, 0)}</span>
+        <span class="of"> of 100</span>
+      </h2>
+      <p class="why-sub">
+        Each factor adds points. Confidence in the evidence is <span class="num">{fmt(h.confidence * 100, 0)}%</span>
+        {h.confidence < 0.5 && <> · <StatusLabel status="warn">low</StatusLabel></>}.
+      </p>
+      <div class="stack" role="img" aria-label={`Risk ${fmt(h.risk, 0)} of 100`}>
+        {h.factors
+          .filter((f) => f.contribution > 0)
+          .map((f, i) => (
+            <i key={f.code} class={`seg seg-${i % 4}`} style={{ width: `${f.contribution * scale}%` }} title={`${f.label}: ${f.contribution.toFixed(0)}`} />
+          ))}
+      </div>
+      {h.factors.length === 0 ? (
+        <p class="note">Nothing is adding to the risk right now.</p>
+      ) : (
+        <ol class="factors">
+          {h.factors.map((f) => (
+            <li key={f.code} class={f.contribution > 0 ? '' : 'zero'} title={f.code}>
+              <span class={pos.includes(f.code) ? `key seg-${pos.indexOf(f.code) % 4}` : 'key'} />
+              <span class="f-label">
+                {tidy(f.label)}
+                <small>
+                  {fmt(f.value, Math.abs(f.value) < 10 ? 2 : 0)} {unitLabel(f.unit)} · {PROV_TEXT[f.provenance] ?? f.provenance}
+                </small>
+              </span>
+              <span class="pts num">{f.contribution > 0 ? `+${f.contribution.toFixed(0)}` : '0'}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+      <h3 class="sub-head">Readings behind it</h3>
+      <dl class="kv">
+        <dt>Surface, fused</dt>
+        <dd class="num">
+          {fmt(h.surface_c, 1, '°C')}
+          {h.surface_disagree && (
+            <>
+              {' '}
+              <StatusLabel status="warn">sensors disagree</StatusLabel>
+            </>
+          )}
+        </dd>
+        <dt>Dew point</dt>
+        <dd class="num">{fmt(h.dew_point_c, 1, '°C')}</dd>
+        <dt>Trend</dt>
+        <dd class="num">{h.trend_c_per_min == null ? DASH : `${fmtSigned(h.trend_c_per_min, 2)} °C/min`}</dd>
+        <dt>Wetness</dt>
+        <dd class="num">
+          {fmt(h.wetness, 2)} <span class="dim">{h.wet ? 'wet' : 'dry'}</span>
+        </dd>
+        <dt title="Inferred from the conductivity collapse at or below 0.5 °C; a plateau near 0 °C is supporting evidence">Film, inferred</dt>
+        <dd>
+          {h.freeze_observed ? (
+            <StatusLabel status="crit">
+              frozen (−{fmt((h.conductivity_drop ?? 0) * 100, 0)}%{h.freeze_plateau ? ', plateau' : ''})
+            </StatusLabel>
+          ) : h.wet ? 'liquid' : 'none seen'}
+        </dd>
+        <dt>IR emissivity fix</dt>
+        <dd class="num">{h.ir_correction_c == null ? DASH : `${fmtSigned(h.ir_correction_c, 2)} °C`}</dd>
+      </dl>
+      <p class="note">Hazards are inferred from temperature, moisture and trend. Nothing here measures friction directly.</p>
+    </aside>
   );
 }
 
@@ -230,8 +274,9 @@ export function VehiclePanel({ tm, readOnly }: { tm: Telemetry; readOnly: boolea
 
 // ------------------------------------------------------------------ sensors
 export function SensorsPanel({ tm }: { tm: Telemetry }) {
+  const healthy = tm.channels.filter((c) => c.health === 'ok').length;
   return (
-    <Section title="Sensors">
+    <Section title="Sensors" aside={healthy === tm.channels.length ? `all ${healthy} healthy` : `${healthy} of ${tm.channels.length} healthy`}>
       <table class="grid">
         <thead>
           <tr>
@@ -296,7 +341,7 @@ export function ForecastPanel({ tm, gw }: { tm: Telemetry; gw: Gateway | null })
   const ws = gw?.weather;
   const gst: Status = !ws ? 'muted' : ws.state === 'ok' ? 'ok' : ws.state === 'cached' || ws.state === 'stale' ? 'warn' : ws.state === 'failed' ? 'serious' : 'muted';
   return (
-    <Section title="Forecast context" aside="advisory, not safety-critical">
+    <Section title="Forecast" aside="advisory only">
       <dl class="kv">
         <dt>Gateway</dt>
         <dd>
@@ -352,7 +397,7 @@ export function SimPanel({ tm }: { tm: Telemetry }) {
   const [kind, setKind] = useState('stale');
   const [dur, setDur] = useState(10);
   return (
-    <Section title="Simulation controls" aside="affect the simulated world only">
+    <Section title="Simulation" aside="changes the simulated world only">
       {ENV.map((e) => (
         <div class="ctl-row" key={e.key}>
           <label for={`env-${e.key}`}>{e.label}</label>
@@ -407,35 +452,26 @@ export function SimPanel({ tm }: { tm: Telemetry }) {
 }
 
 // ------------------------------------------------------------------ events
+/** A plain timeline: time, then what happened. Only warnings and criticals carry a glyph. */
 export function EventTable({ events, limit, compact }: { events: EventT[]; limit?: number; compact?: boolean }) {
   const rows = (limit ? events.slice(-limit) : events).slice().reverse();
-  if (!rows.length) return <p class="note" style={{ padding: '8px 0' }}>No events recorded since the runtime started.</p>;
+  if (!rows.length) return <p class="note" style={{ padding: '8px 0' }}>Nothing has happened yet since the runtime started.</p>;
   return (
-    <table class="grid events">
-      <thead>
-        <tr>
-          <th style={{ width: '72px' }}>Time</th>
-          <th style={{ width: '96px' }}>Severity</th>
-          {!compact && <th style={{ width: '140px' }}>Code</th>}
-          <th>Message</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((e) => (
-          <tr key={`${e.source}-${e.seq}`}>
-            <td class="num">{fmtClock(e.t)}</td>
-            <td>
-              <StatusLabel status={SEV_STATUS[e.severity]}>{e.severity}</StatusLabel>
-            </td>
-            {!compact && <td class="ev-code">{e.code}</td>}
-            <td class="ev-text">
-              {compact && <span class="ev-code">{e.code} </span>}
-              {e.text}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <ol class={`timeline${compact ? ' compact' : ''}`}>
+      {rows.map((e) => {
+        const st = SEV_STATUS[e.severity];
+        return (
+          <li key={`${e.source}-${e.seq}`} class={`sev-${e.severity}`}>
+            <span class="tl-t num">{fmtClock(e.t)}</span>
+            <span class="tl-mark">{st !== 'muted' ? <StatusIcon status={st} /> : <i class="dot" />}</span>
+            <span class="tl-text">
+              {tidy(e.text)}
+              {!compact && <span class="tl-code"> {e.code}{e.severity !== 'info' ? ` · ${e.severity}` : ''}</span>}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 

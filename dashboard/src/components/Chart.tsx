@@ -9,6 +9,8 @@ export interface SeriesSpec {
   color: string; // CSS variable name, e.g. --s1
   dash?: boolean;
   digits?: number;
+  width?: number; // px, default 2 (1.25 when dashed)
+  fill?: boolean; // shade the area under the line (used for limits)
 }
 export interface RefLine {
   value: number;
@@ -34,7 +36,14 @@ interface Props {
   themeKey: string;
 }
 
-const STRIP_H = 6;
+const STRIP_H = 5;
+
+function withAlpha(color: string, a: number): string {
+  const m = /^#([0-9a-f]{6})$/i.exec(color);
+  if (!m) return color;
+  const n = parseInt(m[1], 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+}
 
 export function Chart(p: Props) {
   const host = useRef<HTMLDivElement>(null);
@@ -49,7 +58,7 @@ export function Chart(p: Props) {
     const grid = cssVar('--grid');
     const axisText = cssVar('--text-3');
     const rule = cssVar('--rule-strong');
-    const font = `11px ${cssVar('--font-mono') || 'monospace'}`;
+    const font = `11px ${cssVar('--font-sans') || 'sans-serif'}`;
 
     const yRange: uPlot.Range.Function = (_u, dmin, dmax) => {
       const [fmin, fmax] = live.current.yRange ?? [null, null];
@@ -76,7 +85,7 @@ export function Chart(p: Props) {
         const y = Math.round(u.valToPos(r.value, 'y', true)) + 0.5;
         if (y < top || y > top + height) continue;
         ctx.strokeStyle = cssVar(r.color ?? '--text-3');
-        ctx.setLineDash([4 * pr, 3 * pr]);
+        ctx.setLineDash([2 * pr, 3 * pr]);
         ctx.lineWidth = pr;
         ctx.beginPath();
         ctx.moveTo(left, y);
@@ -84,7 +93,7 @@ export function Chart(p: Props) {
         ctx.stroke();
         ctx.setLineDash([]);
         ctx.fillStyle = cssVar('--text-2');
-        ctx.font = `${10 * pr}px ${cssVar('--font-mono')}`;
+        ctx.font = `${11 * pr}px ${cssVar('--font-sans')}`;
         ctx.textAlign = 'right';
         ctx.fillText(r.label, left + width - 4 * pr, y - 3 * pr);
       }
@@ -123,11 +132,11 @@ export function Chart(p: Props) {
       axes: [
         {
           stroke: axisText, font, size: 22, gap: 2,
-          grid: { stroke: grid, width: 1 }, ticks: { stroke: rule, width: 1, size: 3 },
+          grid: { show: false }, ticks: { stroke: rule, width: 1, size: 4 },
           values: (_u, vals) => vals.map((v) => fmtClock(v)),
         },
         {
-          stroke: axisText, font, size: 44, gap: 4,
+          stroke: axisText, font, size: 40, gap: 6,
           grid: { stroke: grid, width: 1 }, ticks: { show: false },
         },
       ],
@@ -136,7 +145,8 @@ export function Chart(p: Props) {
         ...p.specs.map((s) => ({
           label: s.label,
           stroke: cssVar(s.color),
-          width: s.dash ? 1.25 : 2,
+          width: s.width ?? (s.dash ? 1.25 : 2),
+          fill: s.fill ? withAlpha(cssVar(s.color), 0.12) : undefined,
           dash: s.dash ? [5, 4] : undefined,
           spanGaps: false,
           points: { show: false },
