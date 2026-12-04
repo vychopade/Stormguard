@@ -153,11 +153,13 @@ bool set_self_sched(int policy, int prio) {
 
 // ------------------------------------------------------------------ serial
 
+// QNX 8.0 <termios.h> stops at B115200 (and B76800), but a QNX speed_t is the
+// baud rate itself, so higher rates are passed as plain numbers.
 speed_t baud_const(int b) {
   switch (b) {
     case 115200: return B115200;
-    case 230400: return B230400;
-    case 460800: return B460800;
+    case 230400: return static_cast<speed_t>(230400);
+    case 460800: return static_cast<speed_t>(460800);
     default: return B115200;
   }
 }
