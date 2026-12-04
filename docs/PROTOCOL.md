@@ -88,7 +88,7 @@ is how staleness is detected.
 
 | Field | Type | |
 |---|---|---|
-| seq | u16 | duplicates are ignored |
+| seq | u16 | accepted only if 1..16 ahead of the last accepted one while running (duplicates, older and far-jumping frames are ignored and do not feed the watchdog); any value in failsafe |
 | mode | u8 | for display |
 | motor_enable | u8 | |
 | pwm | i16 | −1000..1000 requested (left wheel on the car) |
@@ -101,7 +101,12 @@ The command stream is also the **heartbeat**. `McuSafety`
 
 * **Watchdog.** No valid command for 200 ms trips failsafe. The drive ramps
   to zero at 4 PWM/ms, and the driver's SLEEP line goes low (bridge off).
-* **Re-arm.** Failsafe clears only after 5 consecutive fresh commands.
+* **Re-arm.** Failsafe clears only after 5 commands in strict sequence order
+  (seq + 1 each) that all have `motor_enable` clear: the host must first
+  prove it commands a stop. A host that restarted from seq 1 resynchronises
+  this way; a stuck host replaying old driving frames never re-enables the
+  motors (`tests/test_control.cpp`, "mcu:" cases, 2026-12-04). No wire
+  change: `kVersion` stays 3.
 * **Normal slew** is 8 PWM/ms, and PWM is clamped to ±1000.
 * **Stall protection** cuts the drive when |PWM| > 650 but the wheel stays
   below 2 rpm for 1.5 s.

@@ -13,7 +13,8 @@ namespace sg {
 
 struct McuSafetyConfig {
   std::uint32_t watchdog_us = 200000;     ///< host silence before failsafe
-  std::uint16_t rearm_commands = 5;       ///< consecutive good commands to leave failsafe
+  std::uint16_t rearm_commands = 5;       ///< in-order commands with motor_enable clear (seq + 1 each) to leave failsafe
+  std::uint16_t seq_window = 16;          ///< accept seq last+1 .. last+16 while running (lost frames allowed)
   std::int16_t pwm_limit = 1000;
   std::int16_t slew_per_ms = 8;           ///< max |dPWM| per millisecond (0..1000 in 125 ms)
   std::int16_t failsafe_slew_per_ms = 4;  ///< ramp-down rate when the host is lost
@@ -41,6 +42,8 @@ class McuSafety {
   }
   std::int16_t applied() const { return applied_; }
   std::uint32_t failsafe_trips() const { return trips_; }
+  /// Frames ignored for a duplicate, old or out-of-window sequence number.
+  std::uint32_t rejected() const { return rejected_; }
 
  private:
   McuSafetyConfig cfg_;
@@ -58,6 +61,7 @@ class McuSafety {
   std::uint32_t stall_start_us_ = 0;
   bool stall_timing_ = false;
   std::uint32_t trips_ = 0;
+  std::uint32_t rejected_ = 0;
 };
 
 }  // namespace sg
