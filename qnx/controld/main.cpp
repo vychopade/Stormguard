@@ -306,7 +306,9 @@ void* control_thread(void*) {
 // the previous one closes. Frames without kF2Rwu are ignored.
 void* rwu_thread(void*) {
   pthread_setname_np(pthread_self(), "sg-rwu");
-  set_self_sched(SCHED_OTHER, 0);
+  // QNX reserves priority 0 for the idle thread (EINVAL); 10 is the default
+  // for ordinary processes and well below rx (42) and control (40).
+  set_self_sched(SCHED_OTHER, 10);
   const int lfd = g->rwu_listen_fd;
   std::uint8_t buf[256];
   while (!g->stop.load(std::memory_order_relaxed)) {
