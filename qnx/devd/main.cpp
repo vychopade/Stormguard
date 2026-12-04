@@ -31,8 +31,10 @@
 #include <map>
 #include <mutex>
 #include <string>
-#include <sys/dispatch.h>
+// iofunc.h first: it sets RESMGR_OCB_T to the iofunc OCB, which resmgr.h
+// (via dispatch.h) would otherwise fix as void.
 #include <sys/iofunc.h>
+#include <sys/dispatch.h>
 #include <sys/neutrino.h>
 #include <sys/procmgr.h>
 #include <sys/stat.h>
