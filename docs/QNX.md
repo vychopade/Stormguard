@@ -63,10 +63,11 @@ reports a QNX measurement.
 
 ## Supervisor, `/dev/stormguard` and least privilege
 
-**Status (2026-12-04):** written and type-checked against stub headers
-(`scripts/check_qnx_syntax.sh`); the SDP 8.0 build and the on-target run
-(`scripts/qnx/qnx_features_test.sh`) are in progress in the QNX VM. This
-section is updated with the transcript when it has passed.
+**Status (2026-12-04):** builds with SDP 8.0 (aarch64le and x86_64,
+`-Werror`, 0 warnings) and passes every check of
+`scripts/qnx/qnx_features_test.sh` in an x86_64 QNX 8.0 VM with the
+simulated car, all three daemons at uid 1000. Transcript:
+`benchmarks/results/qnx-vm-features-2026-12-04.txt`. Not yet run on the Pi.
 
 One command starts the whole runtime under supervision:
 

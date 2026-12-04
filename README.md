@@ -23,7 +23,7 @@ Entry for the QNX Global Hackathon, Automotive & Mobility.
 | Simulator (track, line sensors, ToF, roadside weather stream), record/replay | Done |
 | Console and bridge (incl. RWU serial → car forwarding) | Done. Screenshots in `docs/img/` |
 | Pico 2 firmware (`car`, `rwu`) | Builds. **Not yet run on hardware** |
-| QNX runtime (`sg-controld --vehicle`, `sg-telemetryd`, `sg-load`) | Builds with QNX SDP 8.0 for aarch64le; unit tests (69 cases at the time) and the runtime ran in an x86_64 QNX 8.0 VM on 2026-12-04. **Not yet run on a Pi** |
+| QNX runtime (`sg-controld --vehicle`, `sg-telemetryd`, `sg-devd` serving `/dev/stormguard`, `sg-supervisor`, `sg-load`) | Builds with QNX SDP 8.0 for aarch64le and x86_64; in an x86_64 QNX 8.0 VM on 2026-12-04 all 77 unit test cases pass and the on-target feature test passes every check (crash and hang restarts, least privilege). **Not yet run on a Pi** |
 | Hardware | All parts ordered 2026-12-04, arriving Dec 5–9. **Not yet built** |
 | QNX timing benchmarks | Measured in the VM only (`docs/BENCHMARKS.md`). **No Pi measurements yet** |
 
