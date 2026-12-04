@@ -24,8 +24,19 @@
 // sections are a few microseconds (frame ingest, one control cycle, snapshot
 // copy).
 //
-// NOTE: written against the QNX SDP 8.0 C library documentation. It has not
-// yet been compiled with qcc or run on target; see PROGRESS.md.
+// Least privilege: with --run-as, sg-controld opens the UART, the RWU socket
+// and its supervisor connection as root, then keeps only the procmgr
+// abilities it needs (public_channel for name_attach; connection for the
+// heartbeat to a root supervisor; priority/trace only when asked for), denies
+// and locks the rest, and switches to an unprivileged uid before any thread
+// starts (qnx/common/privilege.hpp).
+//
+// Heartbeat: with --heartbeat, the control thread sends sg-supervisor one
+// pulse per completed cycle, so a hung loop (not just a dead process) is
+// detected and restarted while the car Pico's own watchdog stops the wheels.
+//
+// Built with QNX SDP 8.0 and run in an x86_64 QNX VM (2026-12-04); not yet
+// run on a Pi. See PROGRESS.md.
 
 #include <atomic>
 #include <cerrno>
@@ -48,6 +59,7 @@
 #include <unistd.h>
 #include <vector>
 
+#include "../common/privilege.hpp"
 #include "../common/sg_ipc.hpp"
 #include "../common/spsc_ring.hpp"
 #include "recorder.hpp"
@@ -72,6 +84,8 @@ struct Options {
   float demand_rpm = 0.0f;
   bool vehicle = false;  // car profile: guidance, two wheels, RWU input
   int rwu_port = 7601;   // TCP port for forwarded RWU frames (0 = off)
+  bool heartbeat = false;  // pulse sg-supervisor once per control cycle
+  sg::priv::RunAs run_as;  // drop to this uid/gid after setup
 };
 
 int parse_policy(const char* s) {
@@ -89,7 +103,8 @@ void usage() {
                "usage: sg-controld [-d /dev/ser1] [-b 115200] [--prio 40] [--rx-prio 42]\n"
                "                   [--policy fifo|rr|other] [--period-ms 20] [--demand RPM]\n"
                "                   [--record run.sglog] [--cycle-csv cycles.csv] [--trace]\n"
-               "                   [--vehicle] [--rwu-port 7601]\n");
+               "                   [--vehicle] [--rwu-port 7601] [--heartbeat]\n"
+               "                   [--run-as UID[:GID]]\n");
 }
 
 // ------------------------------------------------------------------ time
@@ -125,6 +140,8 @@ struct Shared {
   std::vector<ipc::CycleRecord> cycles;
   std::atomic<std::size_t> cycle_count{0};
   std::atomic<std::uint64_t> stale_pulses{0};  // timer pulses for slots already skipped
+  int hb_coid = -1;                              // to sg-supervisor (--heartbeat)
+  std::atomic<std::uint64_t> hb_count{0};
   Options opt;
 };
 
@@ -291,6 +308,13 @@ void* control_thread(void*) {
       g->core->record_timing(CycleTiming{release / 1000, wake_ns / 1000, decided_ns / 1000, sent_ns / 1000});
     }
     if (g->opt.trace) TraceEvent(_NTO_TRACE_INSERTUSRSTREVENT, 101, "cycle-end");
+    // Proof of life for sg-supervisor, sent only after a complete cycle. A
+    // pulse never blocks the sender; kHeartbeatPrio keeps the supervisor's
+    // handling of it below every control thread.
+    if (g->hb_coid >= 0) {
+      const std::uint64_t c = g->hb_count.fetch_add(1, std::memory_order_relaxed);
+      MsgSendPulse(g->hb_coid, ipc::kHeartbeatPrio, ipc::kPulseHeartbeat, static_cast<int>(c & 0x7fffffff));
+    }
 
     const std::size_t i = g->cycle_count.load(std::memory_order_relaxed);
     if (i < g->cycles.size()) {
@@ -555,6 +579,10 @@ int main(int argc, char** argv) {
     else if (a == "--trace") o.trace = true;
     else if (a == "--vehicle") o.vehicle = true;
     else if (a == "--rwu-port" && more) o.rwu_port = std::atoi(argv[++i]);
+    else if (a == "--heartbeat") o.heartbeat = true;
+    else if (a == "--run-as" && more) {
+      if (!priv::parse_run_as(argv[++i], o.run_as)) { usage(); return 2; }
+    }
     else { usage(); return 2; }
   }
   if (o.control_policy < 0 || o.period_ms <= 0) {
@@ -585,6 +613,45 @@ int main(int argc, char** argv) {
   std::fprintf(stderr, "sg-controld: %s @%d, control %s/%d every %d ms, rx fifo/%d\n", o.device.c_str(),
                o.baud, policy_name(o.control_policy), o.control_prio, o.period_ms, o.rx_prio);
 
+  if (o.vehicle && o.rwu_port > 0) {
+    shared.rwu_listen_fd = open_rwu_listener(o.rwu_port);
+    if (shared.rwu_listen_fd < 0) {
+      // Not fatal: without RWU data the envelope stays conservative.
+      std::fprintf(stderr, "sg-controld: RWU listener on :%d failed: %s (continuing)\n", o.rwu_port,
+                   std::strerror(errno));
+    }
+  }
+  if (o.heartbeat) {
+    shared.hb_coid = name_open(ipc::kSupervisorName, 0);
+    if (shared.hb_coid < 0)
+      std::fprintf(stderr, "sg-controld: no supervisor (%s); running without heartbeat\n", std::strerror(errno));
+  }
+  {
+    // Everything privileged is open. Keep only what the threads still need.
+    unsigned keep[4];
+    std::size_t n = 0;
+    std::string kept = "public_channel";
+    keep[n++] = PROCMGR_AID_PUBLIC_CHANNEL;  // name_attach in the server thread
+    if (shared.hb_coid >= 0) {
+      keep[n++] = PROCMGR_AID_CONNECTION;  // pulses to a supervisor with another uid
+      kept += ", connection";
+    }
+    if (o.control_prio > 63 || o.rx_prio > 63) {
+      keep[n++] = PROCMGR_AID_PRIORITY;  // above the usual unprivileged maximum (procnto -P)
+      kept += ", priority";
+    }
+    if (o.trace) {
+      keep[n++] = PROCMGR_AID_TRACE;
+      kept += ", trace";
+    }
+    std::string err;
+    if (!priv::drop_privileges(o.run_as, keep, n, err)) {
+      std::fprintf(stderr, "sg-controld: %s\n", err.c_str());
+      return 1;
+    }
+    priv::log_privileges("sg-controld", o.run_as, kept.c_str());
+  }
+
   pthread_t rx, ctl, srv, rec;
   pthread_create(&rx, nullptr, rx_thread, nullptr);
   pthread_create(&ctl, nullptr, control_thread, nullptr);
@@ -592,16 +659,9 @@ int main(int argc, char** argv) {
   const bool recording = !o.record_path.empty();
   if (recording) pthread_create(&rec, nullptr, recorder_thread, nullptr);
   pthread_t rwu{};
-  if (o.vehicle && o.rwu_port > 0) {
-    shared.rwu_listen_fd = open_rwu_listener(o.rwu_port);
-    if (shared.rwu_listen_fd < 0) {
-      // Not fatal: without RWU data the envelope stays conservative.
-      std::fprintf(stderr, "sg-controld: RWU listener on :%d failed: %s (continuing)\n", o.rwu_port,
-                   std::strerror(errno));
-    } else {
-      pthread_create(&rwu, nullptr, rwu_thread, nullptr);
-      std::fprintf(stderr, "sg-controld: vehicle profile, RWU frames on tcp :%d\n", o.rwu_port);
-    }
+  if (shared.rwu_listen_fd >= 0) {
+    pthread_create(&rwu, nullptr, rwu_thread, nullptr);
+    std::fprintf(stderr, "sg-controld: vehicle profile, RWU frames on tcp :%d\n", o.rwu_port);
   }
 
   while (!shared.stop.load()) pause();

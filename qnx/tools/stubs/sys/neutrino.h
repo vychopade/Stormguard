@@ -38,5 +38,6 @@ rcvid_t MsgReceive(int chid, void* msg, size_t bytes, struct _msg_info* info);
 int MsgReply(rcvid_t rcvid, long status, const void* msg, size_t bytes);
 int MsgError(rcvid_t rcvid, int error);
 long MsgSend(int coid, const void* smsg, size_t sbytes, void* rmsg, size_t rbytes);
+int MsgSendPulse(int coid, int priority, int code, int value);
 }
 #define SIGEV_PULSE_INIT(e, c, p, cd, v) ((void)(e), (void)(c), (void)(p), (void)(cd), (void)(v))

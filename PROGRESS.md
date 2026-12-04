@@ -7,7 +7,7 @@ github.com/vychopade/stormguard (Apache-2.0); CI runs on every push to main.
 
 | What | How it was checked | Result |
 |---|---|---|
-| Unit tests | `sg_tests` (gcc, Release), 2026-12-04 | 73 unit test cases pass |
+| Unit tests | `sg_tests` (gcc, Release), 2026-12-04 | 77 unit test cases pass |
 | Scenario tests | 10 scenarios (6 bench, 4 vehicle: track, obstacle, faults, freeze), all `expect` lines | pass |
 | Exact replay | `replay_*` ctest entries via `scripts/compare_runs.py`, including recorded RWU frames | 10 / 10 identical |
 | Predictive vs reactive A/B | `policy_ab` ctest entry (`scripts/eval_policies.py --check`, 75 % of reactive safe mobility), with IR and again with every scenario forced to no IR | pass; the car in freezing drizzle with the roadside unit as built (no IR): overspeed 4843.5 → 9.2 rpm·s at 81 % safe mobility (sim) |

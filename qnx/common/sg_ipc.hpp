@@ -26,11 +26,47 @@ enum PulseCode : std::int8_t {
   kPulseStop = 2,
 };
 
+// ---- sg-supervisor ---------------------------------------------------------
+// sg-supervisor registers "stormguard/supervisor". sg-controld (started with
+// --heartbeat) sends it one pulse per completed control cycle from the control
+// thread itself, so a heartbeat proves the 50 Hz loop runs, not just that the
+// process exists. sg-devd asks it for the process table.
+constexpr const char* kSupervisorName = "stormguard/supervisor";
+/// Heartbeats are sent at this priority, well below every control thread, so
+/// the supervisor never runs at control priority because of them.
+constexpr int kHeartbeatPrio = 10;
+enum SupervisorPulse : std::int8_t {
+  kPulseHeartbeat = 3,  ///< value = low 31 bits of the control cycle count
+  kPulseTick = 4,       ///< supervisor's own 50 ms housekeeping timer
+};
+
+constexpr int kMaxProcs = 4;
+struct ProcStatus {
+  char name[24];
+  std::int32_t pid;           ///< 0 while not running
+  std::uint32_t restarts;
+  std::uint32_t hangs;        ///< restarts caused by a missed heartbeat
+  std::int64_t up_since_ms;   ///< supervisor clock, ms
+  std::int64_t last_beat_ms;  ///< -1: this process sends no heartbeat
+  char last_exit[48];         ///< "exit 1", "signal 11 (SIGSEGV)", "hung: no heartbeat 250 ms"
+  std::uint8_t critical;      ///< the control process
+  std::uint8_t pad[7];
+};
+struct SupervisorStatusReply {
+  std::int32_t status;
+  std::int32_t count;
+  std::int64_t now_ms;
+  std::int32_t run_as_uid;  ///< -1: services keep the supervisor's uid
+  std::int32_t pad;
+  ProcStatus procs[kMaxProcs];
+};
+
 enum class MsgType : std::uint16_t {
   GetSnapshot = 0x5301,
   GetEvents = 0x5302,
   Command = 0x5303,
   GetCycleLog = 0x5304,
+  GetSupervisorStatus = 0x5310,  ///< to sg-supervisor
 };
 
 struct Header {

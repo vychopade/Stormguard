@@ -52,6 +52,9 @@ ndj="$(obj runtime/ndjson_server.cpp)"
 "${cxx[@]}" -o "$out/sg-controld" "$(obj qnx/controld/main.cpp)" "$rec" "$out/libsg_core.a" -lsocket
 "${cxx[@]}" -o "$out/sg-telemetryd" "$(obj qnx/telemetryd/main.cpp)" "$rec" "$ndj" "$out/libsg_core.a" -lsocket
 "${cxx[@]}" -o "$out/sg-load" "$(obj qnx/loadgen/main.cpp)"
+dtx="$(obj runtime/devtext.cpp)"
+"${cxx[@]}" -o "$out/sg-devd" "$(obj qnx/devd/main.cpp)" "$dtx" "$out/libsg_core.a"
+"${cxx[@]}" -o "$out/sg-supervisor" "$(obj qnx/supervisor/main.cpp)" "$out/libsg_core.a"
 
 tests=()
 for f in sim/scenario.cpp sim/car_model.cpp sim/sim_runner.cpp sim/safety_metrics.cpp; do
@@ -59,11 +62,11 @@ for f in sim/scenario.cpp sim/car_model.cpp sim/sim_runner.cpp sim/safety_metric
 done
 # gcc 12.2 false -Wnull-dereference inside libc++ deque (same as sim/CMakeLists.txt).
 tests+=("$(obj sim/sim_world.cpp -Wno-null-dereference)")
-for f in main protocol signal_estimator hazard envelope vehicle control system spsc; do
+for f in main protocol signal_estimator hazard envelope vehicle control system spsc devtext; do
   tests+=("$(obj tests/test_$f.cpp)")
 done
-"${cxx[@]}" -o "$out/sg_tests" "${tests[@]}" "$rec" "$ndj" "$out/libsg_core.a" -lsocket
+"${cxx[@]}" -o "$out/sg_tests" "${tests[@]}" "$rec" "$ndj" "$dtx" "$out/libsg_core.a" -lsocket
 
 echo
 echo "built (aarch64le, not yet run on a target):"
-for b in sg-controld sg-telemetryd sg-load sg_tests; do echo "  build-qnx-direct/$b"; done
+for b in sg-controld sg-telemetryd sg-load sg-devd sg-supervisor sg_tests; do echo "  build-qnx-direct/$b"; done

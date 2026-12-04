@@ -15,4 +15,15 @@ target_compile_options(sg-telemetryd PRIVATE ${SG_WARNINGS})
 add_executable(sg-load loadgen/main.cpp)
 target_compile_options(sg-load PRIVATE ${SG_WARNINGS})
 
-install(TARGETS sg-controld sg-telemetryd sg-load DESTINATION bin)
+# /dev/stormguard resource manager (text layer shared with the host tests).
+add_executable(sg-devd devd/main.cpp ${CMAKE_SOURCE_DIR}/runtime/devtext.cpp)
+target_include_directories(sg-devd PRIVATE ${CMAKE_SOURCE_DIR}/runtime common)
+target_link_libraries(sg-devd PRIVATE sg_core)
+target_compile_options(sg-devd PRIVATE ${SG_WARNINGS})
+
+add_executable(sg-supervisor supervisor/main.cpp)
+target_include_directories(sg-supervisor PRIVATE common)
+target_link_libraries(sg-supervisor PRIVATE sg_core)  # sg_ipc.hpp includes core headers
+target_compile_options(sg-supervisor PRIVATE ${SG_WARNINGS})
+
+install(TARGETS sg-controld sg-telemetryd sg-load sg-devd sg-supervisor DESTINATION bin)
