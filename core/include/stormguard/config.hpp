@@ -158,13 +158,42 @@ struct VehicleConfig {
   float steer_ki = 3.0f;             ///< differential-loop PI gains (pwm per rpm, per rpm*s)
   float steer_kp = 2.0f;
   float curve_slowdown = 0.45f;      ///< forward speed scale at |position| = 1 is 1 - this
-  Micros line_lost_timeout = from_ms(300);
+  // Line loss: a short gap (tape joint, glare) is coasted through; after
+  // line_search_after the car searches at crawl speed, steering toward the
+  // side the line was last seen on; after line_lost_timeout in total it
+  // stops (AUTO -> STOPPED, latched). Bounded: at line_search_rpm (0.09 m/s
+  // with 66 mm wheels) the search covers at most ~6 cm.
+  Micros line_lost_timeout = from_ms(900);
+  Micros line_search_after = from_ms(150);
+  float line_search_rpm = 25.0f;
+  float line_search_steer = 0.8f;    ///< fraction of steer_max_rpm toward the last-seen side
+  // Lateral acceleration limit a_lat = v * omega, omega = (v_l - v_r) / track.
+  // 0.8 m/s^2 on a dry surface is an ESTIMATE for this table-top car (TT
+  // tyres on poster board), chosen so a 0.25 m radius curve is allowed at
+  // the 0.38 m/s cap (v^2/r = 0.58 m/s^2). It scales with mu_assumed/mu_dry
+  // (traction-limited, like the acceleration limit), so on assumed ice the
+  // car turns ~8x more gently. Validate in the track tests (AC-7).
+  float lat_accel_dry_mps2 = 0.8f;
+  // Manual driving.
+  float manual_steer_rpm = 35.0f;    ///< wheel-speed difference (each side) at full turn
+  float manual_pivot_scale = 0.5f;   ///< turn authority at standstill (pivot), 0..1
+  float reverse_max_rpm = 30.0f;     ///< 0.10 m/s: the ToF only looks forward, so reverse stays slow
   // Obstacle governor.
   float obstacle_margin_m = 0.12f;   ///< stop this far short of the object
   float obstacle_latency_s = 0.12f;  ///< sensing + control + actuation, used in the stopping distance
   float obstacle_resume_m = 0.10f;   ///< extra clearance needed before driving off again
   Micros obstacle_clear_hold = from_seconds(1);
   float range_fail_cap_rpm = 40.0f;  ///< speed cap while the range sensor is unusable
+};
+
+/// Operating modes and arming (operator.hpp, docs/OPERATING_MODES.md).
+struct OperatorConfig {
+  // The console streams manual commands at 20 Hz while a key/button is held
+  // (dashboard Drive panel). 300 ms is 6 missed commands: the request drops
+  // to zero (dead-man). 1.5 s without any command means the operator or the
+  // network is gone: STOPPED and disarmed.
+  Micros manual_deadman = from_ms(300);
+  Micros manual_lost = from_ms(1500);
 };
 
 struct WetCalibration {
@@ -189,6 +218,7 @@ struct CoreConfig {
   SupervisorConfig supervisor{};
   ControlConfig control{};
   VehicleConfig vehicle{};
+  OperatorConfig op{};
   WetCalibration wet{};
   Micros control_period = from_ms(20);  ///< 50 Hz
   Micros control_deadline = from_ms(5); ///< release -> command written

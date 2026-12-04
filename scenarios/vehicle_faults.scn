@@ -1,8 +1,11 @@
 # Car fault handling.
 # Demonstrates: roadside weather lost -> conservative envelope with the
 # reason shown; range sensor failure -> fixed low cap; car lifted off the
-# track -> line lost -> SAFE STOP; E-stop; UART link loss -> both the QNX
-# supervisor and the MCU watchdog stop the wheels.
+# track -> bounded line search -> line lost -> SAFE STOP; E-stop; UART link
+# loss -> both the QNX supervisor and the MCU watchdog stop the wheels.
+# Every critical stop latches: the car stays STOPPED and disarmed after the
+# cause clears, ARM is refused while the cause is active, and it drives again
+# only after the operator arms and selects AUTO.
 name: Vehicle faults
 description: RWU dropout, ToF failure, line loss, E-stop and link loss on the moving car.
 profile: vehicle
@@ -10,6 +13,9 @@ seed: 29
 duration: 120
 
 0    set air_temp=7.0 humidity=55 pressure=1014 surface_temp=8.0 wetness=0 demand=90 ir_present=0
+6    arm
+6    drive auto
+6    note Operator arms and selects AUTO (the car starts STOPPED and disarmed)
 10   expect mode=normal rwu=alive mu>=0.75
 12   fault rwu kind=disconnect duration=12
 12   note Roadside weather unit unplugged for 12 s
@@ -20,18 +26,30 @@ duration: 120
 45   expect range_fallback=false speed_mps>=0.25
 50   set lift=1
 50   note Car lifted off the track
-50.34 expect line_lost=true mode=safe_stop reason=line_lost
+50.5 expect line_search=true line_lost=false
+51   expect line_lost=true mode=safe_stop reason=line_lost drive=stopped armed=false latch=line_lost
+52   arm
+52   expect op=refused armed=false
 53   expect speed_mps<=0.02
 55   set lift=0 place_s=0.3
-63   expect mode=normal line_lost=false
-66   expect speed_mps>=0.2
+63   expect mode=normal line_lost=false drive=stopped armed=false speed_mps<=0.02
+63   note Cause cleared: the car stays stopped until the operator re-arms
+64   arm
+64   drive auto
+64.1 expect op=ok drive=auto armed=true
+68   expect speed_mps>=0.2
 70   estop on
-70.1 expect mode=estop
+70.1 expect mode=estop drive=stopped latch=estop
 72   expect speed_mps<=0.02
 75   estop off
-80   expect mode=normal
+80   expect mode=normal drive=stopped speed_mps<=0.02
+80   arm
+80   drive auto
 85   fault link kind=disconnect duration=2
-85.3 expect link=lost mode=safe_stop mcu_failsafe=true
+85.3 expect link=lost mode=safe_stop mcu_failsafe=true drive=stopped latch=link_loss
 87   expect speed_mps<=0.05
-95   expect link=alive mode=normal
+95   expect link=alive mode=normal drive=stopped speed_mps<=0.02
+96   arm
+96   drive auto
+104  expect speed_mps>=0.2
 110  expect collision=false lateral<=0.03

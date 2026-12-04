@@ -198,6 +198,20 @@ std::string snapshot_json(const Snapshot& s, const RuntimeInfo& info) {
     j.key("age_ms"); c.rwu.last_frame ? j.integer((s.t - c.rwu.last_frame) / kMicrosPerMs) : j.null();
     j.kvi("frames", c.rwu.frames).kvi("seq_gaps", c.rwu.seq_gaps).kvi("losses", c.rwu.losses);
     j.end_obj();
+    j.kv("lat_accel_mps2", c.guidance.lat_accel_mps2, 3).kv("lat_limit_mps2", c.guidance.lat_limit_mps2, 3);
+    j.kvb("line_search", c.guidance.line_search);
+    j.end_obj();
+
+    const DriveState& d = s.drive;
+    j.key("drive").begin_obj();
+    j.kv("mode", drive_mode_name(d.op.mode)).kvb("armed", d.op.armed).kv("latch", latch_cause_name(d.op.latch));
+    j.kv("throttle", d.op.throttle, 2).kv("turn", d.op.turn, 2).kv("speed", d.op.speed, 2);
+    j.kvb("deadman_released", d.op.deadman_released);
+    j.key("manual_age_ms"); d.op.manual_age >= 0 ? j.integer(d.op.manual_age / kMicrosPerMs) : j.null();
+    j.kvi("arms", d.op.arms).kvi("latches", d.op.latches).kvi("rejected", d.op.rejected);
+    j.kv("requested_rpm", d.requested_rpm, 1).kv("permitted_rpm", d.permitted_rpm, 1);
+    j.kv("requested_pct", d.requested_pct, 0).kv("permitted_pct", d.permitted_pct, 0);
+    j.kv("binding", d.binding).kv("restriction", d.restriction);
     j.end_obj();
   }
 
@@ -324,6 +338,30 @@ bool json_bool(const FlatJson& j, const std::string& key, bool fallback) {
   if (it->second == "true") return true;
   if (it->second == "false") return false;
   return fallback;
+}
+
+bool apply_operator_command(ControlCore& core, const FlatJson& j, Micros now, std::string& err) {
+  const std::string c = json_string(j, "cmd");
+  OpResult r;
+  if (c == "arm") {
+    r = core.op_arm(now);
+  } else if (c == "disarm" || c == "stop") {
+    r = core.op_disarm(now);
+  } else if (c == "drive_mode") {
+    DriveMode m = DriveMode::Count;
+    if (!drive_mode_from(json_string(j, "mode").c_str(), m)) {
+      err = "unknown drive mode";
+      return true;
+    }
+    r = core.op_set_mode(m, now);
+  } else if (c == "manual") {
+    r = core.op_manual(static_cast<float>(json_number(j, "throttle", 0)), static_cast<float>(json_number(j, "turn", 0)),
+                       static_cast<float>(json_number(j, "speed", -1)), now);
+  } else {
+    return false;
+  }
+  err = r.ok ? "" : r.why;
+  return true;
 }
 
 Forecast forecast_from_json(const FlatJson& j, Micros now) {

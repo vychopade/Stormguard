@@ -105,7 +105,10 @@ int main(int argc, char** argv) {
         core->on_decode_stats(dec.stats());
       } else if (auto j = parse_flat_json(r.json)) {
         const std::string c = json_string(*j, "cmd");
-        if (c == "set_demand") core->set_demand_rpm(static_cast<float>(json_number(*j, "rpm", 0)));
+        std::string op_err;
+        if (apply_operator_command(*core, *j, r.t_us, op_err)) {
+          // operator command: applied exactly as during the run
+        } else if (c == "set_demand") core->set_demand_rpm(static_cast<float>(json_number(*j, "rpm", 0)));
         else if (c == "forecast") core->on_forecast(forecast_from_json(*j, r.t_us));
         else if (c == "rwu") {
           // Roadside Weather Unit frame (COBS bytes without the delimiter, hex).

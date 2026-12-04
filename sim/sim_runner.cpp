@@ -52,6 +52,19 @@ void SimRunner::record_demand(double rpm) {
   on_command_line(now_, buf);
 }
 
+void SimRunner::op_command(const FlatJson& j) {
+  if (on_command_line) {
+    std::string line = "{";
+    bool first = true;
+    for (const auto& [k, v] : j) {
+      line += (first ? "\"" : ",\"") + k + "\":\"" + v + "\"";
+      first = false;
+    }
+    on_command_line(now_, line + "}");
+  }
+  apply_operator_command(*core_, j, now_, last_op_error_);
+}
+
 void SimRunner::apply_step(const ScenarioStep& st) {
   if (st.action == "set") {
     for (const auto& [k, v] : st.args) {
@@ -95,6 +108,27 @@ void SimRunner::apply_step(const ScenarioStep& st) {
                          st.positional.c_str());
   } else if (st.action == "estop") {
     world_.set_estop(st.positional == "on");
+  } else if (st.action == "arm" || st.action == "disarm") {
+    op_command(FlatJson{{"cmd", st.action}});
+  } else if (st.action == "drive") {
+    if (st.positional != "manual") manual_until_ = -1;
+    op_command(FlatJson{{"cmd", "drive_mode"}, {"mode", st.positional}});
+  } else if (st.action == "manual") {
+    // Models the console: while in MANUAL it streams commands at 20 Hz. With
+    // for=S the key is held for S seconds, then released (the stream goes on
+    // with zero throttle and turn). `manual disconnect` stops the stream
+    // (browser closed, network down).
+    if (st.positional == "disconnect") {
+      manual_until_ = -1;
+      return;
+    }
+    manual_cmd_ = FlatJson{{"cmd", "manual"}};
+    for (const char* k : {"throttle", "turn", "speed"})
+      if (st.args.count(k)) manual_cmd_[k] = st.args.at(k);
+    op_command(manual_cmd_);
+    manual_hold_until_ = now_ + from_seconds(num(st.args, "for", 0));
+    manual_until_ = now_;  // streaming
+    manual_next_ = now_ + from_ms(50);
   } else if (st.action == "note") {
     core_->events().push(now_, EventSeverity::Info, "note", "%s", st.positional.c_str());
   } else if (st.action == "expect") {
@@ -179,6 +213,30 @@ void SimRunner::evaluate(const ScenarioStep& st) {
     } else if (k == "range_fallback") {
       r.actual = snap.car.guidance.range_fallback ? "true" : "false";
       r.pass = r.actual == want;
+    } else if (k == "drive") {
+      r.actual = drive_mode_name(snap.drive.op.mode);
+      r.pass = r.actual == want;
+    } else if (k == "armed") {
+      r.actual = snap.drive.op.armed ? "true" : "false";
+      r.pass = r.actual == want;
+    } else if (k == "latch") {
+      r.actual = latch_cause_name(snap.drive.op.latch);
+      r.pass = r.actual == want;
+    } else if (k == "op") {
+      r.actual = last_op_error_.empty() ? "ok" : "refused";
+      r.pass = r.actual == want;
+    } else if (k == "binding") {
+      r.actual = static_cast<const char*>(snap.drive.binding);
+      r.pass = r.actual == want;
+    } else if (k == "permitted_pct") {
+      r.actual = std::to_string(snap.drive.permitted_pct);
+      r.pass = cmp(snap.drive.permitted_pct, std::strtod(want.c_str(), nullptr));
+    } else if (k == "lat_accel") {
+      r.actual = std::to_string(snap.car.guidance.lat_accel_mps2);
+      r.pass = cmp(snap.car.guidance.lat_accel_mps2, std::strtod(want.c_str(), nullptr));
+    } else if (k == "line_search") {
+      r.actual = snap.car.guidance.line_search ? "true" : "false";
+      r.pass = r.actual == want;
     } else if (k == "rwu") {
       r.actual = snap.car.rwu.alive ? "alive" : "lost";
       r.pass = r.actual == want;
@@ -210,6 +268,18 @@ bool SimRunner::step() {
   if (now_ == 0 && on_command_line) on_command_line(now_, "{\"cmd\":\"start\"}");
   while (next_step_ < sc_.steps.size() && sc_.steps[next_step_].t <= to_seconds(now_) + 1e-9) {
     apply_step(sc_.steps[next_step_++]);
+  }
+  if (manual_until_ >= 0 && now_ >= manual_next_) {
+    if (core_->op().mode() != DriveMode::Manual) {
+      manual_until_ = -1;  // the console streams only in MANUAL
+    } else {
+      if (now_ >= manual_hold_until_) {
+        manual_cmd_["throttle"] = "0";  // key released
+        manual_cmd_["turn"] = "0";
+      }
+      op_command(manual_cmd_);
+      manual_next_ += from_ms(50);
+    }
   }
   world_.step(now_);
   metrics_.update(world_.truth(), world_.truth().wheel_rpm, 0.001, cfg_);
@@ -290,6 +360,7 @@ std::string SimRunner::handle_command(const FlatJson& cmd) {
     o << '}';
     on_command_line(now_, o.str());
   }
+  if (std::string err; apply_operator_command(*core_, cmd, now_, err)) return err;
   if (c == "set_demand") {
     core_->set_demand_rpm(static_cast<float>(json_number(cmd, "rpm", 0)));
     return "";

@@ -9,6 +9,7 @@ add_executable(sg_tests
   test_system.cpp
   test_spsc.cpp
   test_devtext.cpp
+  test_operator.cpp
 )
 find_package(Threads REQUIRED)
 target_link_libraries(sg_tests PRIVATE Threads::Threads)

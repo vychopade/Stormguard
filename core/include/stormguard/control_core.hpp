@@ -13,6 +13,7 @@
 #include "stormguard/envelope.hpp"
 #include "stormguard/estimator.hpp"
 #include "stormguard/hazard.hpp"
+#include "stormguard/operator.hpp"
 #include "stormguard/protocol.hpp"
 #include "stormguard/stats.hpp"
 #include "stormguard/supervisor.hpp"
@@ -79,6 +80,17 @@ struct CarState {
   RwuStatus rwu{};
 };
 
+/// Operating mode, arming and the plain-language restriction (car only).
+struct DriveState {
+  OperatorStatus op{};
+  float requested_rpm = 0.0f;   ///< signed operator request (AUTO: cruise demand)
+  float permitted_rpm = 0.0f;   ///< largest |speed| all limits allow right now
+  float requested_pct = 0.0f;   ///< of max_rpm
+  float permitted_pct = 0.0f;
+  ShortName binding = "none";   ///< the tightest limit: envelope, obstacle, lateral, ...
+  char restriction[224] = {};   ///< e.g. "Requested 80%. Permitted 32%. Restriction: ..."
+};
+
 struct Snapshot {
   Micros t = 0;
   DataSource source = DataSource::Simulation;
@@ -100,6 +112,7 @@ struct Snapshot {
   bool envelope_enabled = false;
   Envelope envelope{};
   CarState car{};
+  DriveState drive{};
   Forecast forecast{};
   LinkStatus link{};
   TimingSummary timing{};
@@ -117,6 +130,14 @@ class ControlCore {
   void on_forecast(const Forecast& f) { forecast_ = f; }
   void set_demand_rpm(float rpm) { demand_rpm_ = rpm; }
   float demand_rpm() const { return demand_rpm_; }
+
+  // Operator commands (operator.hpp). Car profile only; the bench profile
+  // refuses them. Each returns ok=false with a reason when refused.
+  OpResult op_arm(Micros now);
+  OpResult op_disarm(Micros now);
+  OpResult op_set_mode(DriveMode m, Micros now);
+  OpResult op_manual(float throttle, float turn, float speed, Micros now);
+  const OperatorControl& op() const { return op_; }
 
   /// One control cycle at time `now`. Returns the command to transmit.
   proto::CommandFrame tick(Micros now);
@@ -141,6 +162,7 @@ class ControlCore {
  private:
   void track_health_events(Micros now);
   void track_vehicle_events(Micros now);
+  void explain_restriction(Mode mode);
 
   const CoreConfig& cfg_;
   DataSource source_;
@@ -154,6 +176,8 @@ class ControlCore {
   ControlOutput last_out_{};
   Envelope env_{};
   // car
+  OperatorControl op_;
+  DriveState drive_{};
   VehicleGuidance guide_;
   DifferentialLoop diff_;
   LineReading line_{};
