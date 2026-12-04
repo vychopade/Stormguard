@@ -314,3 +314,11 @@ table.factors .contrib { width: 36px; }
   border: 1px solid var(--rule); padding: 3px 4px; border-radius: 2px; white-space: nowrap;
 }
 .ladder li.on { color: var(--on-status, #0b0d10); border-color: transparent; }
+
+/* Car panel: line-sensor strip */
+.linestrip { display: block; width: 100%; max-width: 150px; height: auto; margin: 2px 0 var(--sp-2); }
+.linestrip .ls-bg { fill: var(--rule); }
+.linestrip .ls-fg { fill: var(--text-2); }
+.linestrip .ls-axis { stroke: var(--rule-strong); stroke-width: 1; }
+.linestrip .ls-pos { fill: var(--s1); stroke: var(--panel); stroke-width: 1.5; }
+.dim { color: var(--text-3); }

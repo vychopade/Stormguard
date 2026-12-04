@@ -1,7 +1,7 @@
 import type { State } from '../store';
 import { HISTORY_S } from '../store';
 import { Chart } from '../components/Chart';
-import { EventTable, ForecastPanel, LinkPanel, SensorsPanel, SimPanel, StatePanel, VehiclePanel } from '../components/panels';
+import { CarPanel, EnvelopePanel, EventTable, ForecastPanel, LinkPanel, SensorsPanel, SimPanel, StatePanel, VehiclePanel } from '../components/panels';
 import { MODE_STATUS, fmt } from '../util';
 import type { Mode } from '../types';
 
@@ -39,6 +39,7 @@ export function Live({ s, themeKey }: { s: State; themeKey: string }) {
     <div class="live">
       <div class="col left">
         <StatePanel tm={tm} />
+        <EnvelopePanel tm={tm} />
       </div>
       <div class="col center">
         <ChartPanel
@@ -88,32 +89,80 @@ export function Live({ s, themeKey }: { s: State; themeKey: string }) {
             ]}
           />
         </ChartPanel>
-        <ChartPanel
-          title="Wheel speed"
-          unit="rpm"
-          legend={[
-            { label: 'Measured', color: '--s1', value: fmt(last(S.measured) as number | null, 0) },
-            { label: 'Setpoint', color: '--s2', value: fmt(last(S.setpoint) as number | null, 0) },
-            { label: 'Mode cap', color: '--s-neutral', dash: true, value: fmt(last(S.cap) as number | null, 0) },
-          ]}
-        >
-          <Chart
-            {...common}
+        {tm.car ? (
+          <>
+            <ChartPanel
+              title="Wheel speed"
+              unit="rpm"
+              legend={[
+                { label: 'Left', color: '--s1', value: fmt(last(S.left) as number | null, 0) },
+                { label: 'Right', color: '--s3', value: fmt(last(S.right) as number | null, 0) },
+                { label: 'Setpoint', color: '--s2', value: fmt(last(S.setpoint) as number | null, 0) },
+                { label: 'Envelope cap', color: '--s-neutral', dash: true, value: fmt(last(S.envCap) as number | null, 0) },
+              ]}
+            >
+              <Chart
+                {...common}
+                unit="rpm"
+                series={[S.left, S.right, S.setpoint, S.envCap]}
+                specs={[
+                  { label: 'left', color: '--s1', digits: 0 },
+                  { label: 'right', color: '--s3', digits: 0 },
+                  { label: 'setpoint', color: '--s2', digits: 0 },
+                  { label: 'envelope cap', color: '--s-neutral', dash: true, digits: 0 },
+                ]}
+                yRange={[0, 130]}
+              />
+            </ChartPanel>
+            <ChartPanel
+              title="Range ahead"
+              unit="m"
+              legend={[
+                { label: 'ToF range', color: '--s1', value: fmt(last(S.range) as number | null, 2) },
+                { label: 'Stopping distance', color: '--s2', dash: true, value: fmt(last(S.stopDist) as number | null, 2) },
+              ]}
+            >
+              <Chart
+                {...common}
+                unit="m"
+                series={[S.range, S.stopDist]}
+                specs={[
+                  { label: 'range', color: '--s1', digits: 2 },
+                  { label: 'stop distance', color: '--s2', dash: true, digits: 2 },
+                ]}
+                yRange={[0, 1.5]}
+              />
+            </ChartPanel>
+          </>
+        ) : (
+          <ChartPanel
+            title="Wheel speed"
             unit="rpm"
-            series={[S.measured, S.setpoint, S.cap]}
-            specs={[
-              { label: 'measured', color: '--s1', digits: 0 },
-              { label: 'setpoint', color: '--s2', digits: 0 },
-              { label: 'cap', color: '--s-neutral', dash: true, digits: 0 },
+            legend={[
+              { label: 'Measured', color: '--s1', value: fmt(last(S.measured) as number | null, 0) },
+              { label: 'Setpoint', color: '--s2', value: fmt(last(S.setpoint) as number | null, 0) },
+              { label: 'Mode cap', color: '--s-neutral', dash: true, value: fmt(last(S.cap) as number | null, 0) },
             ]}
-            yRange={[0, 160]}
-          />
-        </ChartPanel>
+          >
+            <Chart
+              {...common}
+              unit="rpm"
+              series={[S.measured, S.setpoint, S.cap]}
+              specs={[
+                { label: 'measured', color: '--s1', digits: 0 },
+                { label: 'setpoint', color: '--s2', digits: 0 },
+                { label: 'cap', color: '--s-neutral', dash: true, digits: 0 },
+              ]}
+              yRange={[0, 160]}
+            />
+          </ChartPanel>
+        )}
         <ChartPanel title="Risk index and mode" unit="0–100" legend={[{ label: 'Risk', color: '--s1', value: fmt(last(S.risk) as number | null, 0) }]}>
           <Chart {...common} unit="" series={[S.risk]} specs={[{ label: 'risk', color: '--s1', digits: 0 }]} yRange={[0, 100]} modeBand={{ t: S.t, mode: S.mode, colorOf: modeColor }} />
         </ChartPanel>
       </div>
       <div class="col right">
+        {tm.car && <CarPanel tm={tm} />}
         <VehiclePanel tm={tm} readOnly={readOnly} />
         <SensorsPanel tm={tm} />
         <LinkPanel tm={tm} />

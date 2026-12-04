@@ -1,52 +1,65 @@
 # StormGuard
 
-**Weather-aware vehicle safety on QNX 8.0.** StormGuard watches a road
-surface for the conditions under which ice forms: water on a surface at or
-below freezing, or a surface near its frost point. It predicts the freeze
-point from the cooling trend and limits vehicle speed before the road gets
-there. Every decision is explained on screen. A physical prototype (a road
-tile, a driven wheel and a hardware E-stop) runs the same code that is
-tested here.
+**A weather-adaptive autonomous miniature car on QNX 8.0.** A small
+two-wheel car follows a taped track under real-time control on a Raspberry
+Pi 5 running QNX. A stationary Roadside Weather Unit watches a road tile
+for the conditions under which ice forms (water on a surface at or below
+freezing, or a surface near its frost point), and the car adapts its speed
+and acceleration limits to that risk *before* the road freezes. It stops
+for obstacles at a distance that matches the assumed grip, and every
+decision is explained on screen. Physical E-stop, independent watchdogs and
+fault-tolerant layers sit underneath (`docs/VEHICLE.md`).
 
 Entry for the QNX Global Hackathon, Automotive & Mobility.
 
-![Console, live view](docs/img/console-live-dark.png)
+![Console, live view: the car in the freezing-drizzle scenario (simulation)](docs/img/console-live-dark.png)
 
-## Status (2026-12-03)
+## Status (2026-12-04)
 
 | Part | State |
 |---|---|
-| Safety core (estimator, hazard engine, supervisor, controller, MCU safety, protocol) | Done. 49 unit tests, 5 scenario tests and 5 exact-replay tests pass, including under ASan + UBSan and with clang |
-| Simulator, scenario DSL, record/replay | Done |
-| Dashboard (bridge, weather gateway, console) | Done. Screenshots in `docs/img/` |
-| Pico 2 firmware | Builds for both IR sensor variants. **Not yet run on hardware** |
-| QNX runtime (`sg-controld`, `sg-telemetryd`, `sg-load`) | Written; type-checks against stub headers. **Not yet built with QNX SDP or run on a Pi** |
-| Hardware | Selected and priced (`hardware/PURCHASING_GUIDE.md`). **Not purchased** |
+| Safety core (estimator, hazard engine, envelope, supervisor, guidance, controllers, MCU safety, protocol v3) | Done. 68 unit tests, 10 scenario tests and 10 exact-replay tests pass under gcc, clang and ASan + UBSan |
+| Predictive vs reactive envelope | Done in simulation: freezing drizzle overspeed 5364.4 → 48.3 rpm·s on the car (`benchmarks/policy_comparison.md`) |
+| Simulator (track, line sensors, ToF, roadside weather stream), record/replay | Done |
+| Console and bridge (incl. RWU serial → car forwarding) | Done. Screenshots in `docs/img/` |
+| Pico 2 firmware (`car`, `rwu`) | Builds. **Not yet run on hardware** |
+| QNX runtime (`sg-controld --vehicle`, `sg-telemetryd`, `sg-load`) | Written; type-checks against stub headers. **Not yet built with QNX SDP or run on a Pi** |
+| Hardware | Parts list approved 2026-12-03 (`hardware/PURCHASING_GUIDE.md`). **Not yet ordered or built** |
 | QNX timing benchmarks | Tooling done. **No measurements yet** |
 
-See `PROGRESS.md` for detail and `PROJECT_PLAN.md` for the plan.
+See `PROGRESS.md` for detail and `PROJECT_PLAN.md` for the plan and
+acceptance criteria.
 
 ## How it works
 
 ```
-  sensors ──► Pico 2 (RP2350) ──UART/COBS/CRC──► Raspberry Pi 5, QNX 8.0 ──TCP──► bridge ──WS──► console
-  BME280      1 kHz safety loop                  sg-controld: FIFO 40 control  (laptop)          (browser)
-  MLX90614    command watchdog                     timer pulses, PI-mutex     weather gateway
-  DS18B20     slew / clamp / stall                 hazard + supervisor        (Open-Meteo, cached)
-  water probe motor + encoder ◄── 12 V ◄── E-STOP (hardware)
+ Roadside Weather Unit (tile)        laptop                  car
+ BME280, MLX90614, DS18B20, ── USB ─► bridge ── TCP :7601 ─► Raspberry Pi 5, QNX 8.0: sg-controld
+ water probe on Pico 2 #2            console ◄─ TCP :7600 ── sg-telemetryd       50 Hz FIFO control
+                                                              │ UART, COBS + CRC-16
+                                                              ▼
+                     line sensors ×3, ToF, encoders ──► Pico 2 #1 ──I2C──► Motoron ──► 2 motors
+                                                  1 kHz safety loop        ▲
+                                                  command watchdog   8×AA ─ fuse ─ E-STOP
 ```
 
-1. The **Pico 2** samples the sensors and streams 50 Hz frames. It applies
-   motor commands only while they keep arriving: after 200 ms of silence it
-   ramps the motor down by itself.
-2. **QNX** checks every channel (range, staleness, spikes). It fuses the two
-   surface sensors, computes the dew point and wetness, predicts the freeze
-   point, and classifies the surface as *Clear*, *Wet*, *Frost risk*,
-   *Icing possible* or *Icing likely*. It then picks a mode: Normal, Caution,
-   Restricted, Degraded, Severe, Safe stop or E-stop. Each mode has a speed
-   cap and an acceleration limit.
-3. The **console** shows the mode, the explanation, the factors behind it
-   (with provenance), the signals and the event log.
+1. The **Roadside Weather Unit** samples the tile and streams 10 Hz
+   frames. Water and ice stay on the tile, away from the car.
+2. **QNX** checks every channel (range, staleness, spikes), fuses the
+   surface sensors, predicts the freeze point and classifies the surface
+   (*Clear*, *Wet*, *Frost risk*, *Icing possible*, *Icing likely*). The
+   **safety envelope** turns that into an assumed friction, a speed cap and
+   an acceleration limit, falling back to ice when it cannot tell. Weather
+   that goes stale makes the car more conservative, never blocks control.
+3. **Guidance** follows the line (3 reflectance sensors, PD steering), slows
+   in curves and limits speed so the stopping distance at the envelope's
+   deceleration stays inside the free range measured by the ToF sensor.
+4. The **car Pico** applies wheel commands only while they keep arriving:
+   200 ms of silence ramps the wheels down, and the motor controller coasts
+   on its own after 250 ms if the Pico hangs. The E-stop cuts motor power
+   in hardware.
+5. The **console** shows the mode, the explanation and its factors, the
+   envelope, the car's line, range and wheel speeds, and the event log.
 
 Read next:
 
@@ -63,7 +76,7 @@ cmake -S . -B build && cmake --build build -j
 ctest --test-dir build --output-on-failure        # unit, scenario and replay tests
 
 cd dashboard && npm ci && npm run build && cd ..
-./build/sim/sg-sim scenarios/demo_full.scn --realtime --port 7600 --loop &
+./build/sim/sg-sim scenarios/vehicle_freeze.scn --realtime --speed 4 --port 7600 &
 node dashboard/bridge/server.mjs --runtime 127.0.0.1:7600 --port 8080
 # open http://localhost:8080 — the top bar shows SIMULATION
 ```

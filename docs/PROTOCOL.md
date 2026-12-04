@@ -1,6 +1,8 @@
 # Serial link protocol
 
-QNX (Raspberry Pi) ⇄ Pico 2 over UART at 115200 8N1. The source is
+QNX (Raspberry Pi) ⇄ Pico 2 over UART at 115200 8N1. The Roadside Weather
+Unit uses the same sensor frame over USB to the laptop, which forwards the
+frames unchanged to `sg-controld` over TCP (port 7601). The source is
 `core/include/stormguard/protocol.hpp`. The same file is compiled into the
 firmware, the QNX runtime and the simulator.
 
@@ -13,8 +15,11 @@ COBS( type:u8 | version:u8 | body … | crc16:u16le )  0x00
 * **COBS** framing: 0x00 appears only as the frame delimiter, so the
   receiver resynchronises at the next delimiter after any error.
 * **CRC-16/CCITT-FALSE** (poly 0x1021, init 0xFFFF) over type..body.
-* Version 2 (v2 added `motor_current_mA` and flag bits 12–13). Frames with an unknown version or type are counted as
-  framing errors and dropped.
+* Version 3. v2 added `motor_current_mA` and flag bits 12–13; v3 added the
+  vehicle fields (`flags2` onwards) and `pwm_r`. Frames with an unknown
+  version or type are counted as framing errors and dropped, so every
+  sender (car firmware, RWU firmware, bench firmware, simulator) must be
+  rebuilt together.
 * Little-endian fields. Maximum 64 decoded bytes.
 
 ## Sensor frame (MCU → host, type 0x01, 50 Hz)
@@ -35,7 +40,16 @@ COBS( type:u8 | version:u8 | body … | crc16:u16le )  0x00
 | pwm_applied | i16 | −1000..1000 after MCU limits |
 | cmd_seq_echo | u16 | seq of the last applied command |
 | cmd_age_us | u16 | µs since that command arrived (saturates) |
-| motor_current_mA | u16 | DRV8874 current-sense reading, mA (valid when bit 13 is set) |
+| motor_current_mA | u16 | DRV8874 current-sense reading, mA (valid when bit 13 is set; bench only) |
+| flags2 | u16 | v3, see below |
+| wheel_r_drpm | i16 | right wheel, 0.1 rpm (left wheel is `wheel_drpm`) |
+| encoder_count_r | i32 | counts |
+| pwm_applied_r | i16 | right wheel, −1000..1000 |
+| line_raw[3] | u16 ×3 | 12-bit ADC, left / centre / right; higher = darker |
+| tof_mm | u16 | forward range, mm |
+| vbat_mV | u16 | motor battery after the E-stop (Motoron VIN), mV |
+
+The sensor body is 54 bytes.
 
 Flags:
 
@@ -49,6 +63,24 @@ Flags:
 | 12 | motor driver FAULT asserted (overcurrent, overtemperature, undervoltage) → host SafeStop |
 | 13 | `motor_current_mA` is a real measurement |
 
+`flags2` (v3):
+
+| Bit | Meaning |
+|---|---|
+| 0 | frame from the car MCU: vehicle fields are meaningful |
+| 1 | frame from the Roadside Weather Unit: only the weather fields are meaningful |
+| 2 | right encoder valid |
+| 3 | `line_raw` holds fresh readings |
+| 4 | `tof_mm` is a valid range (`0` = closer than the sensor can measure) |
+| 5 | new ToF measurement in this frame |
+| 6 | `vbat_mV` valid |
+| 7 | motor controller reports no motor supply (second, independent E-stop sense) |
+| 8 | motor controller's own command timeout has tripped |
+
+On the car, the weather fields are unused; the core takes weather from
+frames with bit 1 set (`ControlCore::on_rwu_frame`) and treats an RWU
+silent for 2 s as lost, which makes the envelope conservative.
+
 The "new" bits let the host tell a repeated value from a fresh one, which
 is how staleness is detected.
 
@@ -59,9 +91,10 @@ is how staleness is detected.
 | seq | u16 | duplicates are ignored |
 | mode | u8 | for display |
 | motor_enable | u8 | |
-| pwm | i16 | −1000..1000 requested |
+| pwm | i16 | −1000..1000 requested (left wheel on the car) |
 | lamp | u8 | Off, Green, Amber, AmberFlash, Red, RedFlash |
 | reserved | u8 | |
+| pwm_r | i16 | v3: right wheel on the car; 0 on the bench |
 
 The command stream is also the **heartbeat**. `McuSafety`
 (`core/src/mcu_safety.cpp`) runs on the Pico at 1 kHz.
@@ -73,6 +106,10 @@ The command stream is also the **heartbeat**. `McuSafety`
 * **Stall protection** cuts the drive when |PWM| > 650 but the wheel stays
   below 2 rpm for 1.5 s.
 * **E-stop.** Loss of motor power forces the output to zero.
+
+On the car each wheel has its own `McuSafety` instance, and the Motoron
+adds a third layer: its own 250 ms command timeout, after which it coasts
+both motors even if the Pico has hung (`firmware/pico/src/car.cpp`).
 
 These rules are unit-tested on the host (`tests/test_control.cpp`). The
 firmware compiles the same source file. A 500 ms RP2350 hardware watchdog

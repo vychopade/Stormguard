@@ -438,3 +438,141 @@ export function EventTable({ events, limit, compact }: { events: EventT[]; limit
     </table>
   );
 }
+
+// ------------------------------------------------------------------ envelope
+const DRIVER_LABEL: Record<string, string> = {
+  dry: 'dry surface',
+  wet: 'wet surface',
+  wet_below_zero: 'wet and below 0 °C',
+  moisture: 'moisture present',
+  moisture_cold: 'moisture near freezing',
+  film_frozen: 'film freeze observed',
+  freeze_predicted: 'freeze predicted ahead',
+  low_confidence: 'low confidence in the surface estimate',
+};
+export function EnvelopePanel({ tm }: { tm: Telemetry }) {
+  const e = tm.envelope;
+  if (!e) return null;
+  const st: Status = !e.enabled ? 'muted' : e.speed_scale >= 0.9 ? 'ok' : e.speed_scale >= 0.6 ? 'warn' : 'serious';
+  return (
+    <Section title="Safety envelope" aside={e.enabled ? `${e.policy} policy` : 'off'}>
+      <dl class="kv">
+        <dt>Driven by</dt>
+        <dd>
+          <StatusLabel status={st}>{DRIVER_LABEL[e.driver] ?? e.driver}</StatusLabel>
+        </dd>
+        <dt>Friction assumed (μ)</dt>
+        <dd class="num">
+          {fmt(e.mu_assumed, 2)} <span class="dim">now {fmt(e.mu_now, 2)}</span>
+        </dd>
+        <dt>Speed cap</dt>
+        <dd class="num">{fmt(e.cap_rpm, 0, 'rpm')}</dd>
+      </dl>
+      <Meter value={e.speed_scale} max={1} status={st} />
+      <dl class="kv" style={{ marginTop: '6px' }}>
+        <dt>Acceleration limit</dt>
+        <dd class="num">{fmt(e.accel_rpm_s, 0, 'rpm/s')}</dd>
+        <dt>Look-ahead / uncertainty penalty</dt>
+        <dd class="num">
+          {fmt(e.lookahead_penalty, 2)} / {fmt(e.uncertainty_penalty, 2)}
+        </dd>
+      </dl>
+      <p class="note">μ is an assumption per surface class, not a measurement.</p>
+    </Section>
+  );
+}
+
+// ------------------------------------------------------------------ car
+const LIMITER_LABEL: Record<string, string> = {
+  demand: 'driver demand',
+  curve: 'curve slowdown',
+  obstacle: 'obstacle ahead',
+  obstacle_hold: 'holding for obstacle',
+  range_sensor: 'range sensor unusable',
+};
+
+/** Three line-sensor bars plus the computed line position (−1 left … +1 right). */
+function LineStrip({ line }: { line: NonNullable<Telemetry['car']>['line'] }) {
+  const x = 50 + Math.max(-1, Math.min(1, line.position)) * 40;
+  return (
+    <svg class="linestrip" viewBox="0 0 100 34" role="img" aria-label={`Line sensors ${line.darkness.map((d) => d.toFixed(2)).join(', ')}; position ${line.position.toFixed(2)}`}>
+      {line.darkness.map((d, i) => {
+        const cx = 10 + i * 40;
+        const h = Math.max(0, Math.min(1, d)) * 22;
+        return (
+          <g key={i}>
+            <rect x={cx - 6} y={2} width={12} height={22} rx={2} class="ls-bg" />
+            <rect x={cx - 6} y={24 - h} width={12} height={h} rx={2} class="ls-fg" />
+          </g>
+        );
+      })}
+      <line x1={10} x2={90} y1={30} y2={30} class="ls-axis" />
+      {line.seen && <circle cx={x} cy={30} r={3} class="ls-pos" />}
+    </svg>
+  );
+}
+
+export function CarPanel({ tm }: { tm: Telemetry }) {
+  const c = tm.car;
+  if (!c) return null;
+  const lineSt: Status = !c.line.valid ? 'crit' : c.line.lost ? 'crit' : c.line.seen ? 'ok' : 'warn';
+  const lineText = !c.line.valid ? 'no sensor data' : c.line.lost ? 'lost' : c.line.seen ? `on line, ${fmtSigned(c.line.position, 2)}` : `searching ${c.line.missing_ms} ms`;
+  // The governor's cap matters only when it is below what the envelope allows.
+  const obsLimits = c.obstacle_cap_rpm != null && c.obstacle_cap_rpm < (tm.envelope?.cap_rpm ?? tm.vehicle.cap_rpm);
+  const obsSt: Status = c.range_fallback ? 'serious' : c.obstacle_hold ? 'crit' : obsLimits ? 'warn' : 'ok';
+  const rwuSt: Status = c.rwu.alive ? 'ok' : 'serious';
+  // Guidance reports its own limiter; the envelope cap is applied after it.
+  const envLimits = c.limiter === 'demand' && tm.envelope?.enabled && c.forward_demand_rpm > tm.envelope.cap_rpm + 0.5;
+  const limiter = envLimits ? 'safety envelope' : (LIMITER_LABEL[c.limiter] ?? c.limiter);
+  return (
+    <Section title="Car" aside={`limited by ${limiter}`}>
+      <LineStrip line={c.line} />
+      <dl class="kv">
+        <dt>Line</dt>
+        <dd>
+          <StatusLabel status={lineSt}>{lineText}</StatusLabel>
+        </dd>
+        <dt>Range ahead</dt>
+        <dd class="num">{c.range_m == null ? DASH : c.range_m >= 3.99 ? 'beyond 4 m' : fmt(c.range_m, 2, 'm')}</dd>
+        <dt>Stopping distance</dt>
+        <dd class="num">{fmt(c.stop_distance_m, 2, 'm')}</dd>
+        <dt>Obstacle governor</dt>
+        <dd>
+          <StatusLabel status={obsSt}>
+            {c.range_fallback ? 'range unusable, slow cap' : c.obstacle_hold ? 'holding' : obsLimits ? `cap ${fmt(c.obstacle_cap_rpm, 0)} rpm` : 'path clear'}
+          </StatusLabel>
+        </dd>
+        <dt>Forward / steer</dt>
+        <dd class="num">
+          {fmt(c.forward_demand_rpm, 0)} / {fmtSigned(c.steer_rpm, 0)} rpm
+        </dd>
+        <dt>Wheels left / right</dt>
+        <dd class="num">
+          {fmt(c.left_rpm, 0)} / {fmt(c.right_rpm, 0)} rpm
+        </dd>
+        <dt>PWM left / right</dt>
+        <dd class="num">
+          {c.pwm_applied_left} / {c.pwm_applied_right}
+        </dd>
+        <dt>Speed · odometer</dt>
+        <dd class="num">
+          {fmt(c.speed_mps, 2, 'm/s')} · {fmt(c.odometer_m, 0, 'm')}
+        </dd>
+        <dt>Motor battery</dt>
+        <dd>
+          <StatusLabel status={c.motor_no_power ? 'crit' : c.motor_timeout ? 'serious' : 'ok'}>
+            {c.motor_no_power ? 'no power' : c.motor_timeout ? 'driver timed out' : c.vbat_v == null ? 'present' : fmt(c.vbat_v, 2, 'V')}
+          </StatusLabel>
+        </dd>
+        <dt>Roadside weather unit</dt>
+        <dd>
+          <StatusLabel status={rwuSt}>{c.rwu.alive ? `alive, ${c.rwu.age_ms ?? DASH} ms` : c.rwu.frames ? 'stale' : 'not heard'}</StatusLabel>
+        </dd>
+        <dt>RWU frames · gaps · losses</dt>
+        <dd class="num">
+          {c.rwu.frames} · {c.rwu.seq_gaps} · {c.rwu.losses}
+        </dd>
+      </dl>
+    </Section>
+  );
+}

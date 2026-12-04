@@ -15,6 +15,11 @@ export interface Series {
   measured: (number | null)[];
   setpoint: (number | null)[];
   cap: (number | null)[];
+  envCap: (number | null)[];
+  left: (number | null)[];
+  right: (number | null)[];
+  range: (number | null)[];
+  stopDist: (number | null)[];
   risk: (number | null)[];
   mode: string[];
 }
@@ -29,7 +34,7 @@ export interface State {
   version: number;
 }
 
-const emptySeries = (): Series => ({ t: [], surface: [], ir: [], contact: [], dew: [], wetness: [], wetRaw: [], measured: [], setpoint: [], cap: [], risk: [], mode: [] });
+const emptySeries = (): Series => ({ t: [], surface: [], ir: [], contact: [], dew: [], wetness: [], wetRaw: [], measured: [], setpoint: [], cap: [], envCap: [], left: [], right: [], range: [], stopDist: [], risk: [], mode: [] });
 
 const ch = (tm: Telemetry, id: string) => {
   const c = tm.channels.find((x) => x.id === id);
@@ -118,6 +123,11 @@ export class Store {
     S.measured.push(tm.channels.find((c) => c.id === 'wheel_speed')?.health === 'ok' ? tm.vehicle.measured_rpm : null);
     S.setpoint.push(tm.vehicle.setpoint_rpm);
     S.cap.push(tm.vehicle.cap_rpm);
+    S.envCap.push(tm.envelope?.enabled ? tm.envelope.cap_rpm : null);
+    S.left.push(tm.car && ch(tm, 'wheel_speed') != null ? tm.car.left_rpm : null);
+    S.right.push(tm.car && ch(tm, 'wheel_speed_r') != null ? tm.car.right_rpm : null);
+    S.range.push(tm.car ? tm.car.range_m : null);
+    S.stopDist.push(tm.car ? tm.car.stop_distance_m : null);
     S.risk.push(tm.hazard.risk);
     S.mode.push(tm.mode.active);
     const cutoff = tm.t - HISTORY_S;

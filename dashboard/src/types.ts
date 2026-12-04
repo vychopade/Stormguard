@@ -34,6 +34,8 @@ export interface Telemetry {
     pwm_cmd: number; pwm_applied: number; motor_enable: boolean; motor_power: boolean; estop: boolean; mcu_failsafe: boolean;
     driver_fault?: boolean; motor_current_a?: number | null;
   };
+  envelope?: Envelope;
+  car?: Car;
   forecast: { valid: boolean; age_s?: number; issued_unix?: number; precip_prob_1h?: number; precip_mm_1h?: number; temp_min_3h_c?: number; freezing_precip?: boolean; alert_level?: number; from_cache?: boolean };
   link: { alive: boolean; age_ms: number | null; frames_ok: number; crc_errors: number; framing_errors: number; seq_gaps: number; losses: number; last_loss_detect_ms: number };
   timing: {
@@ -43,6 +45,22 @@ export interface Telemetry {
   event_next: number;
 }
 
+export interface Envelope {
+  enabled: boolean; policy: 'predictive' | 'reactive' | string;
+  mu_assumed: number; mu_now: number; speed_scale: number; accel_scale: number;
+  cap_rpm: number; accel_rpm_s: number; lookahead_penalty: number; uncertainty_penalty: number; driver: string;
+}
+
+/** Present only when the runtime runs the car profile (core/src/telemetry.cpp). */
+export interface Car {
+  line: { valid: boolean; seen: boolean; position: number; darkness: number[]; lost: boolean; missing_ms: number };
+  range_m: number | null; obstacle_hold: boolean; range_fallback: boolean; obstacle_cap_rpm: number | null;
+  stop_distance_m: number; free_m: number | null; forward_demand_rpm: number; steer_rpm: number; limiter: string;
+  left_rpm: number; right_rpm: number; pwm_left: number; pwm_right: number; pwm_applied_left: number; pwm_applied_right: number;
+  speed_mps: number; odometer_m: number; motor_no_power: boolean; motor_timeout: boolean; vbat_v: number | null;
+  rwu: { alive: boolean; age_ms: number | null; frames: number; seq_gaps: number; losses: number };
+}
+
 export interface EventT { type: 'event'; seq: number; t: number; severity: 'info' | 'warning' | 'critical'; code: string; text: string; source: Source }
 
 export interface Gateway {
@@ -50,5 +68,6 @@ export interface Gateway {
   runtime: string;
   runtime_connected: boolean;
   weather: { provider: string; state: 'idle' | 'ok' | 'cached' | 'stale' | 'failed' | 'disabled'; last_ok_unix: number | null; last_error: string | null; from_cache: boolean };
+  rwu?: null | { device: string; target: string; serial_open: boolean; connected: boolean; frames_in: number; frames_sent: number; dropped: number };
   forecast: null | { precip_prob_1h: number; precip_mm_1h: number; temp_min_3h_c: number | null; freezing_precip: boolean; precip_kind: string; current_temp_c: number | null; fetched_unix: number };
 }

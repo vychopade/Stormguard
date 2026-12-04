@@ -3,6 +3,10 @@
 // host) <-> WebSocket for the browser dashboard, plus the weather gateway.
 //
 //   node bridge/server.mjs --runtime 192.168.1.50:7600 --port 8080 [--lat 53.55 --lon -113.49]
+//                          [--rwu /dev/ttyACM0 [--rwu-to 192.168.1.50:7601]]
+//
+// With --rwu, frames from the Roadside Weather Unit's USB serial port are
+// forwarded unchanged to sg-controld on the car (bridge/rwu.mjs).
 //
 // The bridge only relays; it adds no telemetry of its own except a clearly
 // typed "gateway" status record.
@@ -14,6 +18,7 @@ import { extname, join, normalize, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { WeatherGateway } from './weather.mjs';
+import { RwuForwarder } from './rwu.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const args = Object.fromEntries(
@@ -23,6 +28,8 @@ const RUNTIME = args.runtime || process.env.SG_RUNTIME || '127.0.0.1:7600';
 const PORT = Number(args.port || process.env.PORT || 8080);
 const LAT = args.lat != null ? Number(args.lat) : null;
 const LON = args.lon != null ? Number(args.lon) : null;
+const RWU_DEV = args.rwu || process.env.SG_RWU || null;
+const RWU_TO = args['rwu-to'] || `${RUNTIME.split(':')[0]}:7601`;
 const DIST = join(here, '..', 'dist');
 const HISTORY = 3000; // 5 min of 10 Hz telemetry
 
@@ -33,13 +40,14 @@ const history = [];
 const events = [];
 let runtimeUp = false;
 let sock = null;
+let rwu = null;
 
 const wss = new WebSocketServer({ noServer: true });
 function broadcast(line) {
   for (const c of wss.clients) if (c.readyState === 1) c.send(line);
 }
 function gatewayLine() {
-  return JSON.stringify({ type: 'gateway', runtime: RUNTIME, runtime_connected: runtimeUp, weather: weather.status, forecast: weather.forecast });
+  return JSON.stringify({ type: 'gateway', runtime: RUNTIME, runtime_connected: runtimeUp, weather: weather.status, forecast: weather.forecast, rwu: rwu ? rwu.status : null });
 }
 
 // ---- runtime TCP client with reconnect
@@ -135,6 +143,11 @@ wss.on('connection', (ws) => {
 
 await weather.loadCache();
 connect();
+rwu = RWU_DEV ? new RwuForwarder({ device: RWU_DEV, target: RWU_TO }) : null;
+if (rwu) {
+  rwu.start();
+  setInterval(() => broadcast(gatewayLine()), 2000);
+}
 weatherTick();
 setInterval(weatherTick, weather.intervalS * 1000);
 setInterval(() => broadcast(gatewayLine()), 5000);

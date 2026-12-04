@@ -52,8 +52,10 @@ export const CHANNEL_LABEL: Record<string, string> = {
   surface_contact: 'Surface (contact)',
   wetness: 'Wetness',
   wheel_speed: 'Wheel speed',
+  wheel_speed_r: 'Wheel speed (right)',
+  range: 'Range ahead (ToF)',
 };
-export const UNIT_LABEL: Record<string, string> = { degC: '°C', '%RH': '%RH', hPa: 'hPa', index: '', rpm: 'rpm' };
+export const UNIT_LABEL: Record<string, string> = { degC: '°C', '%RH': '%RH', hPa: 'hPa', index: '', rpm: 'rpm', m: 'm' };
 
 export const DASH = '—';
 

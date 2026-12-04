@@ -21,12 +21,20 @@ been compiled with QNX SDP 8.0 or run on a Pi. That is the next milestone in
   Pico 2   │   control thread FIFO 40  ─┼─ ControlCore              │  NDJSON      (laptop)
            │   server thread  (inherits client prio)  ◄─MsgSend────│
            │   recorder thread (low)    │                           │
+ TCP :7601 │   rwu thread (low, --vehicle)                          │
+ ◄─────────│  Roadside Weather Unit frames forwarded by the bridge  │
            └────────────────────────────┴───────────────────────────┘
 ```
 
 * **sg-controld** holds the whole safety decision: estimator, hazard engine,
   supervisor and speed controller (`core/`, the same code the tests and the
-  simulator run). It has no network socket.
+  simulator run). Its only network socket is the `--vehicle` RWU listener
+  on TCP 7601, served by a SCHED_OTHER thread below every control thread.
+  That socket carries the same CRC-checked binary frames as the UART, only
+  frames flagged as RWU frames are accepted, and a silent or disconnected
+  RWU only makes the envelope more conservative (stale after 2 s). It is
+  not authenticated: run the car on a private network or an Ethernet
+  tether.
 * **sg-telemetryd** asks for snapshots over QNX message passing and serves
   NDJSON on TCP. Because it is a separate process, a dashboard, a network
   stall or a bug in the JSON code cannot block or crash the control loop.
@@ -118,17 +126,27 @@ To start the runtime at boot, add the launch lines below to
 ```sh
 cd ~/stormguard
 bin/sg_tests                                   # unit tests, natively on QNX
-bin/sg-controld -d /dev/ser1 --record runs/$(date +%H%M).sglog &
+bin/sg-controld -d /dev/ser1 --vehicle --record runs/$(date +%H%M).sglog &
 bin/sg-telemetryd --port 7600 &
 ```
 
-On the laptop:
+`--vehicle` selects the car profile (`apply_vehicle_profile`: line
+guidance, two wheels, 110 rpm cap, RWU input on `--rwu-port`, default
+7601). Without it the daemon runs the original single-wheel bench.
+
+On the laptop, with the RWU Pico plugged in by USB:
 
 ```sh
 cd dashboard && npm run build
-node bridge/server.mjs --runtime <pi-ip>:7600 --lat 53.55 --lon -113.49
-# open http://localhost:8080
+node bridge/server.mjs --runtime <pi-ip>:7600 --rwu /dev/ttyACM0 --lat 53.55 --lon -113.49
+# macOS: --rwu /dev/cu.usbmodem…   open http://localhost:8080
 ```
+
+The bridge forwards RWU frames to `<pi-ip>:7601` (override with
+`--rwu-to`) and drops them while the car is offline rather than queueing
+stale weather. RWU frames are recorded in the `.sglog` as `rwu` command
+lines, so `sg-replay` reproduces a hardware run including its weather
+input.
 
 ## Scheduling benchmark
 
