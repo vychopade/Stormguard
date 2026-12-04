@@ -26,7 +26,9 @@ track.
 * Wire stripper (and scissors or flush cutters)
 * **Multimeter** (you need it for the checks)
 * Zip ties, double-sided foam tape
-* Optional: hand drill with 3 mm and 4 mm bits, only if a hole is missing
+* **Hand drill with 3 mm and 4 mm bits** (the home-made plates need holes
+  for the standoffs, motor brackets, caster and E-stop box)
+* Small tube of thermal paste (for the DS18B20 on the tile)
 
 ### The five safety rules
 
@@ -111,6 +113,12 @@ centre line along the lower plate first; most things are measured from it.
    shaft and doesn't wobble. DFRobot sells the FIT0450 as a "TT Motor with
    Encoder", but we could not confirm the wheel fit before the parts
    arrived. If it doesn't fit, stop and tell me.
+   The TT gearbox holes run **parallel to the shaft**, so the screws need
+   an upright face: use two small steel corner braces (L brackets) per
+   motor, one per screw, with their flat leg screwed to the plate (M3
+   screw, washer, nut). Each motor's two cables come with it (a 2-pin
+   motor cable and a 4-pin encoder cable); if their far ends have plugs,
+   cut those off and strip about 7 mm.
 2. **Wheels on.** Measure the distance between the two tyre centres (the
    **track**) and the wheel diameter, and write them down; they go into
    `VehicleConfig` (`track_width_m`, `wheel_diameter_m`; defaults 0.15 and
@@ -122,9 +130,11 @@ centre line along the lower plate first; most things are measured from it.
    ✅ **Check:** all three contact points touch the table, and the plate is
    level (a phone level app helps).
 4. **Upper plate:** on four M3 standoffs (40–50 mm) at the corners.
-5. **Pi:** fit the Active Cooler to the Pi 5 (peel the thermal pads, push
-   the pins into the holes, plug the fan lead into the fan header). Mount
-   the Pi on M2.5 standoffs on the upper plate.
+5. **Pi:** keep it in the starter kit's case, taped or zip-tied to the
+   upper plate, with the **lid off** so the GPIO pins are reachable. If the
+   case has its own fan, use that and leave the Active Cooler out (they
+   don't fit together); otherwise fit the Active Cooler and use the case
+   without its lid.
 6. **Batteries:** two **3 × AA holders** on the lower plate near the rear
    axle (foam tape plus a zip tie). They are joined **in series** to make
    6 × AA (step 6). They have no switch: the **E-stop** switches the motor
