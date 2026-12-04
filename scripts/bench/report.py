@@ -101,7 +101,7 @@ def main(argv):
         r = load(p, period_ns, deadline_ns)
         r["env"] = read_env(p.with_suffix(".env"))
         results[p.stem] = r
-    (d / "summary.json").write_text(json.dumps(results, indent=2) + "\n")
+    (d / "summary.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
     lines = [
         "| Config | Cycles | Wake latency p50 / p99 / max (µs) | Period jitter p50 / p99 / max (µs) | Exec p99 (µs) | Deadline misses |",
         "|---|---:|---:|---:|---:|---:|",
@@ -112,7 +112,7 @@ def main(argv):
             f"| {name} | {r['cycles']} | {fmt(w['p50'])} / {fmt(w['p99'])} / {fmt(w['max'])} | "
             f"{fmt(j['p50'])} / {fmt(j['p99'])} / {fmt(j['max'])} | {fmt(r['exec_us']['p99'])} | {r['deadline_misses']} |"
         )
-    (d / "summary.md").write_text("\n".join(lines) + "\n")
+    (d / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
     return 0
 
