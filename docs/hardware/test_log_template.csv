@@ -1,0 +1,21 @@
+test_id,date,time,tester,platform,trial,result,measured_value,unit,pass_criterion,evidence_file,notes
+T0,,,,car (no power),1,,,,no shorts; parts oriented,photo,
+T1,,,,RWU on laptop,1,,,,bme=1 ds18b20=1 errors 0 for 60 s,rwu-t1.csv,
+T2,,,,car Pico on laptop,1,,,V,red lamp ~2 Hz; 3V3 3.2-3.4 V,,
+T3,,,,Pi 5 QNX,1,,,,sg_tests 0 failed; features all PASS; no console on /dev/ser1,qnx-tests-<date>.txt,
+T4,,,,Pi 5 QNX + car Pico,1,,,crc errors,0 CRC errors and 0 losses in 10 min; 49-51 frames/s,runs/t4,
+T5,,,,car on track,1,,,ADC counts,white/black > 1000 apart per channel,<run>.sglog,white L/C/R=; black L/C/R=
+T6a,,,,car Pico on laptop,1,,,V,encoder high 2.5-3.1 V,,
+T6b,,,,Pi 5 QNX + car Pico,1,,,counts/turn,3840 +-2% and positive both sides,<run>.sglog,left=; right=
+T7,,,,car on floor,1,,,cm,+-5 cm at 0.2/0.5/1.0/1.5 m; no floor return,,
+T8,,,,car (no motors),1,,,ms,E-STOP decision <= 100 ms,events.csv,
+T9,,,,car Pico + L298N,1,,,V,ENA/ENB < 0.8 V running/reset/unplugged,,
+T10,,,,car power path,1,,,V,VBAT_SW correct; L298N 5V >= 4.75 V,,battery V=
+T11,,,,car on stand,1,,,rpm,+-5 rpm at 40 and 80 rpm,telemetry.csv,
+T12,,,,car on stand,1,,,,no driven motion after press; resume only after release+2 s,video,
+T13A,,,,car on stand,1,,,ms,wheels stop <= 200 ms + ramp after kill,video,
+T13B,,,,car on stand,1,,,ms,hang detected and restarted; wheels stopped,video,
+T14,,,,car on stand,1,,,ms,wheels stop ~250 ms after H,video,
+T15,,,,car on stand,1,,,s,stall cut 0.5-0.7 s,,
+T16,,,,car on stand,1,,,ms,link loss detected <= 150 ms; wheels stop,telemetry.csv,
+T17,,,,car + RWU + laptop,1,,,s,stale and DEGRADED within 5 s; mu <= 0.5,telemetry.csv,

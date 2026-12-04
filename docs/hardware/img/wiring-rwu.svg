@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="730" viewBox="0 0 1120 730" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" role="img">
+<title>Roadside Weather Unit wiring</title>
+<desc>RWU Pico 2 with BME280 on I2C0, DS18B20 on GP22 with a 4.7 k pull-up, YL-69 powered from GP21 and read on GP26.</desc>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="24.0" y="34.0" font-size="20" text-anchor="start" font-weight="bold" fill="#1d2430">Roadside Weather Unit: Pico 2 #2 (env rwu), second breadboard</text>
+<text x="24.0" y="56.0" font-size="12" text-anchor="start" font-weight="normal" fill="#5b6573">USB to the laptop gives power and data. Rows R1–R14 in WIRING_GUIDE.md §7 (pins checked against firmware/pico/src/rwu.cpp).</text>
+<rect x="430.0" y="140.0" width="200.0" height="496.0" rx="6" fill="#3b8f4d" stroke="#1d2430" stroke-width="2"/>
+<rect x="512.0" y="128.0" width="36.0" height="20.0" rx="3" fill="#c0c6cc" stroke="#1d2430" stroke-width="1.5"/>
+<text x="530.0" y="122.0" font-size="10" text-anchor="middle" font-weight="bold" fill="#5b6573">USB</text>
+<text x="530.0" y="524.0" font-size="13" text-anchor="middle" font-weight="bold" fill="#ffffff">Pico 2 #2 (RWU)</text>
+<text x="530.0" y="540.9" font-size="13" text-anchor="middle" font-weight="bold" fill="#ffffff">USB up, pin 1 top-left</text>
+<circle cx="430.0" cy="280.0" r="4.0" fill="#f2d16b" stroke="#1d2430" stroke-width="1"/>
+<text x="438.0" y="284.0" font-size="10" text-anchor="start" font-weight="bold" fill="#ffffff">6 GP4 SDA</text>
+<circle cx="430.0" cy="304.0" r="4.0" fill="#f2d16b" stroke="#1d2430" stroke-width="1"/>
+<text x="438.0" y="308.0" font-size="10" text-anchor="start" font-weight="bold" fill="#ffffff">7 GP5 SCL</text>
+<circle cx="630.0" cy="472.0" r="4.0" fill="#f2d16b" stroke="#1d2430" stroke-width="1"/>
+<text x="622.0" y="476.0" font-size="10" text-anchor="end" font-weight="bold" fill="#ffffff">GP21 27</text>
+<circle cx="630.0" cy="424.0" r="4.0" fill="#f2d16b" stroke="#1d2430" stroke-width="1"/>
+<text x="622.0" y="428.0" font-size="10" text-anchor="end" font-weight="bold" fill="#ffffff">GP22 29</text>
+<circle cx="630.0" cy="376.0" r="4.0" fill="#f2d16b" stroke="#1d2430" stroke-width="1"/>
+<text x="622.0" y="380.0" font-size="10" text-anchor="end" font-weight="bold" fill="#ffffff">GP26 31</text>
+<circle cx="630.0" cy="256.0" r="4.0" fill="#f2d16b" stroke="#1d2430" stroke-width="1"/>
+<text x="622.0" y="260.0" font-size="10" text-anchor="end" font-weight="bold" fill="#ffffff">3V3 OUT 36</text>
+<circle cx="630.0" cy="208.0" r="4.0" fill="#f2d16b" stroke="#1d2430" stroke-width="1"/>
+<text x="622.0" y="212.0" font-size="10" text-anchor="end" font-weight="bold" fill="#ffffff">GND 38</text>
+<text x="530.0" y="112.0" font-size="11" text-anchor="middle" font-weight="bold" fill="#1d2430">R14: micro-USB data cable → laptop</text>
+<rect x="60.0" y="230.0" width="230.0" height="110.0" rx="6" fill="#cfe0ff" stroke="#1d2430" stroke-width="1.5"/>
+<text x="70.0" y="248.0" font-size="12" text-anchor="start" font-weight="bold" fill="#1d2430">Adafruit BME280 (0x77)</text>
+<text x="70.0" y="264.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">STEMMA QT cable 4209</text>
+<text x="70.0" y="277.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">R3 red → 3V3 rail</text>
+<text x="70.0" y="290.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">R4 black → GND rail</text>
+<text x="70.0" y="303.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">on a card ~10 cm above the tile,</text>
+<text x="70.0" y="316.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">out of the spray</text>
+<polyline points="290.0,300.0 380.0,300.0 380.0,280.0 430.0,280.0" fill="none" stroke="#2165d1" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="390.0" y="275.0" font-size="10" text-anchor="start" font-weight="bold" fill="#1d2430">R5 SDA</text>
+<polyline points="290.0,316.0 380.0,316.0 380.0,304.0 430.0,304.0" fill="none" stroke="#d8a400" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="390.0" y="299.0" font-size="10" text-anchor="start" font-weight="bold" fill="#1d2430">R6 SCL</text>
+<polyline points="630.0,208.0 720.0,208.0" fill="none" stroke="#1b1b1b" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="730.0" y="212.0" font-size="11" text-anchor="start" font-weight="bold" fill="#1d2430">R2 → GND rail</text>
+<polyline points="630.0,256.0 720.0,256.0" fill="none" stroke="#ef7d12" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="730.0" y="260.0" font-size="11" text-anchor="start" font-weight="bold" fill="#1d2430">R1 → 3V3 rail</text>
+<rect x="790.0" y="280.0" width="270.0" height="120.0" rx="6" fill="#c9f0f0" stroke="#1d2430" stroke-width="1.5"/>
+<text x="800.0" y="298.0" font-size="12" text-anchor="start" font-weight="bold" fill="#1d2430">YL-69 fork + comparator board</text>
+<text x="800.0" y="314.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">R10 VCC ← GP21 (switched, NOT the rail)</text>
+<text x="800.0" y="327.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">R11 GND → GND rail</text>
+<text x="800.0" y="340.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">R12 AO → GP26 / ADC0</text>
+<text x="800.0" y="353.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">DO unused; R13 fork ↔ board cable</text>
+<text x="800.0" y="366.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">fork flat on the tile's far edge</text>
+<polyline points="630.0,376.0 790.0,376.0" fill="none" stroke="#1f9a4a" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="642.0" y="371.0" font-size="10" text-anchor="start" font-weight="bold" fill="#1d2430">R12 AO</text>
+<polyline points="630.0,472.0 680.0,472.0 680.0,640.0 1090.0,640.0 1090.0,330.0 1060.0,330.0" fill="none" stroke="#ef7d12" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="642.0" y="467.0" font-size="10" text-anchor="start" font-weight="bold" fill="#1d2430">R10 WET-PWR</text>
+<text x="890.0" y="634.0" font-size="10" text-anchor="middle" font-weight="normal" fill="#5b6573">R10: GP21 powers the probe 2 ms per sample</text>
+<rect x="790.0" y="420.0" width="270.0" height="120.0" rx="6" fill="#ffe28a" stroke="#1d2430" stroke-width="1.5"/>
+<text x="800.0" y="438.0" font-size="12" text-anchor="start" font-weight="bold" fill="#1d2430">DS18B20 waterproof probe</text>
+<text x="800.0" y="454.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">R7 red → 3V3 rail</text>
+<text x="800.0" y="467.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">R8 black → GND rail</text>
+<text x="800.0" y="480.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">R9 yellow (data) → GP22</text>
+<text x="800.0" y="493.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">🔍 check the probe's colours</text>
+<text x="800.0" y="506.0" font-size="10" text-anchor="start" font-weight="normal" fill="#5b6573">tip on the tile with thermal paste</text>
+<polyline points="630.0,424.0 790.0,424.0" fill="none" stroke="#d8a400" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="642.0" y="419.0" font-size="10" text-anchor="start" font-weight="bold" fill="#1d2430">R9 1-Wire</text>
+<circle cx="730.0" cy="424.0" r="3.5" fill="#d8a400"/>
+<polyline points="730.0,424.0 730.0,438.0" fill="none" stroke="#d8a400" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="723.0" y="439.0" width="14.0" height="30.0" rx="3" fill="#fff7e6" stroke="#1d2430" stroke-width="1.5"/>
+<text x="741.0" y="458.0" font-size="10" text-anchor="start" font-weight="bold" fill="#1d2430">4.7 kΩ</text>
+<polyline points="730.0,469.0 730.0,484.0" fill="none" stroke="#ef7d12" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="740.0" y="488.0" font-size="10" text-anchor="start" font-weight="bold" fill="#ef7d12">to 3V3</text>
+<text x="740.0" y="439.0" font-size="9" text-anchor="start" font-weight="normal" fill="#5b6573">pull-up</text>
+<rect x="80.0" y="450.0" width="230.0" height="150.0" rx="2" fill="#e9edf1" stroke="#1d2430" stroke-width="1.5"/>
+<text x="195.0" y="470.0" font-size="11" text-anchor="middle" font-weight="bold" fill="#1d2430">ceramic tile (~30 cm), the 'road'</text>
+<rect x="110.0" y="520.0" width="60.0" height="10.0" rx="4" fill="#9aa3ad" stroke="#1d2430" stroke-width="1"/>
+<text x="140.0" y="545.0" font-size="10" text-anchor="middle" font-weight="normal" fill="#1d2430">DS18B20 tip</text>
+<rect x="230.0" y="500.0" width="14.0" height="60.0" rx="2" fill="#c9a227" stroke="#1d2430" stroke-width="1"/>
+<rect x="254.0" y="500.0" width="14.0" height="60.0" rx="2" fill="#c9a227" stroke="#1d2430" stroke-width="1"/>
+<text x="250.0" y="580.0" font-size="10" text-anchor="middle" font-weight="normal" fill="#1d2430">YL-69 fork</text>
+<text x="195.0" y="620.0" font-size="11" text-anchor="middle" font-weight="bold" fill="#c03030">Only the tile goes into the freezer.</text>
+<text x="24.0" y="705.0" font-size="11" text-anchor="start" font-weight="normal" fill="#5b6573">Generated by scripts/hw/make_diagrams.py. The laptop forwards frames to the car on TCP 7601 (rwu_forward.py on Windows, or the bridge on Linux/macOS).</text>
+</svg>

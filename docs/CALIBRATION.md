@@ -80,6 +80,11 @@ real drop is smaller, lower the threshold and note the measured value in
 
 ## 6. Motor current limit
 
+> **Not applicable to the car as ordered (L298N, 2026-12-04).** This
+> section is for the earlier single-wheel DRV8874 bench, which has a VREF
+> current limit. The L298N has none; overload protection is the firmware
+> stall cut and the 3 A time-lag fuse (`docs/hardware/POWER_GUIDE.md` §2).
+
 With the Pico armed and the wheel free, measure VREF on the DRV8874 carrier
 (expected 1.6–1.7 V). Hold the wheel at full demand for one second: the
 Drive panel's motor current must settle near 1.4–1.5 A and the wheel must

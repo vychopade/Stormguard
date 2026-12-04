@@ -35,4 +35,7 @@ if(Python3_FOUND)
   # Headline numbers in the docs must match the test count and the A/B table.
   add_test(NAME docs_consistency COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_docs.py
            $<TARGET_FILE:sg_tests> ${CMAKE_SOURCE_DIR})
+  # Hardware bring-up tools (sglog decoder, telemetry logger) against a sim recording.
+  add_test(NAME hw_tools COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/hw/test_hw_tools.py
+           $<TARGET_FILE:sg-sim> ${CMAKE_SOURCE_DIR})
 endif()

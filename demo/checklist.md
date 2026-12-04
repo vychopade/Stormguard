@@ -5,7 +5,7 @@
 - [ ] Power bank charged
 - [ ] Track taped (25 mm matte gaffer), box ready, placed on a straight
 - [ ] RWU tile in a freezer (or outside, below −5 °C) ≥ 20 min before recording; spray bottle and towel
-- [ ] Line-sensor and wetness calibration done (`hardware/ASSEMBLY.md` §6)
+- [ ] Line-sensor, wheel and wetness calibration done and in `car.args` (`docs/hardware/COMPONENT_TESTING.md` T5, T6, R3)
 - [ ] `sg_tests` passes on the Pi under QNX
 - [ ] AC-1 to AC-11 passed on hardware for every segment you plan to show (`demo/storyboard.md`, "Needs")
 - [ ] Benchmark results in `docs/BENCHMARKS.md`, or segment 10 shows only the A/B table (marked simulation if it is)
@@ -13,9 +13,9 @@
 
 ## Setup
 - [ ] Car on the stand first: E-stop released, wheels clear
-- [ ] Pi boots QNX, Wi-Fi up (`qnxpi.local`), UART driver started (`docs/QNX.md`)
-- [ ] `sg-controld -d /dev/ser1 --vehicle --record runs/demo.sglog &` and `sg-telemetryd --port 7600 &`
-- [ ] Laptop: `node dashboard/bridge/server.mjs --runtime qnxpi.local:7600 --rwu <RWU serial port>`
+- [ ] Pi boots QNX, Wi-Fi up (`qnxpi.local`), UART check passed (`docs/hardware/QNX_DEPLOYMENT.md` §5)
+- [ ] `sg-supervisor` started with `car.args` and `--record runs/demo.sglog` (`docs/hardware/INTEGRATION_GUIDE.md` §1)
+- [ ] Laptop: console (`docs/hardware/QNX_DEPLOYMENT.md` §10); on Windows `python scripts\hw\rwu_forward.py COMx qnxpi.local:7601` for the RWU; `telemetry_log.py` recording
 - [ ] Console shows **HARDWARE**, car link and RWU `alive`, all channels `ok`
 - [ ] Short stand test: small demand, both wheels forward, E-stop stops them
 - [ ] Theme dark; browser zoom 100 %; 1920 × 1080; notifications off

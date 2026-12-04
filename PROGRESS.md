@@ -7,12 +7,12 @@ github.com/vychopade/stormguard (Apache-2.0); CI runs on every push to main.
 
 | What | How it was checked | Result |
 |---|---|---|
-| Unit tests | `sg_tests` (gcc, Release), 2026-12-04 | 77 unit test cases pass |
+| Unit tests | `sg_tests` (gcc, Release), 2026-12-04 | 78 unit test cases pass |
 | Scenario tests | 10 scenarios (6 bench, 4 vehicle: track, obstacle, faults, freeze), all `expect` lines | pass |
 | Exact replay | `replay_*` ctest entries via `scripts/compare_runs.py`, including recorded RWU frames | 10 / 10 identical |
 | Predictive vs reactive A/B | `policy_ab` ctest entry (`scripts/eval_policies.py --check`, 75 % of reactive safe mobility), with IR and again with every scenario forced to no IR | pass; the car in freezing drizzle with the roadside unit as built (no IR): overspeed 4843.5 → 9.2 rpm·s at 81 % safe mobility (sim) |
-| Sanitizers | `build-asan` (ASan + UBSan), same suite, 2026-12-04 | 22 / 22 ctest entries pass |
-| Clang | Release build with clang++, `-Werror`, 2026-12-04 | 22 / 22 pass |
+| Sanitizers | `build-asan` (ASan + UBSan), same suite, 2026-12-04 | 24 / 24 ctest entries pass (re-run 2026-12-04 with the calibration options and the hardware-tool test) |
+| Clang | Release build with clang++, `-Werror`, 2026-12-04 | 24 / 24 pass |
 | QNX sources | `scripts/check_qnx_syntax.sh` (stub headers, g++), including the `--vehicle` RWU listener | type-check passes. **This is not a QNX build** |
 | QNX build | `scripts/qnx/build_direct.sh` with QNX SDP 8.0 on Windows (q++ `-Vgcc_ntoaarch64le`, gcc 12.2.0, Release, `-Werror`), 2026-12-04 | `sg-controld`, `sg-telemetryd`, `sg-load`, `sg_tests` compile and link for aarch64le, 0 warnings. Same result with CMake 4.5.1 + Ninja (`scripts/build_qnx.sh` configuration, `build-qnx/`). **Not run on a target.** |
 | QNX unit tests | `sg_tests` in an SDP 8.0 x86_64 QNX VM (VirtualBox, `mkqnximage`), 2026-12-04 | 69 / 69 pass (`benchmarks/results/qnx-vm-tests-2026-12-04.txt`). **VM, not a Pi** |
@@ -22,6 +22,8 @@ github.com/vychopade/stormguard (Apache-2.0); CI runs on every push to main.
 | Dashboard | `npm test` (8 tests: weather gateway, RWU frame splitter and serial→TCP forwarding against a file and a local socket), `npm run build` (tsc + vite) | pass |
 | Console end to end | sg-sim (vehicle profile) → bridge → browser; redesigned console (2026-12-04) renders in both themes and at phone width with no console errors; runtime-disconnected banner checked | Works. Screenshots in `docs/img/` (vehicle freeze scenario at about 2:02; before: `console-before-redesign.png`) |
 | Bench report tool | `scripts/bench/test_report.py` on a hand-written fixture | pass |
+| Hardware tools | `hw_tools` ctest (`scripts/hw/test_hw_tools.py`): `sgframes.py` decodes a sim `.sglog`, finds the E-stop transitions and latency, counts a corrupted frame as a CRC error; `rwu_forward.py` against a pty (20/20 frames identical), 2026-12-04 | pass. **Sim data and a pty, not a real Pico** |
+| Calibration options | `sg-controld --line-white/--line-black/--wheel-mm/--track-mm/--wet-raw/--envelope` (`hw_calibration.hpp`), unit test in `test_vehicle.cpp`; QNX side type-checked with `check_qnx_syntax.sh`, 2026-12-04 | pass. **Not yet built with `qcc`** |
 
 ## Simulation model (2026-12-04)
 
@@ -69,7 +71,7 @@ the FIT0450 cable ends; caster height; QNX on the 1 GB Pi 5.
   driver is untested (default is 115200).
 * **Firmware on a real Pico 2.** `car` and `rwu` compile but have never been
   flashed. L298N, VL53L1X, TCRT5000 line sensors (sensing height, polarity),
-  encoder signs, motor directions, the VIN duty cap, the 0.5 s stall cut,
+  encoder signs, motor directions, the 0.5 s stall cut,
   the `H` hang test, lamps and watchdogs are unverified on hardware.
 * **The bridge reading a real RWU over USB.** Tested only against a file
   standing in for the serial device.
@@ -88,6 +90,10 @@ the FIT0450 cable ends; caster height; QNX on the 1 GB Pi 5.
   the Active Cooler (fan control unknown).
 * **Any QNX timing number on the Pi.** The only numbers are from the x86_64
   VM (`docs/BENCHMARKS.md`).
+
+* **The hardware guides** in `docs/hardware/` (2026-12-04) were written
+  before the parts arrived; none of their steps or tests has been carried
+  out. Open physical checks are listed in `CLAUDE.md` (Hardware integration).
 
 ## Next steps
 

@@ -18,12 +18,12 @@ Entry for the QNX Global Hackathon, Automotive & Mobility.
 
 | Part | State |
 |---|---|
-| Safety core (estimator, hazard engine, envelope, supervisor, guidance, controllers, MCU safety, protocol v3) | Done. 77 unit test cases, 10 scenario tests and 10 exact-replay tests pass under gcc, clang and ASan + UBSan |
+| Safety core (estimator, hazard engine, envelope, supervisor, guidance, controllers, MCU safety, protocol v3) | Done. 78 unit test cases, 10 scenario tests and 10 exact-replay tests pass under gcc, clang and ASan + UBSan |
 | Predictive vs reactive envelope | Done in simulation: the car in freezing drizzle, overspeed exposure 4843.5 → 9.2 rpm·s at 81 % of the reactive safe mobility, with the roadside unit as built (no IR sensor) (`benchmarks/policy_comparison.md`) |
 | Simulator (track, line sensors, ToF, roadside weather stream), record/replay | Done |
 | Console and bridge (incl. RWU serial → car forwarding) | Done. Screenshots in `docs/img/` |
 | Pico 2 firmware (`car`, `rwu`) | Builds. **Not yet run on hardware** |
-| QNX runtime (`sg-controld --vehicle`, `sg-telemetryd`, `sg-devd` serving `/dev/stormguard`, `sg-supervisor`, `sg-load`) | Builds with QNX SDP 8.0 for aarch64le and x86_64; in an x86_64 QNX 8.0 VM on 2026-12-04 all 77 unit test cases pass and the on-target feature test passes every check (crash and hang restarts, least privilege). **Not yet run on a Pi** |
+| QNX runtime (`sg-controld --vehicle`, `sg-telemetryd`, `sg-devd` serving `/dev/stormguard`, `sg-supervisor`, `sg-load`) | Builds with QNX SDP 8.0 for aarch64le and x86_64; in an x86_64 QNX 8.0 VM on 2026-12-04 all unit tests passed (77/77 at the time) and the on-target feature test passes every check (crash and hang restarts, least privilege). **Not yet run on a Pi** |
 | Hardware | All parts ordered 2026-12-04, arriving Dec 5–9. **Not yet built** |
 | QNX timing benchmarks | Measured in the VM only (`docs/BENCHMARKS.md`). **No Pi measurements yet** |
 
@@ -55,9 +55,9 @@ acceptance criteria.
    in curves and limits speed so the stopping distance at the envelope's
    deceleration stays inside the free range measured by the ToF sensor.
 4. The **car Pico** applies wheel commands only while they keep arriving:
-   200 ms of silence ramps the wheels down, and the motor controller coasts
-   on its own after 250 ms if the Pico hangs. The E-stop cuts motor power
-   in hardware.
+   200 ms of silence ramps the wheels down. If the Pico itself hangs, its
+   hardware watchdog resets it after 250 ms and pull-down resistors switch
+   the L298N off. The E-stop cuts motor power in hardware.
 5. The **console** shows the mode, the explanation and its factors, the
    envelope, the car's line, range and wheel speeds, and the event log.
 
@@ -118,8 +118,23 @@ pio run -e rwu_vendored -t upload        # Roadside Weather Unit Pico: BME280, D
 The roadside unit is built without an IR thermometer; the firmware detects
 one at boot (MLX90614 at 0x5A) and uses it only if fitted.
 
-Wiring: [`hardware/WIRING.md`](hardware/WIRING.md). Parts and prices:
-[`hardware/PURCHASING_GUIDE.md`](hardware/PURCHASING_GUIDE.md).
+Parts and prices: [`hardware/PURCHASING_GUIDE.md`](hardware/PURCHASING_GUIDE.md).
+
+## Building and testing the hardware
+
+Step-by-step guides in [`docs/hardware/`](docs/hardware/), written before
+the parts arrived and not yet carried out:
+[build checklist](docs/hardware/BUILD_CHECKLIST.md) (start here),
+[build](docs/hardware/BUILD_GUIDE.md),
+[wiring](docs/hardware/WIRING_GUIDE.md),
+[power](docs/hardware/POWER_GUIDE.md),
+[QNX on the Pi](docs/hardware/QNX_DEPLOYMENT.md),
+[firmware](docs/hardware/FIRMWARE.md),
+[component tests](docs/hardware/COMPONENT_TESTING.md),
+[integration](docs/hardware/INTEGRATION_GUIDE.md),
+[benchmarking](docs/hardware/BENCHMARKING.md),
+[troubleshooting](docs/hardware/TROUBLESHOOTING.md) and
+[demo video](docs/hardware/DEMO_GUIDE.md).
 
 ## Repository map
 
@@ -135,7 +150,7 @@ Wiring: [`hardware/WIRING.md`](hardware/WIRING.md). Parts and prices:
 | `tests/` | Unit tests |
 | `scripts/` | QNX build, benchmarks, replay check, firmware library fetch |
 | `docs/` | Design and reference documentation |
-| `hardware/` | Purchasing, wiring, assembly |
+| `hardware/` | Purchasing guide and earlier wiring/assembly notes (the current guides are in `docs/hardware/`) |
 | `demo/` | Video storyboard, script, checklist |
 
 ## Honest limits
