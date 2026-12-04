@@ -1,5 +1,9 @@
 # Wiring (revision 4 final: affordable car + Roadside Weather Unit)
 
+> **Current step-by-step guides:** [`docs/hardware/`](../docs/hardware/)
+> (start with [`BUILD_CHECKLIST.md`](../docs/hardware/BUILD_CHECKLIST.md)).
+> They were written later (2026-12-04) and win where the two differ.
+
 Pin assignments match `firmware/pico/src/car.cpp` (env `car`, L298N
 driver, as ordered on 2026-12-04) and `firmware/pico/src/rwu.cpp` (env
 `rwu`). The Motoron M2T256 alternative (env `car_motoron`, not ordered) is

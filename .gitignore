@@ -8,3 +8,4 @@ dashboard/dist/
 .pio/
 .vendor/
 dashboard/bridge/.cache/
+__pycache__/

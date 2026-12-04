@@ -1,5 +1,9 @@
 # StormGuard build guide (step by step, final parts)
 
+> **Current step-by-step guides:** [`docs/hardware/`](../docs/hardware/)
+> (start with [`BUILD_CHECKLIST.md`](../docs/hardware/BUILD_CHECKLIST.md)).
+> They were written later (2026-12-04) and win where the two differ.
+
 This guide takes you from the boxes on your doorstep to a car following the
 track. It is written for the **exact parts ordered on 2026-12-04** and is
 ordered by **what arrives first**, so you can start as soon as the first

@@ -1,5 +1,9 @@
 # Assembly, bring-up and calibration (revision 4 final: car + Roadside Weather Unit)
 
+> **Current step-by-step guides:** [`docs/hardware/`](../docs/hardware/)
+> (start with [`BUILD_CHECKLIST.md`](../docs/hardware/BUILD_CHECKLIST.md)).
+> They were written later (2026-12-04) and win where the two differ.
+
 Beginner step-by-step version: `BUILD_GUIDE.md`. Pins and wiring: `WIRING.md`. Parts: `PURCHASING_GUIDE.md`. Architecture:
 `docs/VEHICLE.md`. Nothing here has been built yet (2026-12-04); the
 dimensions are design estimates that the simulator and the firmware assume
