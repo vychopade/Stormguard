@@ -9,7 +9,7 @@ set(SG_RUNTIME_SRC ${CMAKE_SOURCE_DIR}/runtime/ndjson_server.cpp ${CMAKE_SOURCE_
 
 add_executable(sg-controld controld/main.cpp ${CMAKE_SOURCE_DIR}/runtime/recorder.cpp)
 target_include_directories(sg-controld PRIVATE ${CMAKE_SOURCE_DIR}/runtime common)
-target_link_libraries(sg-controld PRIVATE sg_core)
+target_link_libraries(sg-controld PRIVATE sg_core socket)  # --vehicle RWU listener (TCP 7601)
 target_compile_options(sg-controld PRIVATE ${SG_WARNINGS})
 
 add_executable(sg-telemetryd telemetryd/main.cpp ${SG_RUNTIME_SRC})
