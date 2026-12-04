@@ -68,7 +68,8 @@ design estimates until the car is measured. Two findings from the switch:
 ## Next steps
 
 See `PROJECT_PLAN.md`: M1 (owner places the approved order, Dec 4) and M3
-(QNX toolchain, needs the owner's myQNX account or a machine with SDP 8.0).
+(the binaries build with SDP 8.0 on the owner's PC; next is running
+`sg_tests` on the Pi under QNX).
 
 ## Resume commands
 
