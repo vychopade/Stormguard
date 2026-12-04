@@ -64,7 +64,7 @@ void NdjsonServer::poll(int timeout_ms) {
     if (!c.out.empty()) ev = static_cast<short>(ev | POLLOUT);
     fds.push_back({c.fd, ev, 0});
   }
-  if (::poll(fds.data(), fds.size(), timeout_ms) <= 0) return;
+  if (::poll(fds.data(), static_cast<nfds_t>(fds.size()), timeout_ms) <= 0) return;
   if (fds[0].revents & POLLIN) {
     const int fd = ::accept(listen_fd_, nullptr, nullptr);
     if (fd >= 0) {

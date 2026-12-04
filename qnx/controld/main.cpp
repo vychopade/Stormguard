@@ -153,11 +153,13 @@ bool set_self_sched(int policy, int prio) {
 
 // ------------------------------------------------------------------ serial
 
+// QNX 8.0 <termios.h> stops at B115200 (and B76800), but a QNX speed_t is the
+// baud rate itself, so higher rates are passed as plain numbers.
 speed_t baud_const(int b) {
   switch (b) {
     case 115200: return B115200;
-    case 230400: return B230400;
-    case 460800: return B460800;
+    case 230400: return static_cast<speed_t>(230400);
+    case 460800: return static_cast<speed_t>(460800);
     default: return B115200;
   }
 }
@@ -231,7 +233,7 @@ void* control_thread(void*) {
     return nullptr;
   }
   sigevent ev{};
-  SIGEV_PULSE_INIT(&ev, coid, g->opt.control_prio, ipc::kPulseTimer, 0);
+  SIGEV_PULSE_INIT(&ev, coid, static_cast<short>(g->opt.control_prio), ipc::kPulseTimer, 0);
   timer_t timer{};
   if (timer_create(CLOCK_MONOTONIC, &ev, &timer) != 0) {
     std::perror("sg-controld: timer_create");
@@ -407,7 +409,7 @@ void* server_thread(void*) {
   static ipc::GetSnapshotReply snap_reply;  // large: keep off the stack
   static ipc::GetEventsReply ev_reply;
   while (!g->stop.load(std::memory_order_relaxed)) {
-    const int rcvid = MsgReceive(att->chid, &msg, sizeof msg, nullptr);
+    const rcvid_t rcvid = MsgReceive(att->chid, &msg, sizeof msg, nullptr);
     if (rcvid < 0) continue;
     if (rcvid == 0) {  // pulse (e.g. client disconnect)
       if (msg.pulse.code == _PULSE_CODE_DISCONNECT) ConnectDetach(msg.pulse.scoid);

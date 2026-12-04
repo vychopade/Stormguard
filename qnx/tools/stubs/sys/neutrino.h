@@ -27,15 +27,16 @@ struct _pulse {
   union { int sival_int; void* sival_ptr; } value;
   int32_t scoid;
 };
+typedef int64_t rcvid_t;
 struct _msg_info;
 extern "C" {
 int ChannelCreate(unsigned flags);
 int ConnectAttach(uint32_t nd, pid_t pid, int chid, unsigned index, int flags);
 int ConnectDetach(int coid);
 int MsgReceivePulse(int chid, void* pulse, size_t bytes, struct _msg_info* info);
-int MsgReceive(int chid, void* msg, size_t bytes, struct _msg_info* info);
-int MsgReply(int rcvid, long status, const void* msg, size_t bytes);
-int MsgError(int rcvid, int error);
+rcvid_t MsgReceive(int chid, void* msg, size_t bytes, struct _msg_info* info);
+int MsgReply(rcvid_t rcvid, long status, const void* msg, size_t bytes);
+int MsgError(rcvid_t rcvid, int error);
 long MsgSend(int coid, const void* smsg, size_t sbytes, void* rmsg, size_t rbytes);
 }
 #define SIGEV_PULSE_INIT(e, c, p, cd, v) ((void)(e), (void)(c), (void)(p), (void)(cd), (void)(v))
