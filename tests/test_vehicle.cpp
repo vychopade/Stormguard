@@ -2,6 +2,7 @@
 #include "stormguard/vehicle.hpp"
 
 #include <cmath>
+#include <memory>
 
 #include "stormguard/control_core.hpp"
 #include "test.hpp"
@@ -153,7 +154,9 @@ TEST("vehicle: differential loop splits forward PWM symmetrically and corrects a
 TEST("vehicle: RWU frames feed weather channels only; car frames never overwrite weather") {
   CoreConfig cfg;
   apply_vehicle_profile(cfg);
-  ControlCore core(cfg, DataSource::Simulation);
+  // ~1.2 MB: on the heap, because the QNX main-thread stack is far smaller than Linux's 8 MB.
+  auto core_owner = std::make_unique<ControlCore>(cfg, DataSource::Simulation);
+  ControlCore& core = *core_owner;
   proto::SensorFrame rwu;
   rwu.flags2 = proto::kF2Rwu;
   rwu.flags = proto::kFlagIrValid | proto::kFlagFreshIr;

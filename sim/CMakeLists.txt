@@ -24,3 +24,14 @@ target_compile_options(sg-sim PRIVATE ${SG_WARNINGS})
 add_executable(sg-replay replay_main.cpp)
 target_link_libraries(sg-replay PRIVATE sg_core sg_runtime)
 target_compile_options(sg-replay PRIVATE ${SG_WARNINGS})
+
+# Simulated car behind a pty, in real time, for running the real sg-controld
+# against it (QNX VM or Linux). POSIX only.
+if(NOT WIN32)
+  add_executable(sg-simlink simlink_main.cpp)
+  target_link_libraries(sg-simlink PRIVATE sg_sim)
+  if(QNX OR CMAKE_SYSTEM_NAME STREQUAL "QNX")
+    target_link_libraries(sg-simlink PRIVATE socket)
+  endif()
+  target_compile_options(sg-simlink PRIVATE ${SG_WARNINGS})
+endif()

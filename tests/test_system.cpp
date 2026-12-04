@@ -2,6 +2,7 @@
 // Telemetry serialisation, scenario parsing, closed-loop determinism and
 // record/replay equivalence.
 #include <cstdio>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -140,7 +141,9 @@ TEST("replay: recorded link bytes reproduce the simulated decisions") {
   CHECK(header.find("sglog/1") != std::string::npos);
 
   // Replay with the same control grid (first tick 7 ms after t=0).
-  ControlCore core(cfg, DataSource::Replay);
+  // ~1.2 MB: on the heap, because the QNX main-thread stack is far smaller than Linux's 8 MB.
+  auto core_owner = std::make_unique<ControlCore>(cfg, DataSource::Replay);
+  ControlCore& core = *core_owner;
   core.set_demand_rpm(100.0f);  // from the scenario's set line
   proto::StreamDecoder dec;
   std::size_t idx = 0;

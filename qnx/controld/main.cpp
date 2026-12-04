@@ -124,6 +124,7 @@ struct Shared {
   // per-cycle log for benchmarks (preallocated; written on exit)
   std::vector<ipc::CycleRecord> cycles;
   std::atomic<std::size_t> cycle_count{0};
+  std::atomic<std::uint64_t> stale_pulses{0};  // timer pulses for slots already skipped
   Options opt;
 };
 
@@ -259,6 +260,15 @@ void* control_thread(void*) {
     if (pulse.code != ipc::kPulseTimer) continue;
 
     const std::int64_t wake_ns = now_ns();
+    // A pulse that arrives before its release time belongs to a slot that was
+    // already skipped: after a stall, the timer's queued pulses are delivered
+    // back to back. Running a cycle for each would burst stale commands and
+    // push `release` ahead of real time (negative wake latency, first seen in
+    // a QNX VM under CPU starvation). Drop them and count them.
+    if (wake_ns < release) {
+      g->stale_pulses.fetch_add(1, std::memory_order_relaxed);
+      continue;
+    }
     // If we overran by whole periods, skip to the current slot (counted as misses).
     while (wake_ns - release >= period_ns) release += period_ns;
     if (g->opt.trace) TraceEvent(_NTO_TRACE_INSERTUSRSTREVENT, 100, "cycle-start");
@@ -306,7 +316,9 @@ void* control_thread(void*) {
 // the previous one closes. Frames without kF2Rwu are ignored.
 void* rwu_thread(void*) {
   pthread_setname_np(pthread_self(), "sg-rwu");
-  set_self_sched(SCHED_OTHER, 0);
+  // QNX reserves priority 0 for the idle thread (EINVAL); 10 is the default
+  // for ordinary processes and well below rx (42) and control (40).
+  set_self_sched(SCHED_OTHER, 10);
   const int lfd = g->rwu_listen_fd;
   std::uint8_t buf[256];
   while (!g->stop.load(std::memory_order_relaxed)) {
@@ -517,7 +529,9 @@ void write_cycle_csv() {
                  r.exec_ns, r.tx_ns, mode_name(static_cast<Mode>(r.mode)), r.deadline_miss);
   }
   std::fclose(f);
-  std::fprintf(stderr, "sg-controld: wrote %zu cycles to %s\n", n, g->opt.cycle_csv.c_str());
+  std::fprintf(stderr, "sg-controld: wrote %zu cycles to %s (%llu stale timer pulses dropped)\n", n,
+               g->opt.cycle_csv.c_str(),
+               static_cast<unsigned long long>(g->stale_pulses.load(std::memory_order_relaxed)));
 }
 
 }  // namespace

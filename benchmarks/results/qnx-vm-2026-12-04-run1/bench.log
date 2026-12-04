@@ -1,0 +1,31 @@
+== fifo40_idle: policy=fifo prio=40 load=no for 120s
+sg-controld: /dev/ttyp0 @115200, control fifo/40 every 20 ms, rx fifo/42
+sg-controld: wrote 5926 cycles to ./results/fifo40_idle.csv
+== fifo40_load: policy=fifo prio=40 load=yes for 120s
+sg-load: 4 threads, policy 1 prio 30, 125 s
+sg-controld: /dev/ttyp0 @115200, control fifo/40 every 20 ms, rx fifo/42
+sg-controld: wrote 5977 cycles to ./results/fifo40_load.csv
+== other_idle: policy=other prio=10 load=no for 120s
+sg-controld: /dev/ttyp0 @115200, control other/10 every 20 ms, rx fifo/42
+sg-controld: wrote 6000 cycles to ./results/other_idle.csv
+== other_load: policy=other prio=10 load=yes for 120s
+sg-load: 4 threads, policy 1 prio 30, 125 s
+sg-controld: /dev/ttyp0 @115200, control other/10 every 20 ms, rx fifo/42
+sg-controld: wrote 5999 cycles to ./results/other_load.csv
+== fifo20_load: policy=fifo prio=20 load=yes for 120s
+sg-load: 4 threads, policy 1 prio 30, 125 s
+sg-controld: /dev/ttyp0 @115200, control fifo/20 every 20 ms, rx fifo/42
+sg-controld: wrote 5998 cycles to ./results/fifo20_load.csv
+done: fifo20_load.csv
+fifo20_load.env
+fifo40_idle.csv
+fifo40_idle.env
+fifo40_load.csv
+fifo40_load.env
+other_idle.csv
+other_idle.env
+other_load.csv
+other_load.env
+simlink.err
+simlink.out
+sg-simlink: 616.1 s simulated, 1800654 bytes to controller, 478320 from it, 0 RWU frames, 8290 late wakeups (>2 ms)
