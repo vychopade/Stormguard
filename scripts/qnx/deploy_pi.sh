@@ -29,7 +29,7 @@ for f in "${bins[@]}"; do [[ -f "$f" ]] || { echo "missing $f: run scripts/build
 # line endings, which break sh on the target.
 stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
-for s in scripts/bench/run_matrix.sh scripts/qnx/vm_bench.sh; do
+for s in scripts/bench/run_matrix.sh scripts/qnx/vm_bench.sh scripts/qnx/qnx_features_test.sh; do
   git -C "$root" show "HEAD:$s" > "$stage/$(basename "$s")"
 done
 
