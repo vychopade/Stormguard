@@ -59,7 +59,7 @@ Tick each one off. If anything is missing, say so before you start.
 
 **Car:** Hiwonder chassis kit, 2 × FIT0450 motors (with cables), L298N
 motor driver module, ball caster, Pico 2 (with header), VL53L1X + 2 STEMMA QT cables,
-3 × DFR0022 line sensors (with cables), Omron E-stop + yellow box, fuse
+3 × TCRT5000 line-sensor boards (4 pins: AO, DO, GND, VCC), Omron E-stop + yellow box, fuse
 holder + 3 A time-lag fuses, 2 × PC817, 2 × P6KE12A, 2 × 100 µF
 capacitors, 2 × 1N4148, resistors (1 kΩ ×1, 10 kΩ ×6, 15 kΩ ×4,
 330 Ω ×3, 4.7 kΩ ×1 spare), 3 LEDs (green, amber, red), 6×AA holder + 6 NiMH
@@ -122,10 +122,10 @@ changes:
    the Wagos, heatsink up, *not* on the breadboard. **Pull off its ENA and
    ENB jumpers** (the two little caps next to the IN pins) and keep the
    5 V regulator jumper **on**.
-10. **Line sensors:** hang the three DFR0022 under the very front on M3
-    standoffs, sensor side down, in a row across the car, **24 mm apart**
-    centre to centre, the middle one on the car's centre line, about
-    **10 mm above the floor**.
+10. **Line sensors:** hang the three TCRT5000 boards under the very front
+    on M3 standoffs, sensor side down (the black two-eyed part facing the
+    floor), in a row across the car, **24 mm apart** centre to centre, the
+    middle one on the car's centre line, about **5 mm above the floor**.
 11. **ToF (VL53L1X):** on the front edge, facing forward, nothing in front
     of it.
 
@@ -205,12 +205,11 @@ Plug a STEMMA QT cable into the VL53L1X. Its other end has four pins:
 
 ### 4f. Line sensors
 
-Each DFR0022 cable: **red → 3V3 rail, black → GND rail, blue → Pico pin.**
-Left 31 (GP26), centre 32 (GP27), right 34 (GP28). *Left/right as seen
-from behind the car, looking forward.* If the cable ends in a socket,
-push male-male jumpers into it. If it has the small white plug at both
-ends, cut one plug off and strip the three wires.
-**Never** power these from 5 V.
+Each TCRT5000 board, with female-to-male jumpers: **VCC → 3V3 rail,
+GND → GND rail, AO → Pico pin. Leave DO unconnected.** Left 31 (GP26),
+centre 32 (GP27), right 34 (GP28). *Left/right as seen from behind the
+car, looking forward.* The blue trimmer does nothing for StormGuard (it
+only sets DO). **Never** power these from 5 V.
 
 ### 4g. UART to the Pi (Pi switched off)
 

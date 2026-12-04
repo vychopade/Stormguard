@@ -46,10 +46,11 @@ owner: **Digi-Key** (motors, ToF, E-stop and box, small parts) and
 **PiShop** (2 × Pico 2, BME280, DS18B20, YL-69, Raspberry Pi 5 1 GB
 starter kit). Pololu dropped (shipping cost): no Motoron, so the L298N is
 the driver and `car` is the L298N build. RobotShop's L298N and caster are
-backordered, so the **L298N comes from Amazon.ca**. Proposed and waiting
-on the owner: a two-deck 2WD TT chassis kit (with caster) and TCRT5000
-line sensors with an AO pin, also from Amazon.ca, which would drop
-RobotShop and Mouser.
+backordered, so the **L298N (BOJACK) comes from Amazon.ca**. The line sensors are now
+a **DUTTY TCRT5000 10-pack** from Amazon.ca (AO pin, 3.3–5 V), replacing
+Mouser's DFR0022, if it arrives by about Dec 8; fallback is SparkFun
+ROB-09453 (QRE1113 analog) on Digi-Key. Chassis: waiting on the owner
+(a 2WD TT kit with caster from Amazon.ca was proposed).
 
 **Still to buy (Amazon.ca or locally):** 3 A time-lag 5 × 20 mm fuses
 (e.g. Bussmann GMD-3A), 6 × AA holder with switch, 6 × AA NiMH + charger,
@@ -69,7 +70,7 @@ its deck space; QNX on the 1 GB Pi 5.
   TCP listener has run only in the VM (frames from sg-simlink). 230400/460800 baud on the Pi 5 UART
   driver is untested (default is 115200).
 * **Firmware on a real Pico 2.** `car` and `rwu` compile but have never been
-  flashed. Motoron, VL53L1X, DFR0022 line sensors (sensing height, polarity),
+  flashed. L298N, VL53L1X, TCRT5000 line sensors (sensing height, polarity),
   encoder signs, motor directions, the VIN duty cap, the 0.5 s stall cut,
   the `H` hang test, lamps and watchdogs are unverified on hardware.
 * **The bridge reading a real RWU over USB.** Tested only against a file

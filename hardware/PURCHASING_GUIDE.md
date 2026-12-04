@@ -31,7 +31,7 @@ Amazon.ca.
 |---|---|
 | **Digi-Key** | FIT0450 ×2, Adafruit 3967 (VL53L1X), Adafruit 4209 ×2, Omron A22E-M-01, Omron A22NZ-A-B101Y box, PC817 ×2, P6KE12A ×2, fuse holder 01500274Z(XU) ×1, 100 µF 35 V ×2, 1N4148 (through-hole) ×2, resistors: 1 kΩ ×1, **10 kΩ ×6** (4 dividers + 2 L298N enable pull-downs), 15 kΩ ×4, 330 Ω ×3 |
 | **PiShop** | Pico 2 with header ×2, BME280, DS18B20, YL-69, Raspberry Pi 5 1 GB starter kit (and the Active Cooler if the kit has no cooler) |
-| **Amazon.ca** | L298N module (decided). Recommended, waiting on the owner's pick: a two-deck 2WD TT-motor chassis kit with its caster, in place of the Hiwonder chassis and Pololu caster; TCRT5000 line-sensor modules **with an AO pin**, in place of Mouser's DFR0022; and most of the local items below. |
+| **Amazon.ca** | L298N module (BOJACK); DUTTY TCRT5000 10-pack (4-pin boards AO/DO/GND/VCC, listed 3.3–5 V), in place of Mouser's DFR0022 (arrival must be by about Dec 8). Proposed, waiting on the owner: a 2WD TT-motor chassis kit with its caster, in place of the Hiwonder chassis and the backordered Pololu caster; most of the local items below. |
 
 **What to check on each Amazon.ca listing** (Amazon pages cannot be read
 from the development container, so none of these listings has been
@@ -69,8 +69,8 @@ image boots on it first.
 
 Sections 1–7 below were written when the Motoron was the plan; where they
 disagree with this section, this section is right. `WIRING.md` and
-`BUILD_GUIDE.md` are updated for the L298N; they still describe the
-DFR0022 and the Hiwonder chassis until the Amazon.ca picks are confirmed.
+`BUILD_GUIDE.md` are updated for the L298N; they describe the TCRT5000
+sensors, and still the Hiwonder chassis until a chassis is picked.
 
 ## 1. The owner's final issues, resolved
 

@@ -126,7 +126,7 @@ struct EnvelopeConfig {
 
 /// Per-channel reflectance calibration for the 3-channel line sensor
 /// (12-bit ADC). Either polarity works: QRE1113 reads higher on black, other
-/// sensors (DFRobot DFR0022) may read higher on white. Measured on the real
+/// sensors may read higher on white (the car uses TCRT5000 boards). Measured on the real
 /// track surface; the defaults are the QRE1113 values used by the simulator.
 struct LineCalibration {
   std::array<float, 3> white{{350.0f, 350.0f, 350.0f}};

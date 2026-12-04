@@ -12,8 +12,8 @@ assembly and change the config if the build differs.
  TOP LEVEL (extension bracket / top plate) LOWER DECK and below
  ┌──────────────── nose ────────────────┐    ┌──────────────── nose ────────────────┐
  │ VL53L1X on the front edge, looking   │    │ ball caster (#954) on M3 standoffs   │
- │ forward, nothing in its 27° cone     │    │ 3 × DFR0022 under the nose, 24 mm    │
- │ breadboard: Pico 2 #1, lamps G/A/R,  │    │ apart, ~10 mm above the floor,       │
+ │ forward, nothing in its 27° cone     │    │ 3 × TCRT5000 under the nose, 24 mm    │
+ │ breadboard: Pico 2 #1, lamps G/A/R,  │    │ apart, ~5 mm above the floor,        │
  │ dividers, PC817, pull-ups            │    │ centred on the car's axis            │
  │ E-stop box (screwed down)            │    │ L298N on standoffs, Wagos, fuse,     │
  │ Pi 5 + Active Cooler on standoffs    │    │ C1/D1 on the Wagos                   │
@@ -35,8 +35,8 @@ assembly and change the config if the build differs.
 * **Line sensors ahead of the axle** give the steering loop look-ahead:
   put them at the very front, roughly 15–20 cm ahead of the axle on this
   chassis. Hang them from the lower deck on M3 standoffs so their height
-  can be changed. DFRobot does not state a sensing height; start at
-  ~10 mm.
+  can be changed. The TCRT5000 works best close to the floor; start
+  at ~5 mm.
 * **E-stop.** Screw the Omron control box to the top deck through its base
   holes and the deck's slots (M3 or M4 screws with nuts), button up and
   reachable from any side. Battery leads enter through the box's cable
@@ -126,8 +126,7 @@ See `docs/CALIBRATION.md`: ice-point checks for both surface sensors, IR
 emissivity, wetness end points and the freeze signature. For the line
 sensors, read the raw values on white and on tape (Diagnostics view) and
 set `LineCalibration` white/black per channel. The defaults (350 / 3300)
-are QRE1113 values used by the simulator; the DFR0022 will differ and may
-read higher on white, which the calibration handles. Adjust the sensor
+are QRE1113 values used by the simulator; the TCRT5000 boards will differ, which the calibration handles. Adjust the sensor
 height first so white and tape are far apart.
 
 **Cold test (the demo).** Chill the tile outside (Edmonton in December) or

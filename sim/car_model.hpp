@@ -25,7 +25,7 @@ struct CarGeometry {
   double wheel_d_m = 0.066;
   double track_w_m = 0.15;
   double sensor_ahead_m = 0.15;    ///< line-sensor row ahead of the rear axle (estimate)
-  double sensor_pitch_m = 0.024;   ///< DFR0022 boards are 22 mm wide
+  double sensor_pitch_m = 0.024;   ///< three single-channel boards, 24 mm apart
   double spot_m = 0.010;           ///< effective spot at ~10 mm height (estimate)
   double tof_ahead_m = 0.17;
   double bumper_ahead_m = 0.18;

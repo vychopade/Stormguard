@@ -55,19 +55,21 @@ lever connectors.
 | 24 | GP18 | L298N IN3 | right direction |
 | 25 | GP19 | L298N IN4 | right direction |
 | 26 | GP20 | PC817 collector | Digital input, pull-up. LOW = motor power present |
-| 31 | GP26 / ADC0 | Line sensor LEFT signal (blue) | |
-| 32 | GP27 / ADC1 | Line sensor CENTRE signal (blue) | |
-| 34 | GP28 / ADC2 | Line sensor RIGHT signal (blue) | |
-| 36 | 3V3(OUT) | VL53L1X VIN (STEMMA red), 3 × line sensor VCC (red) | well inside the 300 mA budget (estimate < 100 mA) |
+| 31 | GP26 / ADC0 | Line sensor LEFT AO | |
+| 32 | GP27 / ADC1 | Line sensor CENTRE AO | |
+| 34 | GP28 / ADC2 | Line sensor RIGHT AO | |
+| 36 | 3V3(OUT) | VL53L1X VIN (STEMMA red), 3 × line sensor VCC | well inside the 300 mA budget (estimate < 100 mA) |
 | 40 | VBUS | Both encoder supplies | 5 V from the Pi's USB port |
-| 38 etc. | GND | Logic ground, L298N GND (via GND_M), line sensor GND (black) | Joined to GND_M by one wire |
+| 38 etc. | GND | Logic ground, L298N GND (via GND_M), line sensor GND | Joined to GND_M by one wire |
 
-**Line sensors** (DFRobot DFR0022, documented 3.3–5 V) sit in one row
-across the nose, **24 mm apart** centre to centre (each board is 22 mm
-wide). Power them from **3V3** so their output can never exceed the ADC's
-3.3 V limit. DFRobot does not state a sensing height: start at about
-10 mm and adjust with standoffs until white and tape differ clearly in the
-Diagnostics view. The firmware's calibration accepts either polarity
+**Line sensors** (TCRT5000 boards with an LM393, pins AO, DO, GND, VCC;
+the DUTTY 10-pack from Amazon.ca lists 3.3–5 V) sit in one row across the
+nose, **24 mm apart** centre to centre. Use **AO** only; leave DO
+unconnected (the blue trimmer only sets the DO threshold). Power them from
+**3V3** so AO can never exceed the ADC's 3.3 V limit. The TCRT5000 works
+best close to the surface (Vishay's datasheet peak is about 2.5 mm): start
+at about **5 mm** and adjust with standoffs or spacers until white and tape
+differ clearly in the Diagnostics view. Not yet measured on these boards. The firmware's calibration accepts either polarity
 (white above or below black). The track tape is **25 mm** wide to match
 the 24 mm spacing (`ASSEMBLY.md` §3).
 
