@@ -132,9 +132,25 @@ set Wi-Fi in `wpa_supplicant.conf` on the boot partition.
 **5. Deploy and run the unit tests on QNX.**
 
 ```sh
-scripts/qnx/deploy_pi.sh <pi-ip>     # scp to qnxuser@pi:~/stormguard/bin, runs sg_tests,
+scripts/build_qnx.sh                 # aarch64le -> build-qnx/
+scripts/qnx/deploy_pi.sh <pi-ip>     # scp to qnxuser@pi:~/stormguard/{bin,*.sh}, runs sg_tests,
                                      # saves benchmarks/results/qnx-tests-<date>.txt
 ```
+
+Checked end to end on 2026-12-04 against the x86_64 QNX VM
+(`SG_BUILD_DIR=build-qnx-x86_64 SG_SSH_OPTS="-i <vm key>" deploy_pi.sh <vm-ip> root`):
+69 / 69 tests passed. Not yet run against a Pi.
+
+**6. AC-12 timing on the Pi.** On the Pi, in `~/stormguard`:
+
+```sh
+sh vm_bench.sh 20      # simulated car (sg-simlink) on a pty: works before the Pico is wired
+sh run_matrix.sh 20    # the real run, with the car Pico on /dev/ser1 (UART bring-up above)
+```
+
+Each takes about 100 minutes (five configurations x 20 min). Copy
+`~/stormguard/results` back to `benchmarks/results/pi-<date>/`, run
+`scripts/bench/report.py` on it and put the table in `docs/BENCHMARKS.md`.
 
 To start the runtime at boot, add the launch lines below to
 `/system/etc/post_startup.sh` (as root).
