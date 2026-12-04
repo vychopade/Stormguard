@@ -25,6 +25,7 @@
 
 #include <cerrno>
 #include <csignal>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -95,6 +96,18 @@ DevFile* file_of(const iofunc_ocb_t* ocb) {
 
 // ---- talking to sg-controld (caller holds g_mtx) ----------------------------
 
+// Every request to another process is bounded: a stopped or hung peer must
+// not hold g_mtx, and with it every /dev/stormguard reader, until the
+// supervisor notices. A NULL notify makes the kernel unblock us with
+// ETIMEDOUT when the send or the reply takes longer than this.
+constexpr std::uint64_t kPeerTimeoutNs = 100'000'000;  // 100 ms = 5 control cycles
+
+long send_bounded(int coid, const void* smsg, std::size_t sbytes, void* rmsg, std::size_t rbytes) {
+  const std::uint64_t timeout = kPeerTimeoutNs;
+  TimerTimeout(CLOCK_MONOTONIC, _NTO_TIMEOUT_SEND | _NTO_TIMEOUT_REPLY, nullptr, &timeout, nullptr);
+  return MsgSend(coid, smsg, sbytes, rmsg, rbytes);
+}
+
 bool ensure_controld() {
   if (g_coid >= 0) return true;
   g_coid = name_open(ipc::kServiceName, 0);
@@ -112,7 +125,8 @@ bool get_snapshot(ipc::GetSnapshotReply& rep) {
   // connection; reconnect by name and ask the new process.
   for (int attempt = 0; attempt < 2; ++attempt) {
     if (!ensure_controld()) return false;
-    if (MsgSend(g_coid, &req, sizeof req, &rep, sizeof rep) != -1) return rep.status == 0;
+    if (send_bounded(g_coid, &req, sizeof req, &rep, sizeof rep) != -1) return rep.status == 0;
+    if (errno == ETIMEDOUT) return false;  // alive but not answering: keep the connection
     drop_controld();
   }
   return false;
@@ -128,16 +142,18 @@ bool send_command(const std::string& json, std::string& err) {
   req.hdr.type = static_cast<std::uint16_t>(ipc::MsgType::Command);
   std::snprintf(req.json, sizeof req.json, "%s", json.c_str());
   ipc::CommandReply rep{};
-  long r = MsgSend(g_coid, &req, sizeof req, &rep, sizeof rep);
+  long r = send_bounded(g_coid, &req, sizeof req, &rep, sizeof rep);
   if (r == -1 && (errno == EBADF || errno == ESRCH)) {
     // Stale connection to an sg-controld that has since restarted: the
     // command was not delivered, so reconnect and send it once more.
     drop_controld();
-    if (ensure_controld()) r = MsgSend(g_coid, &req, sizeof req, &rep, sizeof rep);
+    if (ensure_controld()) r = send_bounded(g_coid, &req, sizeof req, &rep, sizeof rep);
   }
   if (r == -1) {
-    err = std::strerror(errno);
-    drop_controld();
+    // A timed-out command may or may not have been applied; it is reported
+    // as failed and never resent.
+    err = errno == ETIMEDOUT ? "sg-controld not answering" : std::strerror(errno);
+    if (errno != ETIMEDOUT) drop_controld();
     return false;
   }
   if (rep.status != 0) {
@@ -152,7 +168,7 @@ std::string processes_text() {
   if (g_sup_coid < 0) return "supervisor=none\n";
   const ipc::Header req{static_cast<std::uint16_t>(ipc::MsgType::GetSupervisorStatus), 0};
   static ipc::SupervisorStatusReply rep;
-  if (MsgSend(g_sup_coid, &req, sizeof req, &rep, sizeof rep) == -1 || rep.status != 0) {
+  if (send_bounded(g_sup_coid, &req, sizeof req, &rep, sizeof rep) == -1 || rep.status != 0) {
     name_close(g_sup_coid);
     g_sup_coid = -1;
     return "supervisor=none\n";
@@ -210,8 +226,8 @@ std::string take_events(Client& c, std::size_t max) {
     c.seq_init = true;
   }
   req.from_seq = c.next_seq;
-  if (MsgSend(g_coid, &req, sizeof req, &rep, sizeof rep) == -1) {
-    drop_controld();
+  if (send_bounded(g_coid, &req, sizeof req, &rep, sizeof rep) == -1) {
+    if (errno != ETIMEDOUT) drop_controld();
     return out;
   }
   std::uint64_t seq = rep.first_seq;
