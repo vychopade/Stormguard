@@ -4,9 +4,9 @@
 on-target `sg_tests` now **compile and link with QNX SDP 8.0** (q++
 `-Vgcc_ntoaarch64le`, gcc 12.2.0, aarch64le, Release, full warning set with
 `-Werror`, zero warnings) on the owner's Windows PC via
-`scripts/qnx/build_direct.sh`. They have **not** been run on a Pi, and the
-CMake path (`scripts/build_qnx.sh`) has not been run because that PC has no
-CMake yet. Nothing below reports a QNX measurement.
+`scripts/qnx/build_direct.sh`, and the same day with CMake 4.5.1 + Ninja
+(`build-qnx/`, `-O3`). They have **not** been run on a Pi. Nothing below
+reports a QNX measurement.
 
 | | |
 |---|---|
@@ -78,9 +78,10 @@ image's own startup scripts before relying on them.
 
 ## Build (native QNX toolchain)
 
-**Status (2026-12-04):** first native build done with
-`scripts/qnx/build_direct.sh` (below); `scripts/build_qnx.sh` (CMake) not yet
-run. The first build needed six fixes: `_QNX_SOURCE` (strict `-std=c++17`
+**Status (2026-12-04):** first native build done, both with
+`scripts/qnx/build_direct.sh` (below) and with CMake + Ninja (the
+`scripts/build_qnx.sh` configuration; on Windows run from Git Bash with
+`ninja` on PATH, since the default Visual Studio generator cannot use qcc). The first build needed six fixes: `_QNX_SOURCE` (strict `-std=c++17`
 hides POSIX declarations in the QNX headers), numeric `speed_t` for 230400 /
 460800 baud, `rcvid_t` for receive ids, two narrowing casts, `libsocket` for
 `sg-controld`, and building `sim/` + `tests/` in the QNX configuration so
