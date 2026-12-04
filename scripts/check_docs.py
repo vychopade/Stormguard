@@ -14,13 +14,16 @@ Fails when
 import re, subprocess, sys
 from pathlib import Path
 
-DOCS = ["README.md", "PROGRESS.md", "PROJECT_PLAN.md", "docs/JUDGING.md", "docs/DEVPOST.md"]
+DOCS = ["README.md", "PROGRESS.md", "PROJECT_PLAN.md", "docs/JUDGING.md", "docs/DEVPOST.md", "docs/VEHICLE.md",
+        "docs/QNX.md"]
 STALE = [
     "local only",
     "not yet ordered",
     "not yet built with qnx sdp",
     "publishing waits",
     "motoron, e-stop",
+    "parts are not\nordered",
+    "nothing has been built, flashed or run on qnx",
 ]
 
 
