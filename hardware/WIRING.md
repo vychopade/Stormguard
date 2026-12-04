@@ -1,8 +1,9 @@
 # Wiring (revision 4 final: affordable car + Roadside Weather Unit)
 
-Pin assignments match `firmware/pico/src/car.cpp` (env `car`, Motoron
-M2T256 driver) and `firmware/pico/src/rwu.cpp` (env `rwu`). The L298N
-fallback build (env `car_l298n`) is described in §3b. Change code and this
+Pin assignments match `firmware/pico/src/car.cpp` (env `car`, L298N
+driver, as ordered on 2026-12-04) and `firmware/pico/src/rwu.cpp` (env
+`rwu`). The Motoron M2T256 alternative (env `car_motoron`, not ordered) is
+described in §3b. Change code and this
 file together. Physical pin numbers are the Pico 2's 1–40 header numbering.
 Everything is solderless: breadboard, jumper wires, screw terminals and
 lever connectors.
@@ -11,26 +12,25 @@ lever connectors.
 
 ```
  6×AA NiMH holder (switch) 7.2 V nominal, 8.4 V fresh
-   (+) ─► FUSE 3 A T ─► E-STOP A22E (NC) ─► VBAT_SW ─┬─► Motoron VIN
+   (+) ─► FUSE 3 A T ─► E-STOP A22E (NC) ─► VBAT_SW ─┬─► L298N +12V screw terminal
                                                     ├─► C1 100 µF 35 V (+) ─┐ in the same
                                                     ├─► D1 P6KE12A cathode ─┤ lever connectors
                                                     └─► R1 1 kΩ ─► U1 PC817 LED anode
-   (−) ─────────── GND_M (Wago star point) ◄── Motoron GND (next to VIN), C1 (−), D1 anode,
+   (−) ─────────── GND_M (Wago star point) ◄── L298N GND screw terminal, C1 (−), D1 anode,
                                                  U1 LED cathode, Pico GND (one wire)
                    D2 1N4148 across the PC817 LED, reversed
                    U1 collector ─► Pico GP20 (internal pull-up)   U1 emitter ─► Pico GND
 ```
 
 * **Motor current never goes through the breadboard** (its contacts are
-  rated about 1 A). The Motoron sits off the breadboard on foam tape. Its
-  VIN, GND and M1A/M1B/M2A/M2B header pins take female jumper leads whose
-  other end is cut and stripped into a Wago (or into the motor cable's
-  Wago). Running current is about 0.3–0.6 A per motor; a stall is cut
-  after 0.5 s (§3).
+  rated about 1 A). The L298N's power and motor connections are screw
+  terminals: VBAT_SW and GND_M come from the Wagos, the motor leads go
+  straight into OUT1–OUT4. Running current is about 0.3–0.6 A per motor;
+  a stall is cut after 0.5 s (§3).
 * Join battery, fuse, E-stop and the C1/D1 legs with Wago 221 lever
   connectors.
 * Use NiMH cells, not alkaline: alkaline AA sag badly above 1 A, and the
-  Motoron needs at least 4.5 V.
+  L298N drops about 2 V, so the motors need the full NiMH voltage.
 
 ## 2. Car: Pico 2 #1 connections
 
@@ -41,8 +41,6 @@ lever connectors.
 | 3 | GND | Pi 5 GND (pin 6) | Common ground required |
 | 4 | GP2 | I2C1 SDA: VL53L1X SDA (STEMMA QT blue) | 400 kHz, owned by core 1. Adafruit 3967 has pull-ups. |
 | 5 | GP3 | I2C1 SCL: VL53L1X SCL (STEMMA QT yellow) | |
-| 6 | GP4 | I2C0 SDA: Motoron SDA | 400 kHz, owned by core 0 (safety loop). 4.7 kΩ pull-up to 3V3. |
-| 7 | GP5 | I2C0 SCL: Motoron SCL | 4.7 kΩ pull-up to 3V3 |
 | 9 | GP6 | Green LED via 330 Ω | NORMAL |
 | 10 | GP7 | Amber LED via 330 Ω | CAUTION steady; RESTRICTED/DEGRADED flashing |
 | 11 | GP8 | Red LED via 330 Ω | SEVERE steady; SAFE STOP, E-STOP, failsafe flashing |
@@ -50,13 +48,19 @@ lever connectors.
 | 15 | GP11 | Left encoder B via divider | same |
 | 16 | GP12 | Right encoder A via divider | same |
 | 17 | GP13 | Right encoder B via divider | same |
+| 19 | GP14 | L298N ENA | PWM 20 kHz; **10 kΩ to GND** |
+| 20 | GP15 | L298N IN1 | left direction |
+| 21 | GP16 | L298N IN2 | left direction |
+| 22 | GP17 | L298N ENB | PWM 20 kHz; **10 kΩ to GND** |
+| 24 | GP18 | L298N IN3 | right direction |
+| 25 | GP19 | L298N IN4 | right direction |
 | 26 | GP20 | PC817 collector | Digital input, pull-up. LOW = motor power present |
 | 31 | GP26 / ADC0 | Line sensor LEFT signal (blue) | |
 | 32 | GP27 / ADC1 | Line sensor CENTRE signal (blue) | |
 | 34 | GP28 / ADC2 | Line sensor RIGHT signal (blue) | |
-| 36 | 3V3(OUT) | Motoron VDD, VL53L1X VIN (STEMMA red), 3 × line sensor VCC (red), I2C0 pull-ups | well inside the 300 mA budget (estimate < 100 mA) |
+| 36 | 3V3(OUT) | VL53L1X VIN (STEMMA red), 3 × line sensor VCC (red) | well inside the 300 mA budget (estimate < 100 mA) |
 | 40 | VBUS | Both encoder supplies | 5 V from the Pi's USB port |
-| 38 etc. | GND | Logic ground, Motoron logic GND, line sensor GND (black) | Joined to GND_M by one wire |
+| 38 etc. | GND | Logic ground, L298N GND (via GND_M), line sensor GND (black) | Joined to GND_M by one wire |
 
 **Line sensors** (DFRobot DFR0022, documented 3.3–5 V) sit in one row
 across the nose, **24 mm apart** centre to centre (each board is 22 mm
@@ -67,63 +71,69 @@ Diagnostics view. The firmware's calibration accepts either polarity
 (white above or below black). The track tape is **25 mm** wide to match
 the 24 mm spacing (`ASSEMBLY.md` §3).
 
-## 3. Car: Motoron M2T256 (Pololu #5064, header pins soldered)
+## 3. Car: L298N module (env `car`)
 
-| Motoron pin | Goes to |
+| L298N terminal | Goes to |
 |---|---|
-| VIN, adjacent GND | VBAT_SW and GND_M (female leads into Wagos) |
-| M1A / M1B | Left motor + / − |
-| M2A / M2B | Right motor + / − |
-| VDD | Pico 3V3 (logic 3.0–5.5 V) |
-| SDA / SCL | Pico GP4 / GP5, 4.7 kΩ pull-ups to 3V3 |
-| GND (logic) | Pico GND |
-| VM, ERR, RST, JMP1 | not connected |
+| +12V (VS) | VBAT_SW (6 × AA NiMH after fuse and E-stop) |
+| GND | GND_M |
+| 5V | **not connected** (leave the 5 V regulator jumper **on**; input ≤ 12 V) |
+| OUT1 / OUT2 | Left motor + / − |
+| OUT3 / OUT4 | Right motor + / − |
+| ENA / ENB | **Remove both jumpers.** ENA → GP14, ENB → GP17, each with **10 kΩ to GND** |
+| IN1 / IN2 / IN3 / IN4 | GP15 / GP16 / GP18 / GP19 |
 
-**Independent watchdog.** The firmware sets the Motoron's command timeout
-to 250 ms with a coast response. The Motoron runs this timer itself, so if
-the Pico hangs for any reason, including with its pins still driven, the
-motors coast within 250 ms. Separately, the RP2350 hardware watchdog
-resets the Pico after 500 ms without a safety-loop tick; after a reset the
-Motoron reports its reset flag and is configured again before it accepts
-motion.
+The firmware drives EN with a 20 kHz PWM and IN1–IN4 with the direction;
+a zero command while armed brakes, a disarmed driver coasts. The motors
+face opposite ways, so the right one is reversed in software
+(`kMotorFlip`, `kEncFlip` in `car.cpp`); if a wheel still turns the wrong
+way for a positive command, change those flags rather than the wires.
+The L298N has no status outputs: motor power is sensed by the PC817 only,
+and the console shows no battery voltage with this driver.
 
-**Current.** Neither the Motoron M2T256 nor any affordable solderless
-driver we found limits current in hardware (Pololu lists no current
-sensing or limiting for the M2T256; only the 14–20 A M2S/M2H models
-have it). The protection is layered instead:
+**Watchdog (what stops the motors if the Pico hangs).** The L298N has no
+timeout of its own, so the stop comes from the Pico's silicon:
 
-1. The firmware scales demand so the average motor voltage never exceeds
-   6 V (the FIT0450 rating), using the VIN the Motoron measures.
-2. McuSafety cuts a wheel that is driven above 65 % but not turning for
-   0.5 s (car build; FIT0450 stall ≈ 2.8 A at 6 V, Motoron 1.8 A
-   continuous, 6.4 A peak for under 1 s).
-3. The 3 A time-lag fuse opens on a sustained fault.
+1. Core 0 feeds the **RP2350 hardware watchdog** every 1 ms. The watchdog
+   is a hardware timer, not code: if core 0 stops (hang, crash, endless
+   loop, interrupts off), it resets the chip after **250 ms**.
+2. On reset every GPIO becomes a high-impedance input, so the **10 kΩ
+   pull-downs** take ENA and ENB low and both bridges switch off. The same
+   happens if the Pico loses power or its USB is unplugged.
+3. After the reset the firmware starts with the motors off and waits for
+   fresh commands from QNX.
 
-Each core owns one I2C controller: the Motoron is on I2C0 with the safety
-loop (core 0), the ToF on I2C1 with core 1. The firmware sends both speeds
-at 200 Hz and reads status at 50 Hz and VIN at 10 Hz. "No power", "motor
-fault" and "command timeout" are reported to QNX; a Motoron that stops
-answering for 100 ms is reported as a driver fault. The motors face
-opposite ways, so the right one is reversed in software (`kMotorFlip`,
-`kEncFlip` in `car.cpp`); if a wheel still turns the wrong way for a
-positive command, change those flags rather than the wires.
+What this does **not** cover: firmware that keeps running (and feeding
+the watchdog) but drives the wrong PWM. That case is handled in software
+by McuSafety (command watchdog, PWM clamp, stall cut) and, always, by the
+E-stop, which removes battery power in hardware. With the Motoron (§3b)
+there would be a second, separate timer on the driver itself; it was not
+ordered.
+
+**Current.** The L298N has no current limit. The FIT0450 stall current
+(≈ 2.8 A at 6 V) is above the L298N module's 2 A continuous rating
+(3 A peak), so McuSafety cuts a wheel that is driven above 65 % but not
+turning for 0.5 s, and the 3 A time-lag fuse backs it up.
+
+**Voltage.** The L298N drops about 2 V, so 6 × NiMH (7.2 V nominal,
+8.4 V fresh) give the motors about 5–6.4 V, inside the FIT0450's
+3–7.5 V range.
 
 **Bench check (on the test stand):** batteries in, E-stop released, Pi not
 connected. The Pico flashes red (failsafe) and the wheels stay still. With
-the Pi connected and a wheel turning, hold the Pico's RUN pin to GND (or
-use the debug hang command): the wheel must coast within 250 ms (AC-4).
-Pressing the E-stop must make the console show E-STOP within 100 ms.
+the Pi connected and a wheel turning, send `H` on the Pico's USB console
+(or unplug the Pico's USB): the wheel must stop within about 250 ms
+(AC-4). Pressing the E-stop must make the console show E-STOP within
+100 ms.
 
-## 3b. Fallback: L298N module (env `car_l298n`)
+## 3b. Alternative: Motoron M2T256 (env `car_motoron`, not ordered)
 
-Only if the Motoron cannot arrive in time. Remove the ENA/ENB jumpers;
-ENA → GP14, IN1/IN2 → GP15/GP16, ENB → GP17, IN3/IN4 → GP18/GP19, each EN
-with 10 kΩ to GND; +12V to VBAT_SW, GND to GND_M, 5 V regulator jumper on,
-its 5 V terminal not connected. **Limitation:** the pull-downs only stop
-the motors when the Pico resets or loses power (pins floating). A Pico
-that hangs with PWM still running keeps the motors on until the RP2350
-watchdog resets it (500 ms) or the E-stop is pressed. The L298N has no
-status outputs; motor power is sensed by the PC817 only.
+Motoron VIN/GND to VBAT_SW/GND_M, M1A/M1B and M2A/M2B to the motors, VDD
+to 3V3, SDA/SCL to GP4/GP5 (I2C0, 4.7 kΩ pull-ups to 3V3). Its own 250 ms
+command timeout coasts the motors independently of the Pico, it measures
+VIN (the firmware then caps the average motor voltage at 6 V), and it
+reports "no power" as a second E-stop sense. Pololu's shipping to Canada
+was too expensive for this build (2026-12-04).
 
 ## 4. Gearmotor cables (DFRobot FIT0450, ×2)
 
@@ -133,8 +143,8 @@ before connecting:** the two motor pins measure a few ohms to each other.
 
 | FIT0450 pin | Left motor | Right motor |
 |---|---|---|
-| 1 Motor + | Motoron M1A | Motoron M2A |
-| 2 Motor − | Motoron M1B | Motoron M2B |
+| 1 Motor + | L298N OUT1 | L298N OUT3 |
+| 2 Motor − | L298N OUT2 | L298N OUT4 |
 | 3 Encoder A | divider → GP10 | divider → GP12 |
 | 4 Encoder B | divider → GP11 | divider → GP13 |
 | 5 Encoder GND | GND | GND |
@@ -152,8 +162,8 @@ divider is wired wrong. One full wheel turn should read about 3 840 counts
 |---|---|---|
 | Pi 5 | USB-C power bank, 5 V 3 A | Pi 5; Pico #1 over USB |
 | 5 V (Pico VBUS) | Pi USB port | Encoders only |
-| 3.3 V | Pico regulator | Motoron logic, ToF, line sensors, LEDs |
-| VBAT_SW | 6 × AA NiMH through fuse and E-stop | Motoron VIN and the PC817 LED only |
+| 3.3 V | Pico regulator | ToF, line sensors, LEDs |
+| VBAT_SW | 6 × AA NiMH through fuse and E-stop | L298N and the PC817 LED only |
 
 Do not power the Pico from both USB and VSYS.
 
@@ -164,8 +174,7 @@ Pressing it removes motor power whatever the Pi, the Pico or the driver
 is doing. Software can never re-close it. The button sits in a one-hole
 Omron control box screwed to the top deck (`ASSEMBLY.md` §1). QNX latches EMERGENCY STOP and
 resumes only after the button is turned to release and a 2 s hold has
-passed. The PC817 on GP20 reports it (the Motoron's "no power" flag is a
-second report).
+passed. The PC817 on GP20 reports it.
 
 The PC817 isolates the battery side from the Pico; GP20 only ever sees
 0 V or its own 3.3 V pull-up. GP20 HIGH means no battery voltage after the

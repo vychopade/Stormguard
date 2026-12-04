@@ -37,14 +37,15 @@ track.
 3. **Wheels in the air** for every first test: the car sits on two blocks
    (≥ 5 cm) under the chassis so both wheels spin freely.
 4. **Motor current never goes through the breadboard.** Battery, fuse,
-   E-stop, Motoron power and motors meet in the Wago lever connectors.
+   E-stop and L298N power meet in the Wago lever connectors; motors go to
+   the L298N screw terminals.
 5. **Measure before you power.** Every power-up step starts with a meter
    check. If anything gets hot or smells, switch off the battery holder
    (or hit the E-stop) and unplug USB.
 
 ### Words used below
 
-* **GND_M**: the Wago that every motor-side ground joins (battery −, Motoron
+* **GND_M**: the Wago that every motor-side ground joins (battery −, L298N
   GND, capacitor −, TVS anode, PC817 LED cathode, and one wire to the Pico).
 * **VBAT_SW**: the Wago holding battery + *after* the fuse and the E-stop.
 * **Rail**: the long rows along the breadboard edges. We use one rail for
@@ -56,12 +57,12 @@ track.
 
 Tick each one off. If anything is missing, say so before you start.
 
-**Car:** Hiwonder chassis kit, 2 × FIT0450 motors (with cables), Motoron
-M2T256, ball caster, Pico 2 (with header), VL53L1X + 2 STEMMA QT cables,
+**Car:** Hiwonder chassis kit, 2 × FIT0450 motors (with cables), L298N
+motor driver module, ball caster, Pico 2 (with header), VL53L1X + 2 STEMMA QT cables,
 3 × DFR0022 line sensors (with cables), Omron E-stop + yellow box, fuse
 holder + 3 A time-lag fuses, 2 × PC817, 2 × P6KE12A, 2 × 100 µF
-capacitors, 2 × 1N4148, resistors (1 kΩ ×1, 4.7 kΩ ×3, 10 kΩ ×4,
-15 kΩ ×4, 330 Ω ×3), 3 LEDs (green, amber, red), 6×AA holder + 6 NiMH
+capacitors, 2 × 1N4148, resistors (1 kΩ ×1, 10 kΩ ×6, 15 kΩ ×4,
+330 Ω ×3, 4.7 kΩ ×1 spare), 3 LEDs (green, amber, red), 6×AA holder + 6 NiMH
 cells (charged), breadboard, jumper wires, Wagos, standoffs, Pi 5 + Active
 Cooler + microSD, power bank + USB-C cable, USB micro-B cable.
 
@@ -117,8 +118,10 @@ changes:
    base holes) where you can hit it from any side. **Not tape alone.**
 8. **Breadboard** on the top level or the front of the main plate (foam
    tape on its back).
-9. **Motoron** on a piece of foam tape near the Wagos, *not* on the
-   breadboard.
+9. **L298N** module on M3 standoffs (or foam tape) on the main plate near
+   the Wagos, heatsink up, *not* on the breadboard. **Pull off its ENA and
+   ENB jumpers** (the two little caps next to the IN pins) and keep the
+   5 V regulator jumper **on**.
 10. **Line sensors:** hang the three DFR0022 under the very front on M3
     standoffs, sensor side down, in a row across the car, **24 mm apart**
     centre to centre, the middle one on the car's centre line, about
@@ -171,13 +174,23 @@ same Pico pin **15 kΩ → GND rail**.
 
 Leave the encoder ends of the 10 kΩ resistors free for now (step 5).
 
-### 4d. I²C pull-ups and Motoron logic
+### 4d. L298N control pins (and the two safety pull-downs)
 
-* 4.7 kΩ from Pico **pin 6 (GP4)** to the 3V3 rail.
-* 4.7 kΩ from Pico **pin 7 (GP5)** to the 3V3 rail.
-* Jumpers (female end on the Motoron's header pins):
-  Motoron **SDA** → pin 6, **SCL** → pin 7, **VDD** → 3V3 rail, logic
-  **GND** → GND rail.
+Female ends of jumpers on the L298N's header pins, male ends in the
+breadboard:
+
+| L298N pin | Pico pin | Extra |
+|---|---|---|
+| ENA | 19 (GP14) | **10 kΩ from pin 19 to the GND rail** |
+| IN1 | 20 (GP15) | |
+| IN2 | 21 (GP16) | |
+| ENB | 22 (GP17) | **10 kΩ from pin 22 to the GND rail** |
+| IN3 | 24 (GP18) | |
+| IN4 | 25 (GP19) | |
+
+The two 10 kΩ resistors are a safety part: if the Pico freezes or
+resets, they pull ENA/ENB low and the motors switch off. Don't leave them
+out. Do **not** connect the L298N's 5V screw terminal to anything.
 
 ### 4e. ToF sensor
 
@@ -259,12 +272,12 @@ stripped wire in fully, close the lever).
    * 1N4148 (D2) across pins 1 and 2, **band on pin 1** (it protects the
      LED if the battery is ever reversed).
    * PC817 pin 4 → Pico **pin 26 (GP20)**. PC817 pin 3 → GND rail.
-6. **Motoron power:** cut a female-female jumper in half, strip the cut
-   ends. Female end on Motoron **VIN** → stripped end into VBAT_SW. Same
-   for the Motoron **GND next to VIN** → GND_M.
-7. **Motors:** same kind of lead. Left motor: + → **M1A**, − → **M1B**.
-   Right motor: + → **M2A**, − → **M2B**. (If a wheel later turns the wrong
-   way, that's fixed in software, not by swapping wires.)
+6. **L298N power:** a wire from VBAT_SW into the L298N **+12V** screw
+   terminal, and one from GND_M into its **GND** screw terminal. Loosen
+   the screw, push the stripped wire in, tighten, tug to check.
+7. **Motors:** left motor + → **OUT1**, − → **OUT2**; right motor + →
+   **OUT3**, − → **OUT4** (screw terminals). (If a wheel later turns the
+   wrong way, that's fixed in software, not by swapping wires.)
 8. **One ground link:** one wire from the breadboard GND rail to GND_M.
 
 ✅ **Check (meter, still no batteries):**
@@ -305,11 +318,12 @@ are the steps in `ASSEMBLY.md` §5, in order; each has its own check:
 3. ToF: a hand in front of the nose shows in "Range ahead".
 4. Encoders: turning a wheel forward by hand shows a positive speed.
 5. Motors (battery on, E-stop released, small demand): both wheels turn
-   forward. The console shows the battery voltage.
+   forward.
 6. E-stop: pressing it stops both wheels at once and the console shows
    E-STOP.
-7. Watchdogs: stopping `sg-controld` stops the wheels; the `H` hang test
-   (laptop USB to the Pico) coasts them within 250 ms.
+7. Watchdogs: stopping `sg-controld` stops the wheels within 200 ms. The
+   `H` hang test (laptop USB to the Pico) freezes the Pico; its hardware
+   watchdog resets it and the wheels stop within about 250 ms.
 
 ---
 
@@ -358,4 +372,5 @@ follows the line and stops for the box.
 | Console shows E-STOP with the button released | Fuse blown, holder off, batteries flat, or PC817 wiring | Measure VBAT_SW; check PC817 orientation (dot = pin 1) |
 | Line bars don't change between white and tape | Sensor too high or too low | Change the standoffs, recheck in Diagnostics |
 | A wheel stops on its own after half a second | Stall cut: wheel blocked or motor wired wrong | Free the wheel; check motor leads |
+| Wheels never move, Pico link fine | ENA/ENB jumpers still on, or EN wires swapped with IN | Jumpers off; check the step 4d table |
 | Pi warns about the power supply | Normal on a 5 V 3 A bank (USB limited to 600 mA) | Nothing to do; the Pico needs far less |

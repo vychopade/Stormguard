@@ -15,7 +15,7 @@ assembly and change the config if the build differs.
  │ forward, nothing in its 27° cone     │    │ 3 × DFR0022 under the nose, 24 mm    │
  │ breadboard: Pico 2 #1, lamps G/A/R,  │    │ apart, ~10 mm above the floor,       │
  │ dividers, PC817, pull-ups            │    │ centred on the car's axis            │
- │ E-stop box (screwed down)            │    │ Motoron on foam tape, Wagos, fuse,   │
+ │ E-stop box (screwed down)            │    │ L298N on standoffs, Wagos, fuse,     │
  │ Pi 5 + Active Cooler on standoffs    │    │ C1/D1 on the Wagos                   │
  │ power bank (strapped)                │    │ 6×AA NiMH holder, switch reachable   │
  │                                      │    │ [wheel] FIT0450 ═══ ═══ FIT0450 [wheel] │ ← rear axle
@@ -48,7 +48,7 @@ assembly and change the config if the build differs.
   air gap clear. Route the UART jumpers (Pi pins 6, 8, 10) to the
   breadboard.
 * **Motor power stays on the Wagos** (battery, fuse, E-stop, C1, D1,
-  Motoron VIN), never on the breadboard. Keep motor leads away from the
+  L298N power), never on the breadboard. Keep motor leads away from the
   encoder and I2C wires.
 
 ## 2. Test stand
@@ -105,16 +105,15 @@ registry is unreachable. (`car_l298n` is the L298N fallback build.)
    positive. If not, flip `kEncFlip` for that side in `car.cpp`.
 5. **Motors, still on the stand.** Batteries in, E-stop released. Set a
    small demand: both wheels must turn forward. If one turns backward,
-   flip `kMotorFlip` for that side (not the wires). Motor battery shows a
-   voltage in the Car panel.
+   flip `kMotorFlip` for that side (not the wires). (With the L298N the
+   console shows no battery voltage; the Motoron build would.)
 6. **E-stop.** Press it: both wheels stop at once, the console shows
-   E-STOP within 100 ms (AC-2), and the Motoron's "no power" flag and GP20
-   both report it. Release → 2 s hold → resume.
+   E-STOP within 100 ms (AC-2), reported by the PC817 on GP20. Release → 2 s hold → resume.
 7. **Watchdogs.** `slay sg-controld`: within 200 ms the Pico ramps the
    wheels to zero and flashes red (AC-3). Then, with a wheel turning, send
    `H` on the car Pico's USB serial console: the Pico freezes with its
-   pins driven, the Motoron must coast the wheels within 250 ms (AC-4),
-   and the RP2350 watchdog resets the Pico at 500 ms.
+   pins driven; the RP2350 hardware watchdog resets it after 250 ms and the
+   enable pull-downs stop the wheels (AC-4).
 8. **RWU.** Plug the RWU into the laptop and start the bridge with
    `--rwu /dev/ttyACM0` (`docs/QNX.md`). The Car panel shows the roadside
    weather unit `alive`; unplugging it makes it stale after 2 s and the

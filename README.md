@@ -38,7 +38,7 @@ acceptance criteria.
  water probe on Pico 2 #2            console ◄─ TCP :7600 ── sg-telemetryd       50 Hz FIFO control
                                                               │ UART, COBS + CRC-16
                                                               ▼
-                     line sensors ×3, ToF, encoders ──► Pico 2 #1 ──I2C──► Motoron ──► 2 motors
+                     line sensors ×3, ToF, encoders ──► Pico 2 #1 ──PWM──► L298N ───► 2 motors
                                                   1 kHz safety loop        ▲
                                                   command watchdog   6×AA ─ fuse ─ E-STOP
 ```

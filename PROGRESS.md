@@ -39,15 +39,25 @@ design estimates until the car is measured. Two findings from the switch:
   compares *safe mobility* (mean of min(speed, safe speed)) at the plan's
   75 % threshold; raw mean speed is still in the table.
 
-## Ordering notes (2026-12-04)
+## Purchases (2026-12-04)
 
-* Chassis: the X2 Robotics kit was unavailable; replaced by the Hiwonder
-  4WD aluminium chassis from RobotShop (purchasing guide D1). Its fit for
-  the FIT0450 and the deck space are unverified until it arrives.
-* Line sensors: DFR0022 from Mouser (Digi-Key had 2 of 3 on backorder).
-* The 3 A time-lag 5 × 20 mm fuse was not on Digi-Key; the owner buys it
-  locally (guide F13, e.g. Bussmann GMD-3A). Local items (section F) are
-  bought after the online orders.
+Ordered online by the owner (exact lists in `hardware/PURCHASING_GUIDE.md`
+§0): **Digi-Key** (motors, ToF, E-stop and box, small parts),
+**Mouser** (3 × DFR0022 line sensors), **RobotShop** (Hiwonder 4WD
+chassis, ball caster #954, L298N), **PiShop** (2 × Pico 2, BME280,
+DS18B20, YL-69, Raspberry Pi 5 1 GB starter kit). Pololu dropped
+(shipping cost): no Motoron, so the L298N is the driver and `car` is the
+L298N build.
+
+**Still to buy locally:** 3 A time-lag 5 × 20 mm fuses (e.g. Bussmann
+GMD-3A), 6 × AA holder with switch, 6 × AA NiMH + charger, USB-C power
+bank 5 V 3 A (if not owned) and a short 3 A USB-C cable, Wago 221-413 ×6,
+2 half-size breadboards, jumper kit, LEDs (green, amber, red), M3/M2.5
+standoffs, foam tape, zip ties, 25 mm matte black gaffer tape, white
+poster board, a ~30 × 30 cm matte tile, a multimeter if not owned.
+
+Unverified until the parts arrive: the Hiwonder chassis' fit for the
+FIT0450 and its deck space; QNX on the 1 GB Pi 5.
 
 ## Not yet verified
 

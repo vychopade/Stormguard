@@ -35,7 +35,7 @@ short note in `PROGRESS.md`). Nothing counts until it has run.
 | AC-1 | QNX `sg-controld` runs at 50 Hz on the Pi and talks to the car Pico with 0 CRC errors over 10 min | link stats in the console | open |
 | AC-2 | E-stop press: motors unpowered immediately; QNX shows E-STOP within 100 ms; resume only after release + 2 s | console event log, video | open |
 | AC-3 | Kill `sg-controld`: Pico failsafe ramps wheels to 0 within 200 ms + ramp time | recorded run | open |
-| AC-4 | Hang the Pico (`H` on its USB console): Motoron coasts within 250 ms | recorded run | open |
+| AC-4 | Hang the Pico (`H` on its USB console): hardware watchdog reset and enable pull-downs stop the wheels within 250 ms | recorded run | open |
 | AC-5 | Both wheels hold a speed setpoint within ±5 rpm on the stand | console chart | open |
 | AC-6 | Envelope visibly changes the wheel caps on the stand when RWU data changes | console | sim ✓, hw open |
 | AC-7 | Car completes 5 laps of the taped oval without leaving the line | video | sim ✓ (`vehicle_track`, max lateral ≤ 3 cm), hw open |

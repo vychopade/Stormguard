@@ -31,9 +31,9 @@ against.
    │        │ UART 115200, COBS + CRC-16, 50 Hz both ways         │
    │ Pico 2 #1 (I/O + safety MCU)                                 │
    │   2 encoders, 3-channel line sensor, VL53L1X ToF,            │
-   │   Motoron M2T256 (I2C), E-stop sense, lamps,                 │
-   │   200 ms command watchdog + 500 ms RP2350 hardware watchdog  │
-   │ Motoron M2T256: own 250 ms command timeout → coast           │
+   │   L298N motor driver (PWM), E-stop sense, lamps,             │
+   │   200 ms command watchdog + 250 ms RP2350 hardware watchdog  │
+   │ L298N enable pull-downs: Pico reset or unpowered → off       │
    │ 2 × DFRobot FIT0450 TT gearmotors with quadrature encoders   │
    │ on a two-deck acrylic chassis, caster at the nose            │
    │ Latching E-stop in series with the 6×AA NiMH motor battery   │
@@ -55,7 +55,7 @@ against.
 | RWU data over the network, not the safety link | The UART link carries only what the car needs to stop safely. Weather is advisory to the envelope; if it goes stale the envelope falls back to a conservative assumed road, it never blocks control. |
 | Line following with a reflectance array, no camera | Deterministic, 1 kHz-capable, a few microseconds of CPU, trivially explainable. A camera adds a vision stack and lighting sensitivity for no judged benefit. No SLAM, LiDAR or ROS 2 (see `docs/DECISIONS.md` D19). |
 | One forward ToF sensor for obstacles | Enough to stop for an object on the track; gives a measured distance that the envelope's stopping distance can be checked against. **Limitation:** it looks straight ahead (27° cone), so an object around a 0.5 m curve is seen only at close range. The curve slow-down helps but does not guarantee a stop there; the demo places the box on a straight (simulation finding, 2026-12-04). |
-| Motoron over I2C instead of a PWM driver | An independent controller with its own command timeout: if the Pico stops talking for 250 ms the Motoron coasts both motors by itself. It also reports a "no power" flag and VIN, a second E-stop sense. Its headers come soldered. Neither it nor any affordable solderless driver limits current in hardware, so the firmware caps the average motor voltage from VIN and cuts a stall after 0.5 s, backed by a 3 A fuse (D23). |
+| L298N driven by PWM, with enable pull-downs | Cheap, in stock in Canada, screw terminals. If the Pico hangs, its hardware watchdog resets it within 250 ms and the 10 kΩ pull-downs switch both bridges off. It has no current limit, so a stall is cut after 0.5 s and a 3 A fuse backs it up (D24). The Motoron (own timeout, VIN sensing) is supported as `car_motoron` but was not ordered (shipping cost). |
 | Separate motor battery | Motor current and E-stop transients stay off the Pi's supply. The Pi runs from a USB-C power bank. |
 
 ## 3. Safety layers (outermost first)
@@ -64,8 +64,8 @@ against.
 |---|---|---|---|---|
 | 1 | Latching E-stop on the deck | Button pressed | Opens the motor battery line; motors lose power | All software |
 | 2 | Battery-holder switches, fuse | Manual / short | Removes motor power | All software |
-| 3 | Motoron command timeout | No I2C command for 250 ms | Coasts both motors | Pico, Pi |
-| 4 | RP2350 hardware watchdog | Core 0 loop stalls 500 ms | Pico resets; Motoron then times out (3) | Pi |
+| 3 | RP2350 hardware watchdog + L298N enable pull-downs | Core 0 loop stalls 250 ms, or the Pico resets or loses power | Pico resets; GPIOs float; pull-downs switch both bridges off | Pi, Pico firmware |
+| 4 | McuSafety stall cut | Wheel driven > 65 % but not turning for 0.5 s | Drive cut until QNX releases | Pi |
 | 5 | Pico command watchdog | No valid frame from the Pi for 200 ms | Ramps PWM to 0, lamps flash red | Pi |
 | 6 | Pico core-1 heartbeat | Sensor core stalls 1 s | All sensor channels flagged invalid | Pi |
 | 7 | QNX supervisor | Link loss, E-stop sense, driver fault, stale sensors, line lost, obstacle | Mode ladder to SAFE STOP / E-STOP with a reason | — |

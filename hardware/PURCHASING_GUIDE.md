@@ -19,15 +19,37 @@ an affordable two-deck TT-motor robot chassis. Architecture:
 > the delivery date in each cart before paying. On Digi-Key, "In stock" is
 > what ships; "manufacturer lead time" only applies beyond that stock.
 
-> **Ordering plan (owner, 2026-12-04, fewest sites):** Digi-Key, RobotShop,
-> PiShop and Mouser. Pololu is dropped (shipping cost). RobotShop: Hiwonder
-> chassis (D1), ball caster #954 (A2) and, if in stock, its L298N listing
-> (driver for the `car_l298n` build). If the RobotShop L298N is not in
-> stock: Motoron (Pololu 5064) through the Digi-Key Marketplace, else the BC
-> Robotics L298N (E1). Mouser: 3 × DFR0022 (426-DFR0022), because no other
-> site had 3 in stock. Local items (F) after the online orders.
+## 0. As ordered (owner, 2026-12-04): this section wins over the rest
 
+Pololu is dropped (shipping cost), so there is **no Motoron**: the driver
+is an **L298N** and the car firmware's default build (`car`) drives it.
+Four online sites, then local items.
 
+| Site | Items |
+|---|---|
+| **Digi-Key** | FIT0450 ×2, Adafruit 3967 (VL53L1X), Adafruit 4209 ×2, Omron A22E-M-01, Omron A22NZ-A-B101Y box, PC817 ×2, P6KE12A ×2, fuse holder 01500274Z(XU) ×1, 100 µF 35 V ×2, 1N4148 (through-hole) ×2, resistors: 1 kΩ ×1, **10 kΩ ×6** (4 dividers + 2 L298N enable pull-downs), 15 kΩ ×4, 330 Ω ×3 |
+| **Mouser** | DFRobot DFR0022 ×3 (426-DFR0022) |
+| **RobotShop** | Hiwonder 4WD aluminium chassis, Pololu ball caster #954, L298N module |
+| **PiShop** | Pico 2 with header ×2, BME280, DS18B20, YL-69, Raspberry Pi 5 1 GB starter kit (and the Active Cooler if the kit has no cooler) |
+
+**Still to buy locally** (after the online orders): 3 A time-lag
+5 × 20 mm fuses (T3A or T3.15A, e.g. Bussmann GMD-3A) ×2–3; 6 × AA
+holder with switch; 6 × AA NiMH + charger; USB-C power bank 5 V 3 A
+(if not owned); short 3 A USB-C cable; Wago 221-413 ×6; 2 half-size
+breadboards; jumper kit (M-M, M-F, F-F); 5 mm LEDs green/amber/red; M3
+nylon standoff kit + M2.5 standoffs; foam tape and zip ties; 25 mm matte
+black gaffer tape; white poster board; ~30 × 30 cm matte tile; a
+multimeter if not owned. Optional: a plywood or acrylic top plate if the
+chassis is tight.
+
+**Pi 5 1 GB:** the QNX 8.0 image for the Pi 5 has not been tried on the
+1 GB model by this project. StormGuard's processes are small (estimate:
+well under 100 MB), so memory is unlikely to be the limit; confirm the
+image boots on it first.
+
+Sections 1–7 below were written when the Motoron was the plan; where they
+disagree with this section, this section is right. `WIRING.md` and
+`BUILD_GUIDE.md` are already updated for the L298N.
 
 ## 1. The owner's final issues, resolved
 
@@ -119,7 +141,7 @@ Dec 10. With the L298N, a hung Pico is stopped by the RP2350 watchdog
 | F4 | USB-C cable, short, 3 A | | 1 | 8–12 |
 | F5 | Lever connectors | Wago 221-413 (3-way) | 6 | 6–10 |
 | F6 | Breadboards | half-size (400 tie), one for the car, one for the RWU | 2 | 8–14 |
-| F7 | Jumper wires | 20 cm, M-M, M-F and F-F (one mixed kit). F-F leads are cut for the Motoron power and motor pins. | 1 kit | 6–12 |
+| F7 | Jumper wires | 20 cm, M-M, M-F and F-F (one mixed kit) | 1 kit | 6–12 |
 | F8 | LEDs | 5 mm green, amber, red | 3 | 1–3 |
 | F9 | Standoffs and screws | M3 nylon standoff kit (6–25 mm) with screws and nuts; M2.5 × 10 mm standoffs for the Pi | 1 set | 10–18 |
 | F10 | Fixing | double-sided foam tape, small zip ties | 1 each | 6–10 |

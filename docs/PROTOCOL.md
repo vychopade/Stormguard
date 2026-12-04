@@ -47,7 +47,7 @@ COBS( type:u8 | version:u8 | body … | crc16:u16le )  0x00
 | pwm_applied_r | i16 | right wheel, −1000..1000 |
 | line_raw[3] | u16 ×3 | 12-bit ADC, left / centre / right; higher = darker |
 | tof_mm | u16 | forward range, mm |
-| vbat_mV | u16 | motor battery after the E-stop (Motoron VIN), mV |
+| vbat_mV | u16 | motor battery after the E-stop (Motoron VIN), mV; not available with the L298N (flag `kF2VbatValid` clear) |
 
 The sensor body is 54 bytes.
 
@@ -107,9 +107,12 @@ The command stream is also the **heartbeat**. `McuSafety`
   below 2 rpm for 1.5 s.
 * **E-stop.** Loss of motor power forces the output to zero.
 
-On the car each wheel has its own `McuSafety` instance, and the Motoron
-adds a third layer: its own 250 ms command timeout, after which it coasts
-both motors even if the Pico has hung (`firmware/pico/src/car.cpp`).
+On the car each wheel has its own `McuSafety` instance (stall cut after
+0.5 s in the car build). With the L298N (default build) a hung Pico is
+stopped by the RP2350 hardware watchdog (250 ms) resetting the chip, after
+which the enable pull-downs switch the bridges off; with the optional
+Motoron its own 250 ms command timeout also coasts both motors
+(`firmware/pico/src/car.cpp`).
 
 These rules are unit-tested on the host (`tests/test_control.cpp`). The
 firmware compiles the same source file. A 500 ms RP2350 hardware watchdog
