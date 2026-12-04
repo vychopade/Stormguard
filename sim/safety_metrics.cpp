@@ -30,8 +30,10 @@ void SafetyMetrics::update(const Truth& t, double wheel_rpm, double dt_s, const 
   }
   was_ice_ = ice;
   speed_sum_ += v * dt_s;
+  safe_speed_sum_ += std::min(v, v_safe) * dt_s;
   duration_s += dt_s;
   mean_speed_rpm = duration_s > 0.0 ? speed_sum_ / duration_s : 0.0;
+  safe_mobility_rpm = duration_s > 0.0 ? safe_speed_sum_ / duration_s : 0.0;
 }
 
 std::string SafetyMetrics::json() const {
@@ -39,9 +41,9 @@ std::string SafetyMetrics::json() const {
   std::snprintf(b, sizeof b,
                 "{\"overspeed_rpm_s\":%.1f,\"max_overspeed_rpm\":%.1f,\"time_overspeed_s\":%.1f,"
                 "\"time_on_ice_s\":%.1f,\"speed_at_ice_onset_rpm\":%.1f,\"safe_at_ice_onset_rpm\":%.1f,"
-                "\"mean_speed_rpm\":%.1f,\"duration_s\":%.1f}",
+                "\"mean_speed_rpm\":%.1f,\"safe_mobility_rpm\":%.1f,\"duration_s\":%.1f}",
                 overspeed_rpm_s, max_overspeed_rpm, time_overspeed_s, time_on_ice_s, speed_at_ice_onset_rpm,
-                safe_at_ice_onset_rpm, mean_speed_rpm, duration_s);
+                safe_at_ice_onset_rpm, mean_speed_rpm, safe_mobility_rpm, duration_s);
   return b;
 }
 

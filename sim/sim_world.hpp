@@ -118,6 +118,9 @@ class SimWorld {
   double encoder_r_pos_ = 0.0;
   std::int32_t last_enc_r_count_ = 0;
   McuSafety safety_r_;
+  /// Drive model: bench Pololu 25D by default, DFRobot FIT0450 on the car.
+  double counts_per_rev_ = 48.0 * 46.85;
+  double no_load_rpm_ = 155.0;
   SensorFault f_line_, f_tof_, f_rwu_, f_enc_r_;
   double obstacle_flag_ = 0.0, obstacle_s_ = 1.2, lift_flag_ = 0.0, place_s_ = 0.3, obstacle_ahead_ = 0.0;
   std::uint16_t car_frames_ = 0;

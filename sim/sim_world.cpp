@@ -8,8 +8,6 @@
 namespace sg::sim {
 namespace {
 
-constexpr double kCountsPerRev = 48.0 * 46.85;  // 48 CPR encoder on a 46.85:1 gearbox
-constexpr double kNoLoadRpm = 155.0;            // at 12 V, light wheel load
 constexpr Micros kUsPerByte = 87;               // 115200 baud, 8N1
 constexpr Micros kDriverLatency = 300;          // UART FIFO + driver wake-up (model)
 constexpr std::uint32_t kMcuClockOffset = 123456;
@@ -217,15 +215,15 @@ void SimWorld::physics(double dt) {
 
   // Wheel drive: first-order response to applied PWM; coasts when power is cut.
   const bool powered = !truth_.estop_pressed;
-  const double target = powered ? kNoLoadRpm * safety_.applied() / 1000.0 : 0.0;
+  const double target = powered ? no_load_rpm_ * safety_.applied() / 1000.0 : 0.0;
   const double tau = powered ? 0.12 : 0.45;
   motor_rpm_ += (target - motor_rpm_) * (1.0 - std::exp(-dt / tau));
   truth_.wheel_rpm = motor_rpm_;
-  encoder_pos_ += motor_rpm_ / 60.0 * kCountsPerRev * dt;
+  encoder_pos_ += motor_rpm_ / 60.0 * counts_per_rev_ * dt;
   if (vehicle_) {
-    const double target_r = powered ? kNoLoadRpm * safety_r_.applied() / 1000.0 : 0.0;
+    const double target_r = powered ? no_load_rpm_ * safety_r_.applied() / 1000.0 : 0.0;
     motor_r_rpm_ += (target_r - motor_r_rpm_) * (1.0 - std::exp(-dt / tau));
-    encoder_r_pos_ += motor_r_rpm_ / 60.0 * kCountsPerRev * dt;
+    encoder_r_pos_ += motor_r_rpm_ / 60.0 * counts_per_rev_ * dt;
     car_.step(dt, motor_rpm_, motor_r_rpm_);
     truth_.wheel_rpm = 0.5 * (motor_rpm_ + motor_r_rpm_);  // forward speed, for the safety metrics
   }
@@ -233,6 +231,16 @@ void SimWorld::physics(double dt) {
 
 void SimWorld::enable_vehicle() {
   vehicle_ = true;
+  // Hardware revision 4: DFRobot FIT0450 (160 rpm no-load at 6 V, the
+  // Motoron's average-voltage cap; ~150 under the car's light load is an
+  // estimate) with 8 PPR x 4 edges x 120:1 = 3840 counts per wheel rev.
+  counts_per_rev_ = 8.0 * 4.0 * 120.0;
+  no_load_rpm_ = 150.0;
+  // The car firmware cuts a stall after 0.5 s (firmware/pico/src/car.cpp).
+  McuSafetyConfig mcu;
+  mcu.stall_us = 500000;
+  safety_ = McuSafety(mcu);
+  safety_r_ = McuSafety(mcu);
   car_.place(place_s_);
   car_.set_obstacle(obstacle_flag_ > 0.5, obstacle_s_);
 }
@@ -263,7 +271,7 @@ void SimWorld::emit_vehicle_frames(Micros now) {
   };
   // Right wheel.
   const auto count_r = static_cast<std::int32_t>(std::floor(encoder_r_pos_));
-  const double rpm_r = (count_r - last_enc_r_count_) / kCountsPerRev / (0.020 / 60.0);
+  const double rpm_r = (count_r - last_enc_r_count_) / counts_per_rev_ / (0.020 / 60.0);
   last_enc_r_count_ = count_r;
   double rpm_r_out = rpm_r;
   bool enc_r_valid = true;
@@ -417,7 +425,7 @@ void SimWorld::emit_frame(Micros now) {
   const auto count = static_cast<std::int32_t>(std::floor(encoder_pos_));
   const std::int32_t delta = count - last_enc_count_;
   last_enc_count_ = count;
-  double rpm = delta / kCountsPerRev / (0.020 / 60.0);
+  double rpm = delta / counts_per_rev_ / (0.020 / 60.0);
   bool enc_valid = true;
   double rpm_out = rpm;
   if (!sample_channel(f_enc_, rpm, 0.0, rpm_out, enc_valid, now)) {

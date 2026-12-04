@@ -38,14 +38,14 @@ short note in `PROGRESS.md`). Nothing counts until it has run.
 | AC-4 | Hang the Pico (`H` on its USB console): Motoron coasts within 250 ms | recorded run | open |
 | AC-5 | Both wheels hold a speed setpoint within ±5 rpm on the stand | console chart | open |
 | AC-6 | Envelope visibly changes the wheel caps on the stand when RWU data changes | console | sim ✓, hw open |
-| AC-7 | Car completes 5 laps of the taped oval without leaving the line | video | sim open |
-| AC-8 | Car stops before a box on the straight at every envelope setting (dry, wet, ice), with distance ≥ margin | ToF log | sim open |
-| AC-9 | Line lost (lift the car) → SAFE STOP within 300 ms | event log | sim open |
-| AC-10 | RWU stream stale > 5 s → envelope falls to its conservative value, shown with the reason | console | sim open |
+| AC-7 | Car completes 5 laps of the taped oval without leaving the line | video | sim ✓ (`vehicle_track`, max lateral ≤ 3 cm), hw open |
+| AC-8 | Car stops before a box on the straight at every envelope setting (dry, wet, ice), with distance ≥ margin | ToF log | sim ✓ (`vehicle_obstacle`: gaps 10–11 cm, never below 6 cm), hw open |
+| AC-9 | Line lost (lift the car) → SAFE STOP within 300 ms | event log | sim ✓ (`vehicle_faults`, checked at 340 ms after the lift: 300 ms timeout plus one 20 ms cycle and frame latency), hw open |
+| AC-10 | RWU stream stale > 5 s → envelope falls to its conservative value, shown with the reason | console | sim ✓ (`vehicle_faults`: degraded, μ ≤ 0.5 within 4 s), hw open |
 | AC-11 | Film-freeze on the chilled RWU tile is detected and the car slows before the reactive baseline would | recorded run | sim ✓, hw open |
 | AC-12 | Control-loop period median / p95 / p99 / max reported idle and under `hogs` CPU stress on QNX; no deadline miss at 50 Hz | `docs/BENCHMARKS.md` | open |
-| AC-13 | Predictive vs reactive A/B: lower overspeed exposure at ≥ 75 % of the reactive mean speed, in sim and in one hardware run | `benchmarks/policy_comparison.md` | sim ✓ (drizzle 398.5 → 7.5 rpm·s), hw open |
-| AC-14 | All unit, scenario and replay tests pass under gcc, clang and ASan/UBSan | `ctest` | ✓ 14/14 (gcc, ASan) |
+| AC-13 | Predictive vs reactive A/B: lower overspeed exposure at ≥ 75 % of the reactive safe mobility (mean of min(speed, safe speed)), in sim and in one hardware run | `benchmarks/policy_comparison.md` (`policy_ab` ctest) | sim ✓ (vehicle drizzle 5473 → 24.6 rpm·s at 80 %), hw open |
+| AC-14 | All unit, scenario and replay tests pass under gcc, clang and ASan/UBSan | `ctest` | ✓ 22/22 under gcc, clang and ASan/UBSan (2026-12-04) |
 
 ## Risks
 

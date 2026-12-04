@@ -32,12 +32,17 @@ class SafetyMetrics {
   double time_on_ice_s = 0.0;
   double speed_at_ice_onset_rpm = -1.0;  ///< |v| when the truth first became ice (-1: never)
   double safe_at_ice_onset_rpm = -1.0;
-  double mean_speed_rpm = 0.0;     ///< mobility
+  double mean_speed_rpm = 0.0;     ///< raw mean |v|
+  /// Mobility credited only up to the safe speed: mean of min(|v|, v_safe).
+  /// Speed above v_safe is exposure, not useful progress, so a policy cannot
+  /// look mobile by ignoring ice.
+  double safe_mobility_rpm = 0.0;
   double duration_s = 0.0;
 
  private:
   bool was_ice_ = false;
   double speed_sum_ = 0.0;
+  double safe_speed_sum_ = 0.0;
 };
 
 }  // namespace sg::sim

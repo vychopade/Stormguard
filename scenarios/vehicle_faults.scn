@@ -20,7 +20,7 @@ duration: 120
 45   expect range_fallback=false speed_mps>=0.25
 50   set lift=1
 50   note Car lifted off the track
-50.5 expect line_lost=true mode=safe_stop reason=line_lost
+50.34 expect line_lost=true mode=safe_stop reason=line_lost
 53   expect speed_mps<=0.02
 55   set lift=0 place_s=0.3
 63   expect mode=normal line_lost=false

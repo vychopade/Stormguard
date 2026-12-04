@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Simulated car on a taped oval: differential-drive kinematics, three
-// reflectance sensors over 19 mm tape, a forward ToF beam and one box
+// reflectance sensors over 25 mm tape, a forward ToF beam and one box
 // obstacle. Geometry matches docs/VEHICLE.md and hardware/WIRING.md.
 //
 // Model limits (stated, not hidden): no wheel slip, no inertia beyond the
@@ -15,18 +15,20 @@ namespace sg::sim {
 struct TrackGeometry {
   double straight_m = 1.5;   ///< length of each straight
   double radius_m = 0.5;     ///< curve radius (to the tape centre)
-  double tape_w_m = 0.019;
+  double tape_w_m = 0.025;   ///< 25 mm matte gaffer tape (hardware/ASSEMBLY.md)
   double length() const { return 2.0 * straight_m + 2.0 * 3.14159265358979 * radius_m; }
 };
 
 struct CarGeometry {
-  double wheel_d_m = 0.080;
-  double track_w_m = 0.17;
-  double sensor_ahead_m = 0.085;   ///< line-sensor row ahead of the axle
-  double sensor_pitch_m = 0.015;   ///< spacing between adjacent sensors
-  double spot_m = 0.006;           ///< effective sensing spot width
-  double tof_ahead_m = 0.10;
-  double bumper_ahead_m = 0.11;
+  // Hardware revision 4 (X2 two-deck chassis, rear drive, caster at the
+  // nose). Design estimates until measured on the built car.
+  double wheel_d_m = 0.066;
+  double track_w_m = 0.15;
+  double sensor_ahead_m = 0.15;    ///< line-sensor row ahead of the rear axle (estimate)
+  double sensor_pitch_m = 0.024;   ///< DFR0022 boards are 22 mm wide
+  double spot_m = 0.010;           ///< effective spot at ~10 mm height (estimate)
+  double tof_ahead_m = 0.17;
+  double bumper_ahead_m = 0.18;
   double tof_half_fov_rad = 13.5 * 3.14159265358979 / 180.0;  ///< VL53L1X 27 deg FoV
 };
 

@@ -8,7 +8,9 @@ Runs every scenario under three policies with the same seed:
 
 and writes a Markdown table. With --check it fails if, on any scenario where
 the truth contains ice, predictive has more overspeed exposure than reactive
-or keeps less than --min-mobility of the reactive mean speed, or if predictive
+or keeps less than --min-mobility (default 0.75, AC-13) of the reactive
+safe mobility (mean of min(speed, safe speed): speed above the safe speed
+is exposure, not progress), or if predictive
 is not strictly better on at least one such scenario. (A step change to ice
 gives nothing to predict, so both policies tie there.)
 
@@ -36,7 +38,7 @@ def main(argv):
     sim, scdir = args[0], args[1]
     out_path = opts[opts.index("--out") + 1] if "--out" in opts else None
     check = "--check" in opts
-    min_mob = float(opts[opts.index("--min-mobility") + 1]) if "--min-mobility" in opts else 0.6
+    min_mob = float(opts[opts.index("--min-mobility") + 1]) if "--min-mobility" in opts else 0.75
     scns = sorted(os.path.join(scdir, f) for f in os.listdir(scdir) if f.endswith(".scn"))
     rows, failures, better = [], [], 0
     with tempfile.TemporaryDirectory() as tmp:
@@ -52,8 +54,8 @@ def main(argv):
                     failures.append(f"{name}: predictive overspeed {q['overspeed_rpm_s']} > reactive {r['overspeed_rpm_s']}")
                 if q["overspeed_rpm_s"] < r["overspeed_rpm_s"] - 0.5:
                     better += 1
-                if r["mean_speed_rpm"] > 0 and q["mean_speed_rpm"] < min_mob * r["mean_speed_rpm"]:
-                    failures.append(f"{name}: predictive mobility {q['mean_speed_rpm']} < {min_mob} x reactive {r['mean_speed_rpm']}")
+                if r["safe_mobility_rpm"] > 0 and q["safe_mobility_rpm"] < min_mob * r["safe_mobility_rpm"]:
+                    failures.append(f"{name}: predictive safe mobility {q['safe_mobility_rpm']} < {min_mob} x reactive {r['safe_mobility_rpm']}")
     lines = [
         "# Envelope policy comparison (simulation, ground truth)",
         "",
@@ -62,15 +64,17 @@ def main(argv):
         "`EnvelopeConfig` (dry 0.8, wet 0.5, ice 0.1); the simulator's surface truth decides",
         "which applies. These are simulation results under those assumptions, not road data.",
         "The simulator's truth does not model frost deposition, so caution in *Radiative frost*",
-        "is scored only as lost mobility. Lower overspeed is better; higher mean speed is better.",
+        "is scored only as lost mobility. Lower overspeed is better; higher mobility is better.",
+        "*Safe mobility* is the mean of min(speed, safe speed): progress made within the safe",
+        "speed. The raw mean speed also counts the overspeed.",
         "",
-        "| Scenario | Policy | Overspeed exposure (rpm·s) | Max overspeed (rpm) | Time over (s) | Speed at ice onset / safe (rpm) | Mean speed (rpm) |",
-        "|---|---|---:|---:|---:|---:|---:|",
+        "| Scenario | Policy | Overspeed exposure (rpm·s) | Max overspeed (rpm) | Time over (s) | Speed at ice onset / safe (rpm) | Safe mobility (rpm) | Mean speed (rpm) |",
+        "|---|---|---:|---:|---:|---:|---:|---:|",
     ]
     for name, p, m in rows:
         onset = "no ice" if m["speed_at_ice_onset_rpm"] < 0 else f"{m['speed_at_ice_onset_rpm']:.0f} / {m['safe_at_ice_onset_rpm']:.0f}"
         lines.append(f"| {name} | {p} | {m['overspeed_rpm_s']:.1f} | {m['max_overspeed_rpm']:.1f} | "
-                     f"{m['time_overspeed_s']:.1f} | {onset} | {m['mean_speed_rpm']:.1f} |")
+                     f"{m['time_overspeed_s']:.1f} | {onset} | {m['safe_mobility_rpm']:.1f} | {m['mean_speed_rpm']:.1f} |")
     text = "\n".join(lines) + "\n"
     if out_path:
         with open(out_path, "w") as f:

@@ -42,6 +42,25 @@ TEST("vehicle: line position is the darkness centroid, signed left -1 / right +1
   CHECK(!line_at(1, 1, 1).seen);           // lifted car (no reflection) or cross mark
 }
 
+TEST("vehicle: inverted sensor polarity (higher on white) reads the same line") {
+  // DFRobot DFR0022 may read higher on white than on black tape; the
+  // calibration handles it by swapping the end points (hardware rev 4).
+  LineCalibration inv;
+  inv.white = {{3300.0f, 3200.0f, 3400.0f}};
+  inv.black = {{400.0f, 300.0f, 500.0f}};
+  const auto at = [&](float l, float m, float r) {
+    const std::uint16_t raw[3] = {lvl(l, inv, 0), lvl(m, inv, 1), lvl(r, inv, 2)};
+    return read_line(raw, inv, 0.45f);
+  };
+  CHECK_NEAR(at(0, 1, 0).position, 0.0, 1e-3);
+  CHECK_NEAR(at(1, 0, 0).position, -1.0, 1e-3);
+  CHECK_NEAR(at(0, 0.5f, 0.5f).position, 0.5, 2e-3);
+  CHECK(at(0, 1, 0).seen);
+  CHECK(!at(0, 0, 0).seen);
+  CHECK_NEAR(at(0, 1, 0).darkness[1], 1.0, 1e-3);
+  CHECK_NEAR(at(0, 1, 0).darkness[0], 0.0, 1e-3);
+}
+
 TEST("vehicle: stopping distance and its inverse agree; zero free distance gives zero speed") {
   const float a = 1.2f, t = 0.12f;
   for (float v : {0.05f, 0.2f, 0.46f}) {

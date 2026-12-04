@@ -7,10 +7,10 @@ GitHub waits for the owner's approval.
 
 | What | How it was checked | Result |
 |---|---|---|
-| Unit tests | `sg_tests` (gcc, Release), 2026-12-04 | 68 cases pass |
+| Unit tests | `sg_tests` (gcc, Release), 2026-12-04 | 69 cases pass |
 | Scenario tests | 10 scenarios (6 bench, 4 vehicle: track, obstacle, faults, freeze), all `expect` lines | pass |
 | Exact replay | `replay_*` ctest entries via `scripts/compare_runs.py`, including recorded RWU frames | 10 / 10 identical |
-| Predictive vs reactive A/B | `policy_ab` ctest entry (`scripts/eval_policies.py --check`) | pass; vehicle freezing drizzle overspeed 5364.4 → 48.3 rpm·s (sim) |
+| Predictive vs reactive A/B | `policy_ab` ctest entry (`scripts/eval_policies.py --check`, 75 % of reactive safe mobility) | pass; vehicle freezing drizzle overspeed 5473.1 → 24.6 rpm·s at 80 % safe mobility (sim) |
 | Sanitizers | `build-asan` (ASan + UBSan), same suite, 2026-12-04 | 22 / 22 ctest entries pass |
 | Clang | Release build with clang++, `-Werror`, 2026-12-04 | 22 / 22 pass |
 | QNX sources | `scripts/check_qnx_syntax.sh` (stub headers, g++), including the `--vehicle` RWU listener | type-check passes. **This is not a QNX build** |
@@ -18,6 +18,23 @@ GitHub waits for the owner's approval.
 | Dashboard | `npm test` (8 tests: weather gateway, RWU frame splitter and serial→TCP forwarding against a file and a local socket), `npm run build` (tsc + vite) | pass |
 | Console end to end | sg-sim (vehicle profile) → bridge → browser; car and safety-envelope panels render in both themes with no console errors | Works. Screenshots in `docs/img/` (vehicle freeze scenario at 1:59) |
 | Bench report tool | `scripts/bench/test_report.py` on a hand-written fixture | pass |
+
+## Simulation model (2026-12-04)
+
+The vehicle simulator now models the revision-4 car: 66 mm wheels, 150 mm
+track, line sensors 24 mm apart and 150 mm ahead of the axle over 25 mm
+tape, ToF 170 mm ahead, FIT0450 drive (150 rpm at full command, 3840
+counts per wheel rev) and the 0.5 s stall cut. The chassis numbers are
+design estimates until the car is measured. Two findings from the switch:
+
+* A box placed around a 0.5 m curve was only seen 7 cm away (the ToF looks
+  straight ahead), and the icy stop left a 3.9 cm gap. The obstacle
+  scenario now puts the box on a straight, as on the real track; the
+  limitation is documented in `docs/VEHICLE.md`.
+* The A/B mobility check was counting speed above the safe speed as
+  mobility, so a reactive car that ignored ice looked faster. It now
+  compares *safe mobility* (mean of min(speed, safe speed)) at the plan's
+  75 % threshold; raw mean speed is still in the table.
 
 ## Not yet verified
 
