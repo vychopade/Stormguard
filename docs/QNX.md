@@ -227,6 +227,33 @@ timing.
 
 ## Run on the target
 
+One command, as root, in `~/stormguard` after `scripts/qnx/deploy_pi.sh`:
+
+```sh
+sh start_stormguard.sh            # car Pico on /dev/ser1; add --record to keep a .sglog
+sh start_stormguard.sh --sim      # simulated car on a pty, no Pico needed
+sh start_stormguard.sh --stop
+```
+
+It starts `sg-supervisor`, which starts the controller, telemetry and
+`/dev/stormguard` as uid 1000, waits for `/dev/stormguard/state`, and
+prints the process table. **Not yet run on a target** (written
+2026-12-04); `qnx_features_test.sh` covers the same start-up path.
+
+### Start at boot
+
+Call the launcher from the end of the image's start-up script, after the
+network and the UART driver are up, with output to a log:
+
+```sh
+sh /data/home/qnxuser/stormguard/start_stormguard.sh > /tmp/stormguard-boot.log 2>&1 &
+```
+
+Which start-up file the QNX quick start image runs last, and the home
+directory path, must be checked on the Pi itself; neither is verified yet.
+
+Or by hand, without the supervisor:
+
 ```sh
 cd ~/stormguard
 bin/sg_tests                                   # unit tests, natively on QNX
