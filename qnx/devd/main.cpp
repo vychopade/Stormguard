@@ -107,13 +107,15 @@ void drop_controld() {
 }
 
 bool get_snapshot(ipc::GetSnapshotReply& rep) {
-  if (!ensure_controld()) return false;
   const ipc::Header req{static_cast<std::uint16_t>(ipc::MsgType::GetSnapshot), 0};
-  if (MsgSend(g_coid, &req, sizeof req, &rep, sizeof rep) == -1) {
+  // Two tries: after sg-controld restarts, the first send fails on the old
+  // connection; reconnect by name and ask the new process.
+  for (int attempt = 0; attempt < 2; ++attempt) {
+    if (!ensure_controld()) return false;
+    if (MsgSend(g_coid, &req, sizeof req, &rep, sizeof rep) != -1) return rep.status == 0;
     drop_controld();
-    return false;
   }
-  return rep.status == 0;
+  return false;
 }
 
 bool send_command(const std::string& json, std::string& err) {
@@ -126,9 +128,16 @@ bool send_command(const std::string& json, std::string& err) {
   req.hdr.type = static_cast<std::uint16_t>(ipc::MsgType::Command);
   std::snprintf(req.json, sizeof req.json, "%s", json.c_str());
   ipc::CommandReply rep{};
-  if (MsgSend(g_coid, &req, sizeof req, &rep, sizeof rep) == -1) {
+  long r = MsgSend(g_coid, &req, sizeof req, &rep, sizeof rep);
+  if (r == -1 && (errno == EBADF || errno == ESRCH)) {
+    // Stale connection to an sg-controld that has since restarted: the
+    // command was not delivered, so reconnect and send it once more.
     drop_controld();
+    if (ensure_controld()) r = MsgSend(g_coid, &req, sizeof req, &rep, sizeof rep);
+  }
+  if (r == -1) {
     err = std::strerror(errno);
+    drop_controld();
     return false;
   }
   if (rep.status != 0) {
@@ -348,6 +357,9 @@ void usage() {
 }  // namespace
 
 int main(int argc, char** argv) {
+  // The supervised processes share one log; line-buffer stderr so each line
+  // reaches it in one write instead of interleaving character by character.
+  std::setvbuf(stderr, nullptr, _IOLBF, BUFSIZ);
   std::string mount = "/dev/stormguard";
   priv::RunAs run_as;
   long writer_gid = -1;

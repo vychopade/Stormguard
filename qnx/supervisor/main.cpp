@@ -222,6 +222,9 @@ void usage() {
 }  // namespace
 
 int main(int argc, char** argv) {
+  // The supervised processes share one log; line-buffer stderr so each line
+  // reaches it in one write instead of interleaving character by character.
+  std::setvbuf(stderr, nullptr, _IOLBF, BUFSIZ);
   std::string bin_dir;
   {
     const std::string self = argv[0];

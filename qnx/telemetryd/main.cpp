@@ -37,6 +37,9 @@ std::string platform() {
 }  // namespace
 
 int main(int argc, char** argv) {
+  // The supervised processes share one log; line-buffer stderr so each line
+  // reaches it in one write instead of interleaving character by character.
+  std::setvbuf(stderr, nullptr, _IOLBF, BUFSIZ);
   int port = 7600;
   int rate_hz = 10;
   std::string sched = "control fifo/40, rx fifo/42";
