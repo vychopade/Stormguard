@@ -39,8 +39,10 @@ an affordable two-deck TT-motor robot chassis. Architecture:
 | # | Part | Qty | Price | Availability | Link |
 |---|---|---:|---:|---|---|
 | A1 | Motoron M2T256 Dual I²C Motor Controller (Header Pins Soldered), #5064 | 1 | US$24.95 (read) | "Active and Preferred", "backorders allowed"; stock count not shown: **confirm it is in stock in the cart** | [pololu](https://www.pololu.com/product/5064) |
-| A2 | Ball caster with 3/4″ plastic ball, #955 (rides under the nose; shim with M3 standoffs) | 1 | ~US$3–4 (estimate) | check in cart | search "Pololu 955" on pololu.com |
+| A2 | Pololu ball caster with 3/4″ plastic ball, #954 (rides under the nose; shim with M3 standoffs): **buy at RobotShop with the chassis** | 1 | 7.28 (read, sale) | "Only 2 units left" (RobotShop, read 2026-12-04) | [robotshop](https://ca.robotshop.com/products/pololu-ball-caster-3-4-in-plastic-ball) |
 | | **Subtotal** | | **~US$29 ≈ 40 CAD** | | + shipping and any brokerage (estimate 15–40 CAD) |
+
+**Update 2026-12-04:** Pololu's own shipping was too expensive for the owner. The caster moves to RobotShop. The Motoron's only Canadian listing is the Digi-Key Marketplace (ships from Pololu, USA; set the currency to USD to see it). If its shipping is also too high, order the L298N (E1) instead and flash `car_l298n`.
 
 Pololu is the one cross-border order. Choose an expedited option at
 checkout and check its date. If the date lands after **Dec 10**, also order

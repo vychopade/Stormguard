@@ -11,7 +11,7 @@ assembly and change the config if the build differs.
 ```
  TOP LEVEL (extension bracket / top plate) LOWER DECK and below
  ┌──────────────── nose ────────────────┐    ┌──────────────── nose ────────────────┐
- │ VL53L1X on the front edge, looking   │    │ ball caster (#955) on M3 standoffs   │
+ │ VL53L1X on the front edge, looking   │    │ ball caster (#954) on M3 standoffs   │
  │ forward, nothing in its 27° cone     │    │ 3 × DFR0022 under the nose, 24 mm    │
  │ breadboard: Pico 2 #1, lamps G/A/R,  │    │ apart, ~10 mm above the floor,       │
  │ dividers, PC817, pull-ups            │    │ centred on the car's axis            │
