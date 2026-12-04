@@ -1,6 +1,6 @@
 # Assembly, bring-up and calibration (revision 4 final: car + Roadside Weather Unit)
 
-Pins and wiring: `WIRING.md`. Parts: `PURCHASING_GUIDE.md`. Architecture:
+Beginner step-by-step version: `BUILD_GUIDE.md`. Pins and wiring: `WIRING.md`. Parts: `PURCHASING_GUIDE.md`. Architecture:
 `docs/VEHICLE.md`. Nothing here has been built yet (2026-12-04); the
 dimensions are design estimates that the simulator and the firmware assume
 (`core/include/stormguard/config.hpp`, `VehicleConfig`). Measure at
