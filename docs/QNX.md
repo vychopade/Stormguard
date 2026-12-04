@@ -38,6 +38,10 @@ reports a QNX measurement.
   RWU only makes the envelope more conservative (stale after 2 s). It is
   not authenticated: run the car on a private network or an Ethernet
   tether.
+* **sg-telemetryd** also asks `sg-supervisor` for its process table twice a
+  second (bounded at 100 ms) and sends it as a `processes` line; the
+  console's Diagnostics view shows it as "QNX processes" (restarts, hangs,
+  heartbeat age, last exit).
 * **sg-telemetryd** asks for snapshots over QNX message passing and serves
   NDJSON on TCP. Because it is a separate process, a dashboard, a network
   stall or a bug in the JSON code cannot block or crash the control loop.
