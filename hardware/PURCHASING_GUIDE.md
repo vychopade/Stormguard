@@ -75,6 +75,15 @@ NiMH it is about 1.7 A, and the firmware cuts a stall within 0.5 s.
 ### B. Digi-Key Canada, one order (CAD billing)
 
 Part numbers are exact. **Prices are estimates; confirm in the cart.**
+On Digi-Key, the "In stock" quantity is what ships; "Manufacturer standard
+lead time" applies only to quantities beyond stock. Check the estimated
+delivery date at checkout (target: before Dec 10).
+
+**Fallback if B1 is genuinely out of stock:** Pololu #3415 VL53L1X carrier,
+22.95 USD, 172 in stock on Pololu's supply outlook (3 Dec 2026). Add it to
+order A. Same sensor and the same driver library the firmware already uses,
+so no code change, but its 7 header pins come **loose** (7 solder joints),
+and B2 is then not needed.
 
 | # | Part | Manufacturer part | Qty | CAD (est.) | Link |
 |---|---|---|---:|---:|---|
