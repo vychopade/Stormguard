@@ -32,4 +32,10 @@ target_include_directories(sg-ipcbench PRIVATE common)
 target_link_libraries(sg-ipcbench PRIVATE sg_core)
 target_compile_options(sg-ipcbench PRIVATE ${SG_WARNINGS})
 
-install(TARGETS sg-controld sg-telemetryd sg-load sg-devd sg-supervisor sg-ipcbench DESTINATION bin)
+# Fault-suite helper: monotonic timestamps, timed kill, one operator command.
+add_executable(sg-ctl ctl/main.cpp)
+target_include_directories(sg-ctl PRIVATE common)
+target_link_libraries(sg-ctl PRIVATE sg_core)
+target_compile_options(sg-ctl PRIVATE ${SG_WARNINGS})
+
+install(TARGETS sg-controld sg-telemetryd sg-load sg-devd sg-supervisor sg-ipcbench sg-ctl DESTINATION bin)

@@ -59,6 +59,7 @@
 #include <unistd.h>
 #include <vector>
 
+#include "../common/affinity.hpp"
 #include "../common/privilege.hpp"
 #include "../common/sg_ipc.hpp"
 #include "../common/spsc_ring.hpp"
@@ -88,6 +89,7 @@ struct Options {
   bool stand = false;    // --stand: wheels off the ground, line taken as centred (VehicleConfig::stand_test)
   int rwu_port = 7601;   // TCP port for forwarded RWU frames (0 = off)
   bool heartbeat = false;  // pulse sg-supervisor once per control cycle
+  int cpu = -1;            // --cpu N: pin the rx and control threads to CPU N (-1: no pinning)
   sg::priv::RunAs run_as;  // drop to this uid/gid after setup
 };
 
@@ -107,7 +109,7 @@ void usage() {
                "                   [--policy fifo|rr|other] [--period-ms 20] [--demand RPM]\n"
                "                   [--record run.sglog] [--cycle-csv cycles.csv] [--trace]\n"
                "                   [--vehicle] [--stand] [--rwu-port 7601] [--heartbeat]\n"
-               "                   [--run-as UID[:GID]]\n"
+               "                   [--run-as UID[:GID]] [--cpu N]\n"
                "  car calibration (docs/hardware/COMPONENT_TESTING.md):\n"
                "                   [--line-white L,C,R] [--line-black L,C,R] [--wheel-mm D]\n"
                "                   [--track-mm W] [--wet-raw DRY,FILM] [--envelope predictive|reactive]\n");
@@ -152,6 +154,7 @@ struct Shared {
   std::atomic<bool> stop{false};
   // software fault injection (operator-triggered, logged as such)
   std::atomic<std::int64_t> drop_rx_until_us{0};
+  std::atomic<std::int64_t> drop_rwu_until_us{0};  // injected stale weather (RWU frames ignored)
   // recording
   SpscRing<std::uint8_t, 1 << 16> rec_ring;
   std::atomic<std::uint64_t> rec_overflow{0};
@@ -189,6 +192,15 @@ bool set_self_sched(int policy, int prio) {
     return false;
   }
   return true;
+}
+
+// --cpu N: pin the calling thread to one CPU (qnx/common/affinity.hpp).
+void pin_if_asked(const char* who) {
+  if (g->opt.cpu < 0) return;
+  const int rc = affinity::pin_self(g->opt.cpu);
+  if (rc != 0)
+    std::fprintf(stderr, "sg-controld: %s: pinning to CPU %d failed: %s (running unpinned)\n", who, g->opt.cpu,
+                 std::strerror(rc));
 }
 
 // ------------------------------------------------------------------ serial
@@ -232,6 +244,7 @@ int open_serial(const std::string& dev, int baud) {
 void* rx_thread(void*) {
   set_self_sched(SCHED_FIFO, g->opt.rx_prio);
   pthread_setname_np(pthread_self(), "sg-rx");
+  pin_if_asked("rx");
   std::uint8_t buf[128];
   while (!g->stop.load(std::memory_order_relaxed)) {
     const ssize_t n = read(g->fd, buf, sizeof buf);
@@ -263,6 +276,7 @@ void* rx_thread(void*) {
 void* control_thread(void*) {
   set_self_sched(g->opt.control_policy, g->opt.control_prio);
   pthread_setname_np(pthread_self(), "sg-control");
+  pin_if_asked("control");
 
   // Private channel that only receives our timer pulses.
   const int chid = ChannelCreate(_NTO_CHF_PRIVATE);
@@ -427,6 +441,9 @@ void* rwu_thread(void*) {
         proto::Decoded d;
         if (!dec.push(buf[i], d) || d.type != proto::MsgType::Sensor) continue;
         if ((d.sensor.flags2 & proto::kF2Rwu) == 0) continue;
+        // Injected stale weather: drop before recording, so a replay sees
+        // exactly what the controller saw.
+        if (t < g->drop_rwu_until_us.load(std::memory_order_relaxed)) continue;
         if (!g->opt.record_path.empty()) {
           std::uint8_t enc[proto::kMaxEncoded + 1];
           const std::size_t len = proto::encode_sensor(d.sensor, enc, sizeof enc);
@@ -503,10 +520,40 @@ std::string handle_command(const char* json) {
     g->drop_rx_until_us = now_us() + static_cast<Micros>(ms * 1000);
     g->core->events().push(now_us(), EventSeverity::Warning, "fault_injected",
                            "Operator-injected link drop for %.0f ms", ms);
+  } else if (c == "inject_rwu_drop") {
+    // Software-injected stale weather: ignore Roadside Weather Unit frames for
+    // duration_ms. The envelope must turn conservative once the data ages
+    // past 2 s; control itself never waits for weather.
+    double ms = json_number(*j, "duration_ms", 5000);
+    if (!(ms >= 0.0)) ms = 0.0;
+    if (ms > 60000.0) ms = 60000.0;
+    g->drop_rwu_until_us = now_us() + static_cast<Micros>(ms * 1000);
+    g->core->events().push(now_us(), EventSeverity::Warning, "fault_injected",
+                           "Operator-injected weather drop for %.0f ms", ms);
   } else {
     return "unknown command";
   }
   return "";
+}
+
+// Permission boundary on the control channel. "stormguard/control" is a
+// public name, so any local process can connect and read snapshots (that is
+// what sg-telemetryd, sg-devd and sg-ipcbench do). Commands change what the
+// car does, so once sg-controld runs as a service uid (--run-as), the kernel's
+// record of each client's credentials decides: only root and the service uid
+// may send them. Without --run-as (development, the VM benchmark) every
+// client may. Fail closed: if the credentials cannot be read, the command is
+// refused.
+uid_t euid_of(const _cred_info& c) { return c.euid; }
+[[maybe_unused]] uid_t euid_of(const _cred_info* c) { return c ? c->euid : static_cast<uid_t>(-1); }
+
+bool command_allowed(int scoid, uid_t& who) {
+  who = static_cast<uid_t>(-1);
+  if (!g->opt.run_as.enabled) return true;
+  _client_info ci{};
+  if (ConnectClientInfo(scoid, &ci, 0) == -1) return false;
+  who = euid_of(ci.cred);
+  return who == 0 || who == g->opt.run_as.uid;
 }
 
 void* server_thread(void*) {
@@ -525,7 +572,8 @@ void* server_thread(void*) {
   static ipc::GetSnapshotReply snap_reply;  // large: keep off the stack
   static ipc::GetEventsReply ev_reply;
   while (!g->stop.load(std::memory_order_relaxed)) {
-    const rcvid_t rcvid = MsgReceive(att->chid, &msg, sizeof msg, nullptr);
+    _msg_info info{};
+    const rcvid_t rcvid = MsgReceive(att->chid, &msg, sizeof msg, &info);
     if (rcvid < 0) continue;
     if (rcvid == 0) {  // pulse (e.g. client disconnect)
       if (msg.pulse.code == _PULSE_CODE_DISCONNECT) ConnectDetach(msg.pulse.scoid);
@@ -569,6 +617,18 @@ void* server_thread(void*) {
       case ipc::MsgType::Command: {
         msg.command.json[sizeof msg.command.json - 1] = '\0';
         ipc::CommandReply r{};
+        uid_t who;
+        if (!command_allowed(info.scoid, who)) {
+          r.status = EPERM;
+          std::snprintf(r.error, sizeof r.error, "command refused: uid %d may only read", static_cast<int>(who));
+          {
+            Lock l(g->mtx);
+            g->core->events().push(now_us(), EventSeverity::Warning, "cmd_refused",
+                                   "Command from uid %d refused (only root or the service uid)", static_cast<int>(who));
+          }
+          MsgReply(rcvid, EOK, &r, sizeof r);
+          break;
+        }
         const std::string err = handle_command(msg.command.json);
         r.status = err.empty() ? 0 : EINVAL;
         std::snprintf(r.error, sizeof r.error, "%s", err.c_str());
@@ -675,6 +735,10 @@ int main(int argc, char** argv) {
     else if (a == "--stand") o.stand = true;
     else if (a == "--rwu-port" && more) o.rwu_port = std::atoi(argv[++i]);
     else if (a == "--heartbeat") o.heartbeat = true;
+    else if (a == "--cpu" && more) {
+      o.cpu = affinity::parse_cpu(argv[++i]);
+      if (o.cpu < 0) { usage(); return 2; }
+    }
     else if (a == "--run-as" && more) {
       if (!priv::parse_run_as(argv[++i], o.run_as)) { usage(); return 2; }
     }
@@ -747,8 +811,9 @@ int main(int argc, char** argv) {
   std::signal(SIGINT, on_signal);
   std::signal(SIGTERM, on_signal);
 
-  std::fprintf(stderr, "sg-controld: %s @%d, control %s/%d every %d ms, rx fifo/%d\n", o.device.c_str(),
-               o.baud, policy_name(o.control_policy), o.control_prio, o.period_ms, o.rx_prio);
+  std::fprintf(stderr, "sg-controld: %s @%d, control %s/%d every %d ms, rx fifo/%d, cpu %s\n", o.device.c_str(),
+               o.baud, policy_name(o.control_policy), o.control_prio, o.period_ms, o.rx_prio,
+               o.cpu < 0 ? "any" : std::to_string(o.cpu).c_str());
 
   if (o.vehicle && o.rwu_port > 0) {
     shared.rwu_listen_fd = open_rwu_listener(o.rwu_port);

@@ -56,6 +56,7 @@ dtx="$(obj runtime/devtext.cpp)"
 "${cxx[@]}" -o "$out/sg-devd" "$(obj qnx/devd/main.cpp)" "$dtx" "$out/libsg_core.a"
 "${cxx[@]}" -o "$out/sg-supervisor" "$(obj qnx/supervisor/main.cpp)" "$out/libsg_core.a"
 "${cxx[@]}" -o "$out/sg-ipcbench" "$(obj qnx/ipcbench/main.cpp)" "$out/libsg_core.a"
+"${cxx[@]}" -o "$out/sg-ctl" "$(obj qnx/ctl/main.cpp)" "$out/libsg_core.a"
 
 tests=()
 for f in sim/scenario.cpp sim/car_model.cpp sim/sim_runner.cpp sim/safety_metrics.cpp; do
@@ -70,4 +71,4 @@ done
 
 echo
 echo "built (aarch64le, not yet run on a target):"
-for b in sg-controld sg-telemetryd sg-load sg-devd sg-supervisor sg-ipcbench sg_tests; do echo "  build-qnx-direct/$b"; done
+for b in sg-controld sg-telemetryd sg-load sg-devd sg-supervisor sg-ipcbench sg-ctl sg_tests; do echo "  build-qnx-direct/$b"; done

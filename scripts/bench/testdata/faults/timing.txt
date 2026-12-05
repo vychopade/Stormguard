@@ -1,0 +1,6 @@
+measured=1
+cycles=500
+deadline_misses=0
+process_cpu_pct=1.5
+wake_latency_us=p50:12 p99:40 max:95 n:500
+exec_us=none

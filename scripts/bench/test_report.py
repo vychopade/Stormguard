@@ -23,3 +23,20 @@ with tempfile.TemporaryDirectory() as d:
     assert report.main([d]) == 0
     assert (Path(d) / "summary.json").exists()
 print("report.py: all checks passed")
+
+# suite_report.py on a hand-written suite folder (fixture, not measured data).
+import suite_report  # noqa: E402
+
+s = suite_report.build(here / "testdata" / "suite")
+assert s["manifest"]["uname"] == "QNX fixture 8.0.0"
+assert s["sched"]["fifo40_idle"]["cycles"] == 4
+assert s["ipc"]["idle"]["ping"]["p50"] == 12.0 and s["ipc"]["idle"]["snapshot"]["max"] == 60.0
+assert s["faults"][0]["value"] == 160 and s["faults"][1]["value"] is None
+assert s["trace"] is None
+md = suite_report.markdown(s, "VM")
+assert "not measured" in md and "Missing (no trace" in md and "**VM**" in md
+with tempfile.TemporaryDirectory() as d:
+    shutil.copytree(here / "testdata" / "suite", Path(d) / "s")
+    assert suite_report.main([str(Path(d) / "s"), "--label", "VM"]) == 0
+    assert (Path(d) / "s" / "suite.json").exists()
+print("suite_report.py: all checks passed")

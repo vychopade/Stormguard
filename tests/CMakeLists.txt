@@ -40,4 +40,8 @@ if(Python3_FOUND)
   # Hardware bring-up tools (sglog decoder, telemetry logger) against a sim recording.
   add_test(NAME hw_tools COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/hw/test_hw_tools.py
            $<TARGET_FILE:sg-sim> ${CMAKE_SOURCE_DIR})
+  # Benchmark report arithmetic (scheduling CSVs) on a fixture.
+  add_test(NAME bench_report COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/bench/test_report.py)
 endif()
+# Log parsing and CSV/JSON output of the on-target fault suite, on fixtures.
+add_test(NAME bench_fault_lib COMMAND sh ${CMAKE_SOURCE_DIR}/scripts/bench/test_fault_lib.sh)

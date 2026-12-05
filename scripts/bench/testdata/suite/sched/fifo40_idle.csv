@@ -1,0 +1,5 @@
+release_ns,wake_latency_ns,exec_ns,tx_ns,mode,deadline_miss
+0,10000,100000,20000,normal,0
+20000000,30000,110000,20000,normal,0
+40000000,20000,120000,20000,normal,0
+60000000,5000000,130000,20000,normal,1

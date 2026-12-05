@@ -1,0 +1,9 @@
+sg-supervisor: [99.000] sg-controld started, pid 100
+sg-controld: running as uid 1000 gid 1000; abilities kept: public_channel; all others denied and locked
+sg-supervisor: [120.015] sg-telemetryd (pid 101) ended: signal 9 (SIGKILL); restart in 0 ms
+sg-supervisor: [120.030] sg-telemetryd started, pid 140
+sg-supervisor: [120.030] sg-telemetryd recovered in 15 ms (respawned)
+sg-supervisor: [130.262] sg-controld (pid 100) hung: no heartbeat for 262 ms; killing
+sg-supervisor: [130.280] sg-controld (pid 100) ended: hung: no heartbeat for 262 ms; restart in 0 ms
+sg-supervisor: [130.300] sg-controld started, pid 150
+sg-supervisor: [130.345] sg-controld recovered in 83 ms (first control cycle)

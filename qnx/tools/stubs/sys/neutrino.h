@@ -28,7 +28,26 @@ struct _pulse {
   int32_t scoid;
 };
 typedef int64_t rcvid_t;
-struct _msg_info;
+struct _msg_info {
+  uint32_t nd, srcnd;
+  pid_t pid;
+  int32_t tid, chid, scoid, coid;
+  int16_t priority, flags;
+  size_t msglen, srcmsglen, dstmsglen;
+};
+struct _cred_info {
+  uid_t ruid, euid, suid;
+  gid_t rgid, egid, sgid;
+  uint32_t ngroups;
+  gid_t grouplist[8];
+};
+struct _client_info {
+  uint32_t nd;
+  pid_t pid, sid;
+  uint32_t flags;
+  struct _cred_info cred;
+};
+#define _NTO_TCTL_RUNMASK 4
 extern "C" {
 int ChannelCreate(unsigned flags);
 int ConnectAttach(uint32_t nd, pid_t pid, int chid, unsigned index, int flags);
@@ -39,6 +58,8 @@ int MsgReply(rcvid_t rcvid, long status, const void* msg, size_t bytes);
 int MsgError(rcvid_t rcvid, int error);
 long MsgSend(int coid, const void* smsg, size_t sbytes, void* rmsg, size_t rbytes);
 int MsgSendPulse(int coid, int priority, int code, int value);
+int ConnectClientInfo(int scoid, struct _client_info* info, int ngroups);
+int ThreadCtl(int cmd, void* data);
 #define _NTO_TIMEOUT_SEND (1 << 6)
 #define _NTO_TIMEOUT_REPLY (1 << 7)
 int TimerTimeout(clockid_t id, int flags, const struct sigevent* notify, const uint64_t* ntime, uint64_t* otime);

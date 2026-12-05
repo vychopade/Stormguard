@@ -37,7 +37,7 @@ constexpr const char* kSupervisorName = "stormguard/supervisor";
 constexpr int kHeartbeatPrio = 10;
 enum SupervisorPulse : std::int8_t {
   kPulseHeartbeat = 3,  ///< value = low 31 bits of the control cycle count
-  kPulseTick = 4,       ///< supervisor's own 50 ms housekeeping timer
+  kPulseTick = 4,       ///< supervisor's own 20 ms housekeeping timer
 };
 
 constexpr int kMaxProcs = 4;
@@ -50,7 +50,9 @@ struct ProcStatus {
   std::int64_t last_beat_ms;  ///< -1: this process sends no heartbeat
   char last_exit[48];         ///< "exit 1", "signal 11 (SIGSEGV)", "hung: no heartbeat 250 ms"
   std::uint8_t critical;      ///< the control process
-  std::uint8_t pad[7];
+  std::uint8_t pad[3];
+  std::int32_t last_recovery_ms;  ///< failure detected -> service back (first control cycle for sg-controld,
+                                  ///< respawn for the others); -1 until a recovery has happened
 };
 struct SupervisorStatusReply {
   std::int32_t status;

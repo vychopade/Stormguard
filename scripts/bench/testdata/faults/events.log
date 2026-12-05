@@ -1,0 +1,9 @@
+12 100.000 info rwu Roadside weather data received
+13 101.990 warning fault_injected Operator-injected weather drop for 5000 ms
+14 103.950 warning rwu Roadside weather data lost: envelope treats the road as unknown
+15 107.040 info rwu Roadside weather data received
+16 110.000 warning fault_injected Operator-injected link drop for 1000 ms
+17 110.160 critical link Sensor link lost: no valid frame for 152 ms
+18 110.160 warning mode normal -> safe_stop (link)
+19 110.180 critical latched auto -> stopped and disarmed (link). Clear the cause, then ARM to drive again
+20 111.020 info link Sensor link restored after 860 ms

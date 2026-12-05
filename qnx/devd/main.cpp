@@ -11,6 +11,10 @@
 //   /dev/stormguard/demand_rpm    operator speed demand                  (write)
 //   /dev/stormguard/reset_timing  clear the timing statistics            (write)
 //
+// With --read-only the two write files are not attached at all: the
+// resource manager is then a pure diagnostics view (state, timing,
+// processes, events) and cannot change anything the car does.
+//
 // Any shell tool is a client (`cat`, `grep`, `echo 60 > demand_rpm`), with
 // POSIX permissions on each file. sg-devd holds no control state: every read
 // asks sg-controld over QNX message passing (the same allowlisted interface
@@ -183,8 +187,12 @@ std::string processes_text() {
     char beat[32] = "none";
     if (p.last_beat_ms >= 0)
       std::snprintf(beat, sizeof beat, "%lldms", static_cast<long long>(rep.now_ms - p.last_beat_ms));
-    std::snprintf(line, sizeof line, "%s pid=%d up_s=%.1f restarts=%u hangs=%u heartbeat_age=%s critical=%d last_exit=%s\n",
-                  p.name, static_cast<int>(p.pid), up, p.restarts, p.hangs, beat, p.critical, p.last_exit[0] ? p.last_exit : "none");
+    char rec[24] = "none";
+    if (p.last_recovery_ms >= 0) std::snprintf(rec, sizeof rec, "%d", static_cast<int>(p.last_recovery_ms));
+    std::snprintf(line, sizeof line,
+                  "%s pid=%d up_s=%.1f restarts=%u hangs=%u heartbeat_age=%s recovery_ms=%s critical=%d last_exit=%s\n",
+                  p.name, static_cast<int>(p.pid), up, p.restarts, p.hangs, beat, rec, p.critical,
+                  p.last_exit[0] ? p.last_exit : "none");
     o += line;
   }
   return o;
@@ -365,7 +373,7 @@ void on_signal(int) { g_stop = 1; }
 void usage() {
   std::fprintf(stderr,
                "usage: sg-devd [--mount /dev/stormguard] [--run-as UID[:GID]] [--writer-gid GID]\n"
-               "               [--max-rpm 110]\n"
+               "               [--max-rpm 110] [--read-only]\n"
                "  Attaches the files while root, then drops to UID with no abilities kept.\n"
                "  Control files are writable by the owner (UID) and --writer-gid only.\n");
 }
@@ -379,6 +387,7 @@ int main(int argc, char** argv) {
   std::string mount = "/dev/stormguard";
   priv::RunAs run_as;
   long writer_gid = -1;
+  bool read_only = false;
   for (int i = 1; i < argc; ++i) {
     const std::string a = argv[i];
     const bool more = i + 1 < argc;
@@ -387,6 +396,7 @@ int main(int argc, char** argv) {
       if (!priv::parse_run_as(argv[++i], run_as)) { usage(); return 2; }
     } else if (a == "--writer-gid" && more) writer_gid = std::atol(argv[++i]);
     else if (a == "--max-rpm" && more) g_max_rpm = static_cast<float>(std::atof(argv[++i]));
+    else if (a == "--read-only") read_only = true;
     else { usage(); return 2; }
   }
   std::signal(SIGINT, on_signal);
@@ -411,7 +421,10 @@ int main(int argc, char** argv) {
 
   const uid_t owner = run_as.enabled ? run_as.uid : getuid();
   const gid_t group = writer_gid >= 0 ? static_cast<gid_t>(writer_gid) : (run_as.enabled ? run_as.gid : getgid());
+  std::string served;
   for (auto& f : g_files) {
+    if (read_only && (f.mode & 0222)) continue;  // diagnostics only: no control files
+    served += served.empty() ? f.name : std::string(",") + f.name;
     iofunc_attr_init(&f.attr, S_IFREG | f.mode, nullptr, nullptr);
     f.attr.uid = owner;
     f.attr.gid = group;
@@ -430,8 +443,7 @@ int main(int argc, char** argv) {
     return 1;
   }
   priv::log_privileges("sg-devd", run_as, "none");
-  std::fprintf(stderr, "sg-devd: serving %s/{state,envelope,channels,timing,processes,events,demand_rpm,reset_timing}\n",
-               mount.c_str());
+  std::fprintf(stderr, "sg-devd: serving %s/{%s}%s\n", mount.c_str(), served.c_str(), read_only ? " (read-only)" : "");
 
   std::thread poller(event_poller);
   dispatch_context_t* ctp = dispatch_context_alloc(dpp);

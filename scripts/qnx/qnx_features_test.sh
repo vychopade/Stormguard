@@ -65,6 +65,24 @@ grep -q 'sg-devd: running as uid' /tmp/sup.log && pass "sg-devd dropped to uid" 
 
 pid_of() { grep "^$1 " /dev/stormguard/processes | sed 's/.*pid=\([0-9]*\).*/\1/'; }
 
+echo "== permission boundary on the control channel"
+if [ -x "$BIN/sg-ctl" ]; then
+  show "$BIN/sg-ctl cmd '{\"cmd\":\"reset_timing\"}'"
+  "$BIN/sg-ctl" cmd '{"cmd":"reset_timing"}' > /dev/null 2>&1 && pass "root may send commands" || fail "root command refused"
+  if command -v on > /dev/null; then
+    show "on -u 2000:2000 $BIN/sg-ctl cmd '{\"cmd\":\"reset_timing\"}'"
+    on -u 2000:2000 "$BIN/sg-ctl" cmd '{"cmd":"reset_timing"}' > /tmp/ctl2000.txt 2>&1
+    grep -q 'refused' /tmp/ctl2000.txt && pass "uid 2000 may not send commands" \
+      || { cat /tmp/ctl2000.txt; fail "uid 2000 command not refused"; }
+    on -u 2000:2000 cat /dev/stormguard/state > /dev/null 2>&1 && pass "uid 2000 may still read /dev/stormguard/state" \
+      || fail "uid 2000 cannot read state"
+  else
+    echo "SKIP uid 2000 checks: no 'on' utility on this image"
+  fi
+else
+  echo "SKIP permission boundary: $BIN/sg-ctl missing"
+fi
+
 echo "== crash: kill -9 sg-telemetryd"
 T1=$(pid_of sg-telemetryd)
 kill -9 "$T1"
@@ -72,6 +90,7 @@ sleep 2
 T2=$(pid_of sg-telemetryd)
 show "cat /dev/stormguard/processes"
 [ -n "$T2" ] && [ "$T2" != "0" ] && [ "$T2" != "$T1" ] && pass "sg-telemetryd restarted ($T1 -> $T2)" || fail "sg-telemetryd not restarted"
+grep '^sg-telemetryd ' /dev/stormguard/processes | grep -q 'recovery_ms=[0-9]' && pass "recovery time reported" || fail "no recovery_ms for sg-telemetryd"
 
 echo "== hang: SIGSTOP sg-controld (loop stops, process stays)"
 C1=$(pid_of sg-controld)

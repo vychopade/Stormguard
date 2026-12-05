@@ -15,6 +15,17 @@
 #   other_idle     control SCHED_OTHER, no load
 #   other_load     control SCHED_OTHER, 4 x FIFO 30 load      (the misconfiguration)
 #   fifo20_load    control SCHED_FIFO 20, 4 x FIFO 30 load    (priority inversion by config)
+#
+# CPU affinity (QNX runmasks), only when SG_CPU is set, e.g. on a Pi 5:
+#   SG_CPU=3 SG_LOAD_CPUS=0,1,2 sh run_matrix.sh 20
+#   fifo40_load_pinned   control FIFO 40 pinned to CPU $SG_CPU, load pinned to $SG_LOAD_CPUS
+#                        (does pinning improve on priorities alone? compare with fifo40_load)
+#   other_load_isolated  control SCHED_OTHER pinned to CPU $SG_CPU, load pinned to $SG_LOAD_CPUS
+#                        (isolation by affinity instead of priority; compare with other_load)
+# QNX pins a thread to one CPU (single-CPU clusters), so each load thread is
+# pinned to one CPU of the list in turn (qnx/common/affinity.hpp).
+#
+# SG_CONFIGS="fifo40_idle other_load" runs only the named configurations.
 set -u
 MIN=${1:-20}
 SECS=$((MIN * 60))
@@ -23,18 +34,38 @@ BIN=${SG_BIN:-./bin}
 OUT=${SG_OUT:-./results}
 mkdir -p "$OUT"
 
+SG_CPU=${SG_CPU:-}
+SG_LOAD_CPUS=${SG_LOAD_CPUS:-}
+SG_CONFIGS=${SG_CONFIGS:-}
+
+wanted() {
+  [ -z "$SG_CONFIGS" ] && return 0
+  for c in $SG_CONFIGS; do [ "$c" = "$1" ] && return 0; done
+  return 1
+}
+
+# run NAME POLICY PRIO LOAD [CONTROL_CPU LOAD_CPUS]
 run() {
-  name=$1; policy=$2; prio=$3; load=$4
-  echo "== $name: policy=$policy prio=$prio load=$load for ${SECS}s"
+  name=$1; policy=$2; prio=$3; load=$4; ccpu=${5:-}; lcpus=${6:-}
+  wanted "$name" || return 0
+  echo "== $name: policy=$policy prio=$prio load=$load cpu=${ccpu:-any} load_cpus=${lcpus:-any} for ${SECS}s"
   {
     echo "name=$name"; echo "policy=$policy"; echo "prio=$prio"; echo "load=$load"
+    echo "control_cpu=${ccpu:-any}"; echo "load_cpus=${lcpus:-any}"
     echo "seconds=$SECS"; echo "device=$DEV"; echo "uname=$(uname -a)"; echo "date=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   } > "$OUT/$name.env"
   if [ "$load" = yes ]; then
-    "$BIN/sg-load" --threads 4 --policy fifo --prio 30 --busy-us 900 --idle-us 100 --seconds $((SECS + 5)) &
+    if [ -n "$lcpus" ]; then
+      "$BIN/sg-load" --threads 4 --policy fifo --prio 30 --busy-us 900 --idle-us 100 --seconds $((SECS + 5)) --cpus "$lcpus" &
+    else
+      "$BIN/sg-load" --threads 4 --policy fifo --prio 30 --busy-us 900 --idle-us 100 --seconds $((SECS + 5)) &
+    fi
     LOADPID=$!
   fi
-  "$BIN/sg-controld" -d "$DEV" --policy "$policy" --prio "$prio" --cycle-csv "$OUT/$name.csv" --demand 60 &
+  pin=""
+  [ -n "$ccpu" ] && pin="--cpu $ccpu"
+  # shellcheck disable=SC2086  # $pin is empty or two words on purpose
+  "$BIN/sg-controld" -d "$DEV" --policy "$policy" --prio "$prio" --cycle-csv "$OUT/$name.csv" --demand 60 $pin &
   CPID=$!
   sleep "$SECS"
   kill -TERM "$CPID"; wait "$CPID"
@@ -47,4 +78,9 @@ run fifo40_load fifo 40 yes
 run other_idle other 10 no
 run other_load other 10 yes
 run fifo20_load fifo 20 yes
+if [ -n "$SG_CPU" ]; then
+  [ -n "$SG_LOAD_CPUS" ] || { echo "SG_CPU needs SG_LOAD_CPUS (e.g. SG_CPU=3 SG_LOAD_CPUS=0,1,2)" >&2; exit 2; }
+  run fifo40_load_pinned fifo 40 yes "$SG_CPU" "$SG_LOAD_CPUS"
+  run other_load_isolated other 10 yes "$SG_CPU" "$SG_LOAD_CPUS"
+fi
 echo "done: $(ls "$OUT")"

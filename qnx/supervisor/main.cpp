@@ -14,7 +14,17 @@
 //   sg-telemetryd  restarted with back-off; the console reconnects by itself.
 //   sg-devd        restarted with back-off; /dev/stormguard reappears.
 //
-// Back-off: 0.5 s, doubling to 8 s; reset after a run of 30 s or more.
+// Back-off: the first restart is immediate (next 20 ms tick), then 0.5 s,
+// doubling to 8 s; reset after a run of 30 s or more. A restarted controller
+// always comes up STOPPED and disarmed, so restarting it at once is safe and
+// shortens the time the car spends without a controller.
+//
+// Recovery time: from the moment a failure is detected (exit reaped, or the
+// hang kill sent) to the moment the service is back: for sg-controld its
+// first heartbeat, i.e. its first completed control cycle; for the others
+// the respawn. Logged ("recovered in N ms") and reported in the status
+// (/dev/stormguard/processes recovery_ms=), so scripts/qnx/fault_suite.sh
+// can measure it on the target.
 // Status for /dev/stormguard/processes: MsgSend GetSupervisorStatus to
 // "stormguard/supervisor".
 //
@@ -67,7 +77,9 @@ struct Child {
   std::int64_t last_beat_ms = 0;  ///< for heartbeat children: start time until the first beat
   bool beating = false;           ///< at least one beat since this start
   std::int64_t restart_at_ms = 0;
-  std::int64_t backoff_ms = 500;
+  std::int64_t backoff_ms = 0;     ///< next restart delay; 0 = at the next tick
+  std::int64_t failed_at_ms = -1;  ///< failure detected, not yet recovered
+  std::int32_t last_recovery_ms = -1;
   std::uint32_t restarts = 0;
   std::uint32_t hangs = 0;
   std::string last_exit;
@@ -89,6 +101,22 @@ void log_line(const char* fmt, ...) {
   std::fprintf(stderr, "sg-supervisor: [%.3f] %s\n", static_cast<double>(now_ms()) / 1000.0, buf);
 }
 
+constexpr std::int64_t kFirstBackoffMs = 0;
+constexpr std::int64_t kSecondBackoffMs = 500;
+constexpr std::int64_t kMaxBackoffMs = 8000;
+constexpr std::int64_t kTickMs = 20;
+
+void next_backoff(Child& c) {
+  c.backoff_ms = c.backoff_ms == 0 ? kSecondBackoffMs : (c.backoff_ms * 2 > kMaxBackoffMs ? kMaxBackoffMs : c.backoff_ms * 2);
+}
+
+void note_recovered(Child& c, std::int64_t now, const char* what) {
+  if (c.failed_at_ms < 0) return;
+  c.last_recovery_ms = static_cast<std::int32_t>(now - c.failed_at_ms);
+  c.failed_at_ms = -1;
+  log_line("%s recovered in %d ms (%s)", c.name.c_str(), c.last_recovery_ms, what);
+}
+
 void start(Child& c) {
   std::vector<char*> av;
   for (auto& a : c.argv) av.push_back(const_cast<char*>(a.c_str()));
@@ -99,7 +127,7 @@ void start(Child& c) {
   if (r != 0) {
     c.last_exit = std::string("spawn failed: ") + std::strerror(r);
     c.restart_at_ms = now + c.backoff_ms;
-    c.backoff_ms = c.backoff_ms * 2 > 8000 ? 8000 : c.backoff_ms * 2;
+    next_backoff(c);
     log_line("%s: %s", c.name.c_str(), c.last_exit.c_str());
     return;
   }
@@ -109,6 +137,7 @@ void start(Child& c) {
   c.beating = false;
   c.kill_sent = false;
   log_line("%s started, pid %d", c.name.c_str(), static_cast<int>(pid));
+  if (!c.heartbeat) note_recovered(c, now, "respawned");
 }
 
 void describe_exit(int status, std::string& out) {
@@ -136,12 +165,13 @@ void reap() {
       const std::int64_t now = now_ms();
       if (!c.kill_sent) c.last_exit.clear();
       describe_exit(status, c.last_exit);
-      if (now - c.started_ms >= 30000) c.backoff_ms = 500;  // it had been healthy
+      if (now - c.started_ms >= 30000) c.backoff_ms = kFirstBackoffMs;  // it had been healthy
+      if (c.failed_at_ms < 0) c.failed_at_ms = now;  // a hang kill already set it
       c.pid = 0;
       c.restart_at_ms = now + c.backoff_ms;
       log_line("%s (pid %d) ended: %s; restart in %lld ms", c.name.c_str(), static_cast<int>(pid),
                c.last_exit.c_str(), static_cast<long long>(c.backoff_ms));
-      c.backoff_ms = c.backoff_ms * 2 > 8000 ? 8000 : c.backoff_ms * 2;
+      next_backoff(c);
       ++c.restarts;
     }
   }
@@ -159,6 +189,7 @@ void check_heartbeats() {
     c.last_exit = why;
     ++c.hangs;
     c.kill_sent = true;
+    c.failed_at_ms = now;
     log_line("%s (pid %d) %s; killing", c.name.c_str(), static_cast<int>(c.pid), why);
     kill(c.pid, SIGKILL);
   }
@@ -187,6 +218,7 @@ void fill_status(ipc::SupervisorStatusReply& r) {
     p.last_beat_ms = c.heartbeat ? c.last_beat_ms : -1;
     std::snprintf(p.last_exit, sizeof p.last_exit, "%s", c.last_exit.c_str());
     p.critical = c.critical ? 1 : 0;
+    p.last_recovery_ms = c.last_recovery_ms;
   }
   r.count = n;
 }
@@ -214,7 +246,8 @@ void stop_all() {
 void usage() {
   std::fprintf(stderr,
                "usage: sg-supervisor [--bin-dir DIR] [--run-as UID[:GID]] [--hang-ms 250]\n"
-               "                     [--no-telemetryd] [--no-devd] [-- sg-controld args...]\n"
+               "                     [--no-telemetryd] [--no-devd] [--read-only-dev]\n"
+               "                     [-- sg-controld args...]\n"
                "  Starts sg-controld --heartbeat, sg-telemetryd and sg-devd from DIR (default:\n"
                "  the directory of this program) and restarts them when they exit or hang.\n");
 }
@@ -232,7 +265,7 @@ int main(int argc, char** argv) {
     bin_dir = slash == std::string::npos ? "." : self.substr(0, slash);
   }
   std::string run_as_arg;
-  bool telemetryd = true, devd = true;
+  bool telemetryd = true, devd = true, devd_read_only = false;
   std::vector<std::string> controld_args;
   for (int i = 1; i < argc; ++i) {
     const std::string a = argv[i];
@@ -246,6 +279,7 @@ int main(int argc, char** argv) {
     } else if (a == "--hang-ms" && more) g_hang_ms = std::atol(argv[++i]);
     else if (a == "--no-telemetryd") telemetryd = false;
     else if (a == "--no-devd") devd = false;
+    else if (a == "--read-only-dev") devd_read_only = true;
     else if (a == "--") {
       for (++i; i < argc; ++i) controld_args.push_back(argv[i]);
     } else { usage(); return 2; }
@@ -278,13 +312,14 @@ int main(int argc, char** argv) {
     Child c;
     c.name = "sg-devd";
     c.argv = with_run_as({bin_dir + "/sg-devd"});
+    if (devd_read_only) c.argv.push_back("--read-only");
     g_children.push_back(c);
   }
 
   std::signal(SIGINT, on_signal);
   std::signal(SIGTERM, on_signal);
 
-  // Our channel: heartbeats, status requests, and our own 50 ms tick.
+  // Our channel: heartbeats, status requests, and our own 20 ms tick.
   name_attach_t* att = name_attach(nullptr, ipc::kSupervisorName, 0);
   if (!att) {
     std::perror("sg-supervisor: name_attach");
@@ -299,8 +334,8 @@ int main(int argc, char** argv) {
     return 1;
   }
   itimerspec its{};
-  its.it_value.tv_nsec = 50 * 1000 * 1000;
-  its.it_interval.tv_nsec = 50 * 1000 * 1000;
+  its.it_value.tv_nsec = kTickMs * 1000 * 1000;
+  its.it_interval.tv_nsec = kTickMs * 1000 * 1000;
   timer_settime(timer, 0, &its, nullptr);
 
   {
@@ -335,6 +370,7 @@ int main(int argc, char** argv) {
           for (auto& c : g_children)
             if (c.heartbeat && c.pid > 0) {
               c.last_beat_ms = now_ms();
+              if (!c.beating) note_recovered(c, c.last_beat_ms, "first control cycle");
               c.beating = true;
             }
           break;

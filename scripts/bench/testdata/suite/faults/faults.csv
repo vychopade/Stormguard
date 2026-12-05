@@ -1,0 +1,3 @@
+test,metric,value,unit,note
+comm_loss,detect_ms,160,ms,"inject -> lost, limit 150 ms"
+controld_crash,first_cycle_ms,none,ms,""
