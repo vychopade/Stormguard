@@ -3,7 +3,7 @@
 How to bring every subsystem together and prove that each StormGuard
 behaviour works on the real car. Start only when
 [`COMPONENT_TESTING.md`](COMPONENT_TESTING.md) T0–T17 have passed.
-Acceptance criteria (AC-1 … AC-14) are defined in `PROJECT_PLAN.md`; this
+Acceptance criteria (AC-1 … AC-14) are defined in `PLAN.md` §7; this
 guide says how to show each one on hardware. **Nothing here has run yet**
 (written 2026-12-04).
 

@@ -12,7 +12,7 @@ Every wire in StormGuard, pin to pin. The pin numbers here were checked on
 | Counts per wheel turn 3840, motor flip right | `car.cpp` (`SG_COUNTS_PER_REV`, `kMotorFlip`, `kEncFlip`) |
 
 If you change a pin, change the firmware, this file and
-`hardware/WIRING.md` together. **Nothing in this file has been wired or
+`scripts/hw/make_diagrams.py` together. **Nothing in this file has been wired or
 measured yet** (written before the parts arrived). Steps that depend on
 something we could not see are marked **🔍 check on arrival**.
 
@@ -393,3 +393,12 @@ ordered) and stay **unconnected** on the L298N car.
 Roadside unit (`rwu.cpp`): GP4 SDA (R5), GP5 SCL (R6), GP21 film power
 (R10), GP22 1-Wire (R9), GP26 film ADC (R12). The firmware also probes for
 an optional MLX90614 at 0x5A on the same I²C bus; none is fitted.
+
+## 9. Alternative driver: Motoron M2T256 (env `car_motoron`, not ordered)
+
+Motoron VIN/GND to VBAT_SW/GND_M, M1A/M1B and M2A/M2B to the motors, VDD
+to 3V3, SDA/SCL to GP4/GP5 (I2C0, 4.7 kΩ pull-ups to 3V3). Its own 250 ms
+command timeout coasts the motors independently of the Pico, it measures
+VIN (the firmware then caps the average motor voltage at 6 V), and it
+reports "no power" as a second E-stop sense. Not part of this build:
+Pololu's shipping to Canada was too expensive (2026-12-04).

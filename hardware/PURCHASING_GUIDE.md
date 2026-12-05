@@ -2,8 +2,8 @@
 
 The same moving, weather-adaptive autonomous car as revision 3, rebuilt on
 an affordable two-deck TT-motor robot chassis. Architecture:
-`docs/VEHICLE.md`. Wiring: `WIRING.md`. Assembly and bring-up:
-`ASSEMBLY.md`.
+`docs/VEHICLE.md`. Wiring: `docs/hardware/WIRING_GUIDE.md`. Assembly and bring-up:
+`docs/hardware/BUILD_GUIDE.md`.
 
 > **Status: final list, approved for ordering by the owner on
 > 2026-12-04.** Revision 4 was approved in principle on 2026-12-04; this
@@ -88,9 +88,8 @@ well under 100 MB), so memory is unlikely to be the limit; confirm the
 image boots on it first.
 
 Sections 1–7 below were written when the Motoron was the plan; where they
-disagree with this section, this section is right. `WIRING.md` and
-`BUILD_GUIDE.md` are updated for the L298N; they describe the TCRT5000
-sensors and the home-made two-plate chassis.
+disagree with this section, this section is right. The guides in `docs/hardware/` are written for the
+L298N, the TCRT5000 sensors and the home-made two-plate chassis.
 
 ## 1. The owner's final issues, resolved (planning record; the driver and line-sensor rows are superseded by §0)
 
@@ -245,7 +244,7 @@ watchdog). Ways to save, each with a cost:
 | Mounting space, top deck (~26 × 15 cm, ~390 cm² outline; usable area less, estimate) | Pi 5 + cooler 85 × 56 (48 cm²), power bank ~140 × 70 (98), half breadboard 83 × 55 (46), E-stop box ~70 × 70 footprint (49), lamps on the breadboard | ~240 cm²: fits with margin (estimate; check the slot pattern on arrival) |
 | Mounting space, lower deck and between decks | 6 × AA holder ~60 × 47 × 15 mm, fuse holder, Wagos, L298N board (~43 × 43 mm with heatsink, estimate), C1/D1 on the Wagos | Fits; deck gap is set by the kit standoffs (check it is ≥ 20 mm) |
 | Nose | 3 × TCRT5000 boards (24 mm pitch → ~70 mm row) on M3 standoffs under the front of the lower deck, VL53L1X on the front edge | Fits within the 15 cm width |
-| Caster | Axle height ≈ wheel radius 33 mm; the caster plus M3 standoffs must bring the lower deck level | Shim on the stand; see `ASSEMBLY.md` |
+| Caster | Axle height ≈ wheel radius 33 mm; the caster plus M3 standoffs must bring the lower deck level | Shim on the stand; see `docs/hardware/BUILD_GUIDE.md` §5.3 |
 | Motor current | FIT0450: 0.17 A no load, 2.8 A stall at 6 V (DFRobot). L298N: 2 A per channel continuous, 3 A non-repetitive peak (ST L298 datasheet). | Normal running 0.3–0.6 A per motor (estimate) is well inside. A stall exceeds 2 A: the firmware cuts it after 0.5 s and the 3 A time-lag fuse backs that up. |
 | Average motor voltage | 6 × NiMH: 8.4 V fresh, 7.2 V nominal, ~6 V near empty. Firmware scales demand by 6.0 V / VIN when VIN > 6 V. | Motors never see more than their 6 V rating on average. The L298N also drops roughly 2 V (bipolar outputs, datasheet), so the cap is rarely the limit. |
 | Battery current | Peak with both wheels stalled at the 6 V cap: ≈ 2 × 2.8 A × 6/8.4 ≈ 4 A for ≤ 0.5 s; normal 0.6–1.2 A total (estimates). | NiMH AA cells handle these currents; alkaline AA sag heavily above 1 A, so NiMH only. The 3 A time-lag fuse does not open on a 0.5 s, 4 A pulse but does on a sustained fault. |

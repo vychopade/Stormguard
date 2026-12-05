@@ -8,7 +8,7 @@
   * no allocation in the control cycle;
   * no exceptions on the hot path;
   * trivially copyable structs for anything that crosses QNX IPC.
-* Keep pin maps in `firmware/pico/src/main.cpp` and `hardware/WIRING.md` in sync.
+* Keep pin maps in `firmware/pico/src/main.cpp` and `docs/hardware/WIRING_GUIDE.md` in sync.
 * Any change to a threshold in `config.hpp` must update `docs/HAZARD_MODEL.md`
   and any scenario expectations it affects.
 * Never add illustrative numbers to the console or docs. Show "not measured"

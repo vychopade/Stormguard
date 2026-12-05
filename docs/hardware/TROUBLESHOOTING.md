@@ -180,7 +180,7 @@ wrong mode, an encoder counts when the other wheel turns.
 3. Remember the two traps: physical pin ≠ GPIO number; the Pico's pin 1 is
    top-left with the USB connector **up**.
 4. If you changed a pin on purpose, the firmware must change too
-   (`car.cpp` constants), and `WIRING_GUIDE.md`, `hardware/WIRING.md`.
+   (`car.cpp` constants), and `WIRING_GUIDE.md`, `scripts/hw/make_diagrams.py`.
 
 ## 10. Dashboard connection failures
 

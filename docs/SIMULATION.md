@@ -123,7 +123,7 @@ Car scenarios: `vehicle_track`, `vehicle_obstacle`, `vehicle_faults`,
 * **Hardware recordings replay the same inputs**, but the control ticks in a
   replay fall on a fixed 20 ms grid rather than the recorded wake times. So
   decisions match only up to one control period of phase. Recording the
-  tick times as well would close this gap. It is listed in `PROJECT_PLAN.md`.
+  tick times as well would close this gap. It is listed in `PLAN.md` (backlog).
 
 The format is plain text (`sglog/1`): `R <t_us> <hex bytes>` and
 `C <t_us> <json>` lines after a `#` header. This lets you inspect a

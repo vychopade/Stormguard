@@ -76,7 +76,7 @@ Mist a tile that has been chilled below −3 °C and record:
 
 Compare the recorded drop with `freeze_conductivity_drop` (0.5). If the
 real drop is smaller, lower the threshold and note the measured value in
-`PROGRESS.md`. This detector is a hypothesis until this run is done.
+`PLAN.md` §5. This detector is a hypothesis until this run is done.
 
 ## 6. Motor current limit
 

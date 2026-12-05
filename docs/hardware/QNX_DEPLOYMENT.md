@@ -177,7 +177,7 @@ with the image's own startup script before using them.
 
 ## 6. Cross-compile StormGuard on Windows
 
-The QNX build ran on this PC on 2026-12-04 (`PROGRESS.md`). Use the CMake
+The QNX build ran on this PC on 2026-12-04 (`PLAN.md` §5). Use the CMake
 build: it produces everything `deploy_pi.sh` copies, including
 `sg-simlink` (the simplified `build_direct.sh` does not build `sg-simlink`).
 

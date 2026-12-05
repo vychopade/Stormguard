@@ -9,7 +9,7 @@ electronics.
 Status as of 2026-12-04: designed, simulated and unit-tested on a Linux
 host; the QNX binaries build with SDP 8.0 and run in an x86_64 QNX VM.
 **Nothing has been built, flashed or run on the Pi yet.** All parts were
-ordered on 2026-12-04 (`hardware/PURCHASING_GUIDE.md` §0). This document is the target that `PROJECT_PLAN.md` measures
+ordered on 2026-12-04 (`hardware/PURCHASING_GUIDE.md` §0). This document is the target that `PLAN.md` measures
 against.
 
 ## 1. The three physical pieces

@@ -19,10 +19,9 @@ folder go deeper:
 | [TROUBLESHOOTING.md](TROUBLESHOOTING.md) | Symptoms → causes → fixes, with a decision tree |
 | [DEMO_GUIDE.md](DEMO_GUIDE.md) | The three-minute video: what to film and in what order |
 
-The older `hardware/BUILD_GUIDE.md`, `hardware/ASSEMBLY.md` and
-`hardware/WIRING.md` describe the same design and remain correct where
-they agree with this folder; where they differ, **this folder is newer**
-(see §1.4).
+These guides replace the older `hardware/BUILD_GUIDE.md`,
+`hardware/ASSEMBLY.md` and `hardware/WIRING.md` (merged here on
+2026-12-05). Status and schedule: [`PLAN.md`](../../PLAN.md).
 
 > **Status (2026-12-04): nothing has been built.** All dimensions are
 > design estimates. Every place where you must look at, measure or try
@@ -88,7 +87,7 @@ Source of truth for this: `docs/VEHICLE.md`, `hardware/PURCHASING_GUIDE.md`
 
 | # | Discrepancy | Effect | Resolution |
 |---|---|---|---|
-| 1 | `hardware/BUILD_GUIDE.md` §11 and `ASSEMBLY.md` §6 say to "enter the white/black values (Diagnostics view)"; no such input exists, telemetry does not even carry raw ADC values, and `LineCalibration` defaults are compiled in **and** used by the simulator | Line following could not be calibrated without breaking the simulator's scenarios | Added `sg-controld --line-white/--line-black` (and `--wheel-mm`, `--track-mm`, `--wet-raw`); raw values come from a recording via `scripts/hw/sgframes.py` |
+| 1 | The old `hardware/BUILD_GUIDE.md` §11 and `ASSEMBLY.md` §6 (since merged into this folder) said to "enter the white/black values (Diagnostics view)"; no such input exists, telemetry does not even carry raw ADC values, and `LineCalibration` defaults are compiled in **and** used by the simulator | Line following could not be calibrated without breaking the simulator's scenarios | Added `sg-controld --line-white/--line-black` (and `--wheel-mm`, `--track-mm`, `--wet-raw`); raw values come from a recording via `scripts/hw/sgframes.py` |
 | 2 | `hardware/BUILD_GUIDE.md` §5 tells you to use the bridge's `--rwu COMx` on Windows; `dashboard/bridge/rwu.mjs` states it works on Linux/macOS, not Windows | Roadside unit unusable from your Windows laptop | Added `scripts/hw/rwu_forward.py` (pyserial), same behaviour as the bridge |
 | 3 | QNX's QSTI guide puts the Pi's serial console on header pins 8/10 (root login, no password); StormGuard uses the same UART | Pico frames could be typed into a root shell | Check procedure in `QNX_DEPLOYMENT.md` §5 before wiring U1/U2 |
 | 4 | README "How it works" step 4: "the motor controller coasts on its own after 250 ms if the Pico hangs" (Motoron behaviour) | Wrong for the L298N build | README corrected: the RP2350 watchdog resets the Pico and the enable pull-downs stop the motors |

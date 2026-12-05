@@ -26,7 +26,7 @@
 // timeout) then turn the driver off; McuSafety ramps the wheels down if QNX
 // is silent for 200 ms and cuts a stalled wheel after 0.5 s.
 //
-// Pin map: hardware/WIRING.md (keep in sync).
+// Pin map: docs/hardware/WIRING_GUIDE.md (keep in sync).
 
 #ifndef SG_DRIVER_MOTORON
 #define SG_DRIVER_MOTORON 0
@@ -86,7 +86,7 @@ constexpr uint32_t kMotorMaxAvgMv = 6000;
 #else
 // DFRobot FIT0450: 8 pulses per motor revolution per channel (DFRobot wiki),
 // x4 quadrature decode, 120:1 gearbox. RobotShop's listing says 16 pulses:
-// measure on the stand (ASSEMBLY.md) and correct this if one wheel turn
+// measure on the stand (docs/hardware/COMPONENT_TESTING.md T6b) and correct this if one wheel turn
 // does not read ~3840 counts.
 #ifndef SG_COUNTS_PER_REV
 #define SG_COUNTS_PER_REV (8.0 * 4.0 * 120.0)
@@ -94,7 +94,7 @@ constexpr uint32_t kMotorMaxAvgMv = 6000;
 constexpr double kCountsPerRev = SG_COUNTS_PER_REV;
 #endif
 // Wheel 1 is the left motor (M1), wheel 2 the right (M2). Flip a wheel here
-// if it turns backwards for a positive command (WIRING.md section 3).
+// if it turns backwards for a positive command (docs/hardware/WIRING_GUIDE.md section 4).
 constexpr bool kMotorFlip[2] = {false, true};   // mirrored mounting: right motor reversed
 constexpr bool kEncFlip[2] = {false, true};
 

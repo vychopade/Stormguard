@@ -12,7 +12,7 @@
 // nothing, so it has no safety loop; the car treats its data as remote and
 // fallible (docs/VEHICLE.md, D20).
 //
-// Pin map: hardware/WIRING.md section 7.
+// Pin map: docs/hardware/WIRING_GUIDE.md section 7.
 
 #include <Arduino.h>
 #include <DallasTemperature.h>

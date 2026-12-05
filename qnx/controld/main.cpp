@@ -36,7 +36,7 @@
 // detected and restarted while the car Pico's own watchdog stops the wheels.
 //
 // Built with QNX SDP 8.0 and run in an x86_64 QNX VM (2026-12-04); not yet
-// run on a Pi. See PROGRESS.md.
+// run on a Pi. See PLAN.md.
 
 #include <atomic>
 #include <cerrno>

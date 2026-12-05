@@ -14,7 +14,7 @@ Fails when
 import re, subprocess, sys
 from pathlib import Path
 
-DOCS = ["README.md", "PROGRESS.md", "PROJECT_PLAN.md", "docs/JUDGING.md", "docs/DEVPOST.md", "docs/VEHICLE.md",
+DOCS = ["README.md", "PLAN.md", "docs/DEVPOST.md", "docs/VEHICLE.md",
         "docs/QNX.md"]
 STALE = [
     "local only",

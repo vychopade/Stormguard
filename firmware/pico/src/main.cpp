@@ -13,7 +13,7 @@
 // The protocol and McuSafety sources are the same files the QNX build and the
 // simulator use (core/src), compiled in via platformio.ini.
 //
-// Pin map: hardware/WIRING.md (keep in sync).
+// Pin map: docs/hardware/WIRING_GUIDE.md (keep in sync).
 
 #include <Arduino.h>
 #include <DallasTemperature.h>
