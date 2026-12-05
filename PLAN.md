@@ -22,9 +22,9 @@ actually run. Every number carries a label from
 
 | Area | Done | Left | Needs hardware |
 |---|---|---|---|
-| Safety core and simulation | Estimator, hazard engine, envelope, supervisor, guidance, operating modes, controllers, MCU safety, protocol v3; 102 unit test cases, 12 scenarios, exact replay, fuzzing; clean under gcc, clang, ASan/UBSan | — | Lateral limit and DS18B20 lag are estimates until measured |
+| Safety core and simulation | Estimator, hazard engine, envelope, supervisor, guidance, operating modes, controllers, MCU safety, protocol v3; 104 unit test cases, 12 scenarios, exact replay, fuzzing; clean under gcc, clang, ASan/UBSan | — | Lateral limit and DS18B20 lag are estimates until measured |
 | Predictive vs reactive | A/B harness on ground truth; car in freezing drizzle, roadside unit as built (no IR): overspeed 4850.9 → 1.5 rpm·s at 81 % of reactive safe mobility (SIM) | — | One run on the chilled tile (AC-13) |
-| QNX | Builds with SDP 8.0 (aarch64le, x86_64, `-Werror`); in the VM (2026-12-05, main 58a9df0): `sg_tests` 102/102, feature test 13/13 (`/dev/stormguard`, safe start, supervisor crash and hang restarts, least privilege), `start_stormguard.sh --sim` and the console's QNX process panel; timing and IPC measured (VM) | Wake-latency grid after a VM stall (§6.1) | Everything on the Pi: UART, timing (AC-12) |
+| QNX | Builds with SDP 8.0 (aarch64le, x86_64, `-Werror`); in the VM (2026-12-05, main 58a9df0): `sg_tests` 102/102, feature test 13/13 (`/dev/stormguard`, safe start, supervisor crash and hang restarts, least privilege), `start_stormguard.sh --sim` and the console's QNX process panel; timing and IPC measured (VM) | Timer re-arm after a VM stall: in code, VM run pending (§6.1) | Everything on the Pi: UART, timing (AC-12) |
 | Console and bridge | Live, diagnostics, events, benchmarks; driving strip; QNX process table; one-command demo `scripts/demo.sh` | Refresh `docs/img/` with the driving strip | Bridge with a real RWU over USB |
 | Firmware | `car` (L298N) and `rwu` build | — | Never flashed; every pin, polarity and watchdog |
 | Hardware | All parts ordered 2026-12-04; step-by-step guides in `docs/hardware/` | — | Build, wire, test T0–T17, AC-1 … AC-11 |
@@ -108,7 +108,7 @@ runs, each labelled.
 
 | What | Check | Result | Label |
 |---|---|---|---|
-| Unit tests | `sg_tests`, gcc Release, 2026-12-05 | 102 unit test cases pass | HOST |
+| Unit tests | `sg_tests`, gcc Release, 2026-12-05 | 104 unit test cases pass | HOST |
 | All host checks | `scripts/validate_all.sh --tidy`, 2026-12-04 | Release, ASan + UBSan and clang: 28 / 28 ctest entries each; QNX stub type-check; dashboard tests and build; clang-tidy clean on `core/` | HOST |
 | Scenarios | 12 scenarios (6 bench, 6 vehicle: track, obstacle, faults, freeze, manual, link faults), every `expect` line | pass | SIM |
 | Exact replay | `replay_*` ctest entries via `scripts/compare_runs.py`, including recorded RWU frames and operator commands | identical | SIM |
@@ -150,7 +150,7 @@ What the hardening pass changed (2026-12-04), with its tests:
 | ✓ | Devpost draft, storyboard, script and checklist follow latched stops and re-arming | Done 2026-12-05 |
 | ✓ | `scripts/screenshots.cjs` captures every console image from any running console | Done 2026-12-05; diagnostics image refreshed (SIM) |
 | ✓ | Rebuild with SDP 8.0 and run in the VM: `qnx_features_test.sh` (13 checks), `start_stormguard.sh --sim`, the console's QNX process panel | Done 2026-12-05 (VM): 13/13, launcher up, panel shows the live process table and a `kill -9` restart (`benchmarks/results/qnx-vm-start-sim-2026-12-05.txt`). No QNX screenshot yet: Playwright is not installed on the PC |
-| P1 | sg-controld wake latency after a VM stall: in one idle VM run, cycles kept a 20 ms period but sat 5.7 ms (then 15.7 ms) off the assumed release grid, so 1941 of 2200 cycles counted as misses; a restart cleared it | Seen 2026-12-05 (VM), cause not proven; likely the periodic timer losing phase. Re-anchor the grid or re-arm the timer after skipped slots |
+| P1 | sg-controld wake latency after a VM stall: in one idle VM run, cycles kept a 20 ms period but sat 5.7 ms (then 15.7 ms) off the assumed release grid, so 1941 of 2200 cycles counted as misses; a restart cleared it | Code done 2026-12-05: `TimerPhaseGuard` re-arms the timer onto a fresh absolute grid after 25 consecutive cycles late by more than the deadline but less than a period, and counts it as `timer_rephases` (`/dev/stormguard/timing`, console). HOST unit tests pass; needs a qcc build and a long idle VM run to confirm the cause |
 | P2 | Gamepad mapping on more controllers | Standard Gamepad API layout only; needs controllers |
 | Backlog | Control-tick times in `.sglog` for exact hardware replays; ECCC alerts once their schema is verified; runtime config file | Not planned before submission |
 
@@ -203,7 +203,7 @@ running, with a number.
 
 | Criterion | StormGuard's answer | Evidence | State |
 |---|---|---|---|
-| Technological implementation | Car driven by `sg-controld` on QNX: 50 Hz timer-pulse loop at SCHED_FIFO 40, PI mutexes, message passing, supervisor restarts of crashed or hung processes, `/dev/stormguard`, least privilege; layered safety (six layers work without QNX); exact replay; 102 unit test cases + 12 scenarios + A/B | Timing (AC-12), fault clips (AC-2 … AC-4, AC-9), `ctest` | VM ✓; car and Pi timing open |
+| Technological implementation | Car driven by `sg-controld` on QNX: 50 Hz timer-pulse loop at SCHED_FIFO 40, PI mutexes, message passing, supervisor restarts of crashed or hung processes, `/dev/stormguard`, least privilege; layered safety (six layers work without QNX); exact replay; 104 unit test cases + 12 scenarios + A/B | Timing (AC-12), fault clips (AC-2 … AC-4, AC-9), `ctest` | VM ✓; car and Pi timing open |
 | Design | Console: one clear answer up top, evidence below; envelope μ, caps and the binding restriction; honest stale/disconnected states; lamps on the car | `docs/img/`, the video | Done in SIM |
 | Potential impact | Winter icing; slowing before the road freezes; V2I road-weather data treated as fallible; cheap sensors; no friction claims | `docs/HAZARD_MODEL.md`, `docs/VEHICLE.md` | Written |
 | Innovation | Predictive envelope (icing prediction, film-freeze detection, uncertainty-weighted μ) against a reactive baseline on ground truth | `benchmarks/policy_comparison.md` (SIM); AC-13 on hardware | SIM ✓ |

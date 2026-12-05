@@ -33,7 +33,8 @@ export function Diagnostics({ tm }: { tm: Telemetry }) {
           ) : (
             <p class="note">
               Deadline misses: <span class={T.deadline_misses ? 'st-crit' : ''}>{T.deadline_misses}</span>
-              {T.skipped_slots ? <> (of which {T.skipped_slots} skipped release slots)</> : null} · scheduling {tm.runtime.sched}
+              {T.skipped_slots ? <> (of which {T.skipped_slots} skipped release slots)</> : null}
+              {T.timer_rephases ? <> · release timer re-armed {T.timer_rephases}× after losing phase</> : null} · scheduling {tm.runtime.sched}
               {T.process_cpu_pct != null && <> · controller process CPU {T.process_cpu_pct.toFixed(1)}% of one core</>}
             </p>
           )}

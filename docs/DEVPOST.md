@@ -113,7 +113,7 @@ road data. Hardware run on the chilled tile: **PENDING**.
 
 ## Accomplishments
 
-* 102 unit test cases, 12 scenario tests and 12 exact-replay tests, clean under
+* 104 unit test cases, 12 scenario tests and 12 exact-replay tests, clean under
   gcc, clang and ASan/UBSan; the same unit tests pass natively on QNX 8.0.
 * Seeded fuzz tests in every build, plus coverage-guided libFuzzer runs with
   ASan and UBSan in CI on the frame decoder, operator commands, the scenario

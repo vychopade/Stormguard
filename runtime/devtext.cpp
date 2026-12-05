@@ -108,6 +108,7 @@ std::string timing(const Snapshot& s) {
   line(o, "cycles=%llu", static_cast<unsigned long long>(t.cycles));
   line(o, "deadline_misses=%llu", static_cast<unsigned long long>(t.deadline_misses));
   line(o, "skipped_slots=%llu", static_cast<unsigned long long>(t.skipped_slots));
+  line(o, "timer_rephases=%llu", static_cast<unsigned long long>(t.timer_rephases));
   line(o, "deadline_us=%lld", static_cast<long long>(t.deadline));
   num_or_none(o, "process_cpu_pct", t.process_cpu_pct >= 0.0f, static_cast<double>(t.process_cpu_pct), 1);
   const auto row = [&](const char* name, const LatencyStats::Summary& x) {
