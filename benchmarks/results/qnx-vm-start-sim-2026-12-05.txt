@@ -1,0 +1,81 @@
+# start_stormguard.sh --sim on the x86_64 QNX 8.0 VM (stormguard-vm), 2026-12-05 ~04:52 UTC, as root
+# build: main 58a9df0 (build-qnx-x86_64). Console: dashboard built from the same commit,
+# node dashboard/bridge/server.mjs --runtime 192.168.56.107:7600 on the Windows host.
+# All timing here is VM (VirtualBox guest), never Pi timing.
+
+## Launcher output and first state read
+$ sh start_stormguard.sh --sim; cat /dev/stormguard/state; cat /tmp/stormguard.log
+supervisor=running
+run_as_uid=1000
+sg-controld pid=11304987 up_s=2.0 restarts=0 hangs=0 heartbeat_age=6ms critical=1 last_exit=none
+sg-telemetryd pid=11304989 up_s=2.0 restarts=0 hangs=0 heartbeat_age=none critical=0 last_exit=none
+sg-devd pid=11304990 up_s=2.0 restarts=0 hangs=0 heartbeat_age=none critical=0 last_exit=none
+
+StormGuard running on /dev/ttyp0 (simulated car). Log: /tmp/stormguard.log
+Console: on the laptop, node dashboard/bridge/server.mjs --runtime <this-ip>:7600
+Try: cat /dev/stormguard/state; cat /dev/stormguard/events; start_stormguard.sh --stop
+EXIT=0
+source=hardware
+cycle=200
+mode=safe_stop
+reason=link_loss
+mode_for_s=4.0
+hazard=clear
+risk=0
+confidence=1.00
+icing_predicted=0
+surface_c=5.08
+time_to_freeze_s=none
+speed_cap_rpm=110.0
+mu_assumed=0.80
+estop=0
+mcu_failsafe=0
+link=alive
+rwu=alive
+speed_mps=0.000
+limiter=demand
+drive_mode=stopped
+armed=0
+latch=startup
+requested_pct=0
+permitted_pct=0
+binding=none
+restriction=Requested 0%. Permitted 0%. Restriction: none.
+explanation=No surface water detected; surface above freezing margin.
+
+sg-supervisor: abilities kept: spawn, wait, signal, public_channel; all others denied and locked (uid unchanged)
+sg-supervisor: [25936.836] sg-controld started, pid 11304987
+sg-supervisor: [25936.837] sg-telemetryd started, pid 11304989
+sg-supervisor: [25936.840] sg-devd started, pid 11304990
+sg-controld: /dev/ttyp0 @115200, control fifo/40 every 20 ms, rx fifo/42
+sg-controld: running as uid 1000 gid 1000; abilities kept: public_channel, connection; all others denied and locked
+sg-controld: vehicle profile, RWU frames on tcp :7601
+sg-telemetryd: running as uid 1000 gid 1000; abilities kept: none; all others denied and locked
+sg-telemetryd: connected to stormguard/control
+sg-devd: running as uid 1000 gid 1000; abilities kept: none; all others denied and locked
+sg-devd: serving /dev/stormguard/{state,envelope,channels,timing,processes,events,demand_rpm,reset_timing}
+
+## Console, Diagnostics > QNX processes (read from the page)
+Header: "sg-supervisor · services as uid 1000"
+Process        State    PID       Up    Restarts  Hangs  Heartbeat  Last exit
+sg-controld    running  11304987  44 s  0         0      1 ms       —
+sg-telemetryd  running  11304989  44 s  0         0      —          —
+sg-devd        running  11304990  44 s  0         0      —          —
+Runtime: Platform "QNX 8.0.0 x86pc", Data source "hardware" (the simulated car on a pty), MCU link alive, 0 CRC/framing errors.
+
+After start_stormguard.sh --stop and --sim again, the panel followed the new PIDs (11649052/53/54).
+Then kill -9 of sg-devd on the VM: within 3 s the panel showed
+sg-devd        running  11747355  5 s   1 (highlighted)  0  —  signal 9 (SIGKILL)
+
+## Timing anomaly seen in this run (VM)
+First launcher run, after ~44 s: 1941 of 2200 cycles counted as deadline misses (7 skipped slots),
+wake latency p50 5729 us, while release jitter (period error) p50 was 31 us and cycle execution p50 15 us.
+After echo 1 > /dev/stormguard/reset_timing, 10 s later:
+  cycles=499 deadline_misses=500 wake_latency_us=p50:15742 p99:16534 period_error_us=p50:34 p99:2584
+After --stop and --sim again, 10 s later:
+  cycles=600 deadline_misses=0 wake_latency_us=p50:740 p99:1816 period_error_us=p50:42 p99:1131
+The features test minutes earlier also had 0 misses (wake p50 733 us).
+Reading (not proven): the cycles still come every 20 ms (period error is small), but at a constant offset
+from the release grid sg-controld assumes (first + k * 20 ms). A likely cause is the periodic timer losing
+its phase after a host stall of the VM, so every later wake is measured as late against the old grid.
+Until that is fixed, wake latency and deadline-miss counts from long idle VM runs are not meaningful.

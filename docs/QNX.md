@@ -54,7 +54,7 @@ reports a QNX measurement.
 
 | Feature | Where | Why it matters here |
 |---|---|---|
-| `timer_create` + `SIGEV_PULSE` to a private channel; `MsgReceivePulse` | `controld` control thread | A periodic release on an absolute, aligned 20 ms grid (`TIMER_ABSTIME`). Pulses queue, so a late cycle is visible as latency, not silently merged. Release, wake, decision and transmit times are recorded for every cycle. |
+| `timer_create` + `SIGEV_PULSE` to a private channel; `MsgReceivePulse` | `controld` control thread | A periodic release on an absolute, aligned 20 ms grid (`TIMER_ABSTIME`). Pulses queue, so a late cycle is visible as latency, not silently merged. Release, wake, decision and transmit times are recorded for every cycle. If the pulses settle at a constant offset behind the grid (late by more than the deadline, less than a period, for 25 cycles in a row), the timer is re-armed onto a fresh grid and the re-arm is counted (`timer_rephases`). |
 | `SCHED_FIFO` priorities (rx 42 > control 40) | `controld` | The receive path preempts the controller, so fresh sensor frames are never stuck behind computation. Both preempt anything at lower priority. The benchmark shows what happens when this is configured wrongly. |
 | Priority-inheritance mutex (`PTHREAD_PRIO_INHERIT`) | state shared by the rx, control and server threads | A low-priority holder is boosted, so the control thread cannot be blocked indefinitely by priority inversion. |
 | `name_attach` / `MsgSend` / `MsgReceive` / `MsgReply` | `controld` server ↔ `telemetryd` | Synchronous message passing. The server thread runs at the client's priority, so telemetry requests do not steal time from control. Fixed-size, trivially copyable messages (`qnx/common/sg_ipc.hpp`, with static_asserts). |
@@ -86,7 +86,7 @@ shell on the target:
 ```sh
 cat /dev/stormguard/state        # mode, surface class, speed cap, reason; drive mode, ARM, latch, binding limit
 cat /dev/stormguard/envelope     # assumed friction, caps, what drives them
-cat /dev/stormguard/timing       # wake latency, CPU per cycle, skipped slots, misses (measured=1 on QNX)
+cat /dev/stormguard/timing       # wake latency, CPU per cycle, skipped slots, timer re-arms, misses (measured=1 on QNX)
 cat /dev/stormguard/processes    # pid, restarts, hangs, last exit, per process
 cat /dev/stormguard/events       # blocks; prints each mode change as it happens
 echo 60 > /dev/stormguard/demand_rpm    # range-checked; "fast" or 500 → EINVAL
@@ -241,8 +241,9 @@ sh start_stormguard.sh --stop
 
 It starts `sg-supervisor`, which starts the controller, telemetry and
 `/dev/stormguard` as uid 1000, waits for `/dev/stormguard/state`, and
-prints the process table. **Not yet run on a target** (written
-2026-12-04); `qnx_features_test.sh` covers the same start-up path.
+prints the process table. Run in the x86_64 QNX VM with `--sim` on
+2026-12-05 (`benchmarks/results/qnx-vm-start-sim-2026-12-05.txt`); not yet
+run on the Pi.
 
 ### Start at boot
 

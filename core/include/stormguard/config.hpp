@@ -230,6 +230,13 @@ struct CoreConfig {
   WetCalibration wet{};
   Micros control_period = from_ms(20);  ///< 50 Hz
   Micros control_deadline = from_ms(5); ///< release -> command written
+  /// Consecutive cycles whose wake latency sits above the deadline but under
+  /// one period before sg-controld re-arms its timer onto a fresh grid
+  /// (TimerPhaseGuard). 25 cycles = 0.5 s at 50 Hz: long enough that a
+  /// burst of real overload does not trigger it, short enough that a timer
+  /// that lost phase (QNX VM, 2026-12-05: 1941 of 2200 cycles late) recovers
+  /// within a second.
+  std::uint32_t timer_rephase_cycles = 25;
 };
 
 /// Turns a bench config into the car config: vehicle on, network-fed weather

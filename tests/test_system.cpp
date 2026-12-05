@@ -11,6 +11,7 @@
 #include "scenario.hpp"
 #include "sim_runner.hpp"
 #include "stormguard/telemetry.hpp"
+#include "stormguard/timer_phase.hpp"
 #include "test.hpp"
 
 using namespace sg;
@@ -205,15 +206,49 @@ TEST("timing: skipped release slots count as deadline misses; CPU per cycle is s
   CycleTiming late{20000, 20050, 26000, 26100};  // sent 6.1 ms after release: over the 5 ms deadline
   core->record_timing(late);
   core->note_skipped_slots(3);
+  core->note_timer_rephase();
   core->set_process_cpu(2.5f);
   Snapshot s;
   core->fill_snapshot(s);
   CHECK_EQ(s.timing.deadline_misses, 4u);
   CHECK_EQ(s.timing.skipped_slots, 3u);
+  CHECK_EQ(s.timing.timer_rephases, 1u);
+  CHECK_EQ(s.timing.deadline_misses, 4u);  // a re-arm is reported, not counted as a miss
   CHECK_EQ(s.timing.cpu.n, 1u);  // the late cycle had no CPU sample
   CHECK_EQ(s.timing.cpu.max, 300);
   CHECK_NEAR(s.timing.process_cpu_pct, 2.5, 1e-6);
   const std::string j = snapshot_json(s, RuntimeInfo{});
   CHECK(j.find("\"skipped_slots\":3") != std::string::npos);
+  CHECK(j.find("\"timer_rephases\":1") != std::string::npos);
   CHECK(j.find("\"process_cpu_pct\":2.50") != std::string::npos);
+}
+
+TEST("timer phase guard: a constant offset over the deadline triggers one re-arm; jitter and overload do not") {
+  constexpr std::int64_t P = 20000000, D = 5000000;  // 20 ms period, 5 ms deadline
+  TimerPhaseGuard g(P, D, 25);
+  // Normal cycles never trigger.
+  for (int i = 0; i < 1000; ++i) CHECK(!g.update(700000));
+  // The VM case: every wake 5.7 ms behind the grid. Fires on the 25th cycle, once.
+  int fired = 0;
+  for (int i = 0; i < 24; ++i) fired += g.update(5700000);
+  CHECK_EQ(fired, 0);
+  CHECK(g.update(5700000));
+  CHECK_EQ(g.run(), 0u);
+  // Occasional late cycles mixed with on-time ones (real load) never accumulate.
+  for (int i = 0; i < 1000; ++i) CHECK(!g.update(i % 3 == 0 ? 600000 : 7000000));
+  // A whole-period overrun is the skipped-slot path, not a phase loss.
+  g.reset();
+  for (int i = 0; i < 100; ++i) CHECK(!g.update(P + 1000));
+  // Exactly at the deadline is on time.
+  for (int i = 0; i < 100; ++i) CHECK(!g.update(D));
+}
+
+TEST("timer phase guard: the re-armed grid starts on a period boundary at least one period ahead") {
+  constexpr std::int64_t P = 20000000;
+  for (std::int64_t now : {0LL, 1LL, 19999999LL, 20000000LL, 123456789012LL}) {
+    const std::int64_t r = next_grid_release(now, P);
+    CHECK_EQ(r % P, 0);
+    CHECK(r - now > P);
+    CHECK(r - now <= 2 * P);
+  }
 }

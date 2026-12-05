@@ -42,7 +42,7 @@ export interface Telemetry {
   timing: {
     measured: boolean; cycles: number; deadline_us: number; deadline_misses: number;
     jitter_us: Summary; wake_latency_us: Summary; exec_us: Summary; sensor_to_decision_us: Summary; decision_to_tx_us: Summary; link_rtt_us: Summary;
-    cpu_us?: Summary; skipped_slots?: number; process_cpu_pct?: number | null;
+    cpu_us?: Summary; skipped_slots?: number; timer_rephases?: number; process_cpu_pct?: number | null;
   };
   event_next: number;
 }

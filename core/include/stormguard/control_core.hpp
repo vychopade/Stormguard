@@ -42,6 +42,7 @@ struct TimingSummary {
   std::uint64_t cycles = 0;
   std::uint64_t deadline_misses = 0;         ///< late cycles plus skipped release slots
   std::uint64_t skipped_slots = 0;           ///< releases that never ran (overrun by whole periods)
+  std::uint64_t timer_rephases = 0;          ///< times the release timer was re-armed after losing phase
   float process_cpu_pct = -1.0f;             ///< controller process CPU, % of one core (< 0: not measured)
   Micros deadline = 0;
   bool measured = false;  ///< false when timing comes from simulated time
@@ -154,6 +155,9 @@ class ControlCore {
     skipped_slots_ += n;
     deadline_misses_ += n;
   }
+  /// Runtime reports that it re-armed its release timer onto a fresh grid
+  /// because wake latency sat at a constant offset (TimerPhaseGuard).
+  void note_timer_rephase() { ++timer_rephases_; }
   void set_process_cpu(float pct) { process_cpu_pct_ = pct; }
   /// Runtime reports the time the command with `seq` was transmitted.
   void note_sent(std::uint16_t seq, Micros t) { sent_at_[seq % sent_at_.size()] = {seq, t}; }
@@ -226,6 +230,7 @@ class ControlCore {
   LatencyStats period_err_, wake_lat_, exec_, s2d_, d2tx_, rtt_, cpu_;
   std::uint64_t deadline_misses_ = 0;
   std::uint64_t skipped_slots_ = 0;
+  std::uint64_t timer_rephases_ = 0;
   float process_cpu_pct_ = -1.0f;
   Micros pending_rx_for_decision_ = -1;
 };

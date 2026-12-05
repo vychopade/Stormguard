@@ -65,6 +65,7 @@
 #include "recorder.hpp"
 #include "stormguard/hw_calibration.hpp"
 #include "stormguard/telemetry.hpp"
+#include "stormguard/timer_phase.hpp"
 
 using namespace sg;
 
@@ -281,13 +282,20 @@ void* control_thread(void*) {
   }
   const std::int64_t period_ns = static_cast<std::int64_t>(g->opt.period_ms) * 1000000LL;
   // Absolute, aligned start so release times form an exact grid.
-  std::int64_t first = (now_ns() / period_ns + 2) * period_ns;
-  itimerspec its{};
-  its.it_value.tv_sec = first / 1000000000LL;
-  its.it_value.tv_nsec = first % 1000000000LL;
-  its.it_interval.tv_sec = period_ns / 1000000000LL;
-  its.it_interval.tv_nsec = period_ns % 1000000000LL;
-  timer_settime(timer, TIMER_ABSTIME, &its, nullptr);
+  const auto arm = [&](std::int64_t first_ns) {
+    itimerspec its{};
+    its.it_value.tv_sec = first_ns / 1000000000LL;
+    its.it_value.tv_nsec = first_ns % 1000000000LL;
+    its.it_interval.tv_sec = period_ns / 1000000000LL;
+    its.it_interval.tv_nsec = period_ns % 1000000000LL;
+    return timer_settime(timer, TIMER_ABSTIME, &its, nullptr) == 0;
+  };
+  const std::int64_t first = next_grid_release(now_ns(), period_ns);
+  arm(first);
+  // Re-arms the timer if its pulses settle at a constant offset behind the
+  // grid (see timer_phase.hpp; seen once in a QNX VM after a host stall).
+  TimerPhaseGuard phase(period_ns, static_cast<std::int64_t>(g->cfg.control_deadline) * 1000,
+                        g->cfg.timer_rephase_cycles);
 
   std::int64_t release = first;
   std::int64_t cpu_window_ns = now_ns(), proc_cpu_prev = process_cpu_ns();
@@ -370,6 +378,16 @@ void* control_thread(void*) {
     }
     (void)w;
     release += period_ns;
+    if (phase.update(wake_ns - (release - period_ns))) {
+      // Fresh absolute grid. A pulse already queued by the old phase arrives
+      // before the new release and is dropped as stale above.
+      const std::int64_t next = next_grid_release(now_ns(), period_ns);
+      if (arm(next)) {
+        release = next;
+        Lock l(g->mtx);
+        g->core->note_timer_rephase();
+      }
+    }
   }
   timer_delete(timer);
   return nullptr;

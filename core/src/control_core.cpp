@@ -438,6 +438,7 @@ void ControlCore::reset_timing() {
   cpu_.reset();
   deadline_misses_ = 0;
   skipped_slots_ = 0;
+  timer_rephases_ = 0;
 }
 
 void ControlCore::fill_snapshot(Snapshot& s) const {
@@ -492,6 +493,7 @@ void ControlCore::fill_snapshot(Snapshot& s) const {
   s.timing.cpu = cpu_.summary();
   s.timing.deadline_misses = deadline_misses_;
   s.timing.skipped_slots = skipped_slots_;
+  s.timing.timer_rephases = timer_rephases_;
   s.timing.process_cpu_pct = process_cpu_pct_;
   s.timing.deadline = cfg_.control_deadline;
   s.timing.measured = timing_measured_;

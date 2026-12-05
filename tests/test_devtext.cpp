@@ -88,6 +88,7 @@ TEST("devtext: car state shows drive mode, ARM and latch; timing shows CPU and s
   CHECK(t.find("binding=") != std::string::npos);
   const std::string tm = devtext::timing(s);
   CHECK(has_line(tm, "skipped_slots=0"));
+  CHECK(has_line(tm, "timer_rephases=0"));
   CHECK(has_line(tm, "process_cpu_pct=none"));  // not measured: none, never 0
   CHECK(has_line(tm, "cpu_us=none"));
   core.set_process_cpu(2.5f);

@@ -248,6 +248,7 @@ std::string snapshot_json(const Snapshot& s, const RuntimeInfo& info) {
   summary(j, "link_rtt_us", s.timing.link_rtt);
   summary(j, "cpu_us", s.timing.cpu);
   j.kvi("skipped_slots", static_cast<long long>(s.timing.skipped_slots));
+  j.kvi("timer_rephases", static_cast<long long>(s.timing.timer_rephases));
   j.key("process_cpu_pct");
   s.timing.process_cpu_pct >= 0 ? j.num(s.timing.process_cpu_pct, 2) : j.null();
   j.end_obj();
