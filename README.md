@@ -10,26 +10,7 @@ for obstacles at a distance that matches the assumed grip, and every
 decision is explained on screen. Physical E-stop, independent watchdogs and
 fault-tolerant layers sit underneath (`docs/VEHICLE.md`).
 
-Entry for the QNX Global Hackathon, Automotive & Mobility.
-
 ![Console, live view: the car in the freezing-drizzle scenario (simulation)](docs/img/console-live-dark.png)
-
-## Status (2026-12-04)
-
-| Part | State |
-|---|---|
-| Safety core (estimator, hazard engine, envelope, supervisor, guidance, controllers, MCU safety, protocol v3) | Done. 101 unit test cases, 12 scenario tests and 12 exact-replay tests pass under gcc, clang and ASan + UBSan |
-| Predictive vs reactive envelope | Done in simulation: the car in freezing drizzle, overspeed exposure 4850.9 → 1.5 rpm·s at 81 % of the reactive safe mobility, with the roadside unit as built (no IR sensor) (`benchmarks/policy_comparison.md`) |
-| Operating modes STOPPED / MANUAL / AUTO, ARM and fault latch, manual driving (keyboard, pad, gamepad) through the same safety layers | Done in simulation and tests (`docs/OPERATING_MODES.md`). **Not yet run on QNX or the car** |
-| Simulator (track, line sensors, ToF, roadside weather stream, link and sensor fault injection), record/replay | Done |
-| Console and bridge (incl. RWU serial → car forwarding) | Done. Screenshots in `docs/img/` |
-| Pico 2 firmware (`car`, `rwu`) | Builds. **Not yet run on hardware** |
-| QNX runtime (`sg-controld --vehicle`, `sg-telemetryd`, `sg-devd` serving `/dev/stormguard`, `sg-supervisor`, `sg-load`) | Builds with QNX SDP 8.0 for aarch64le and x86_64; in an x86_64 QNX 8.0 VM on 2026-12-04 all unit tests passed (77/77 at the time) and the on-target feature test passes every check (crash and hang restarts, least privilege). **Not yet run on a Pi** |
-| Hardware | All parts ordered 2026-12-04, arriving Dec 5–9. **Not yet built** |
-| QNX timing benchmarks | Measured in the VM only (`docs/BENCHMARKS.md`). **No Pi measurements yet** |
-
-See `PROGRESS.md` for detail and `PROJECT_PLAN.md` for the plan and
-acceptance criteria.
 
 ## How it works
 
@@ -160,43 +141,6 @@ the parts arrived and not yet carried out:
 [benchmarking](docs/hardware/BENCHMARKING.md),
 [troubleshooting](docs/hardware/TROUBLESHOOTING.md) and
 [demo video](docs/hardware/DEMO_GUIDE.md).
-
-## Repository map
-
-| Path | Contents |
-|---|---|
-| `core/` | Portable safety core, shared by tests, simulator, replay, QNX and (partly) firmware |
-| `qnx/` | QNX processes and toolchain file |
-| `sim/` | Simulator, scenario runner, replay |
-| `runtime/` | NDJSON TCP server, recorder (shared by the simulator and QNX) |
-| `firmware/pico/` | RP2350 firmware |
-| `dashboard/` | Bridge, weather gateway, console |
-| `scenarios/` | Seeded test and demo scenarios |
-| `tests/` | Unit tests |
-| `scripts/` | QNX build, benchmarks, replay check, firmware library fetch |
-| `docs/` | Design and reference documentation |
-| `hardware/` | Purchasing guide and earlier wiring/assembly notes (the current guides are in `docs/hardware/`) |
-| `demo/` | Video storyboard, script, checklist |
-
-## Honest limits
-
-StormGuard does not measure friction, and it does not detect ice that has
-already formed (frozen water is not conductive). The thresholds are
-engineering choices for a bench demonstrator, not road-validated values.
-The forecast is regional and advisory. Details are in
-[`docs/HAZARD_MODEL.md`](docs/HAZARD_MODEL.md#limitations).
-
-## Related work (background, from general knowledge)
-
-* Road weather stations and vehicle-mounted optical road-state sensors
-  (for example Vaisala and Lufft MARWIS) measure surface state directly, at
-  much higher cost.
-* Production slippery-road alerts (for example Volvo's connected alerts)
-  and friction estimators (for example NIRA Dynamics) infer grip from wheel
-  dynamics and share it between vehicles.
-
-StormGuard is complementary. It is a low-cost, explainable, predictive
-layer that acts before any wheel slips.
 
 ## License
 
