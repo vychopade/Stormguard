@@ -29,5 +29,8 @@
 
 ## After
 - [ ] `sg-replay runs/demo.sglog --realtime --port 7600` reproduces the run (source shows REPLAY)
-- [ ] Video under 3:00; uploaded as the rules require
+- [ ] Video under 3:00 (judges stop at 3:00), uploaded to YouTube as **Public**, not unlisted
+- [ ] Shows the car running on the Pi under QNX: one shot of the Pi's shell with `uname -a` (QNX 8.0) and `pidin` or `cat /dev/stormguard/processes` next to the moving car
+- [ ] No music, or only music you made or have written permission to use; no third-party logos, product shots or overlays beyond the parts themselves
+- [ ] Simulated or VM footage is labelled on screen
 - [ ] Repository public (owner approval) and linked in Devpost

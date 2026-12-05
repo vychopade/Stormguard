@@ -1,6 +1,7 @@
 # Devpost submission (draft)
 
-Draft text for the QNX Global Hackathon form, Automotive & Mobility. Every
+Draft text for the QNX Global Hackathon form. **Category: Automotive &
+Mobility.** Every
 number here comes from the repository; anything not yet measured on the
 Raspberry Pi is marked **PENDING** and must be filled from a real run or cut
 before submitting. Draft 2, 2026-12-04.
@@ -60,8 +61,11 @@ are inferred, and the friction values are assumptions per surface class.
 | `TraceEvent` cycle markers | `controld --trace` | The 50 Hz loop visible in a kernel trace (System Profiler) |
 
 The resource manager, the supervisor and least privilege are tested on QNX,
-not only written: `scripts/qnx/qnx_features_test.sh` passes every check in
-an x86_64 QNX 8.0 VM (`benchmarks/results/qnx-vm-features-2026-12-04.txt`).
+not only written: `scripts/qnx/qnx_features_test.sh` passes all 13 checks in
+an x86_64 QNX 8.0 VM (`benchmarks/results/qnx-vm-features-2026-12-05.txt`;
+`sg_tests` on QNX in `qnx-vm-tests-2026-12-05.txt`, the launcher and the
+console's live QNX process table in `qnx-vm-start-sim-2026-12-05.txt`).
+**PENDING:** the same three on the Pi 5.
 It reads and writes `/dev/stormguard`, confirms all three daemons run at
 uid 1000 with their abilities locked, kills processes with `kill -9`, and
 freezes the controller with `SIGSTOP`; the supervisor caught the frozen
@@ -142,11 +146,26 @@ cmake -S . -B build && cmake --build build -j && ctest --test-dir build
 scripts/demo.sh            # builds the console, runs the simulated car: http://localhost:8080
 ```
 
-On QNX 8.0 (an x86_64 VM from `mkqnximage` or a Pi 5), build with
-`scripts/build_qnx.sh`, deploy with `scripts/qnx/deploy_pi.sh`, and run
-`sh qnx_features_test.sh` on the target: it starts the simulated car, the
-supervisor and `/dev/stormguard`, then kills and hangs processes and prints
-PASS/FAIL for each check (`docs/QNX.md`).
+### Build and run on QNX
+
+| | |
+|---|---|
+| QNX version | QNX SDP 8.0 (QNX Everywhere) |
+| Target | Raspberry Pi 5 (aarch64le, QNX 8.0 quick start image) on the car; x86_64 QNX 8.0 VM from `mkqnximage` for runs without hardware |
+| Toolchain | SDP 8.0 `qcc` / `q++` through CMake (`qnx/cmake/qnx-aarch64le.cmake`, `qnx-x86_64.cmake`), driven by `scripts/build_qnx.sh` |
+
+```sh
+source ~/qnx800/qnxsdp-env.sh
+scripts/build_qnx.sh                        # or SG_QNX_ARCH=x86_64 for the VM
+scripts/qnx/deploy_pi.sh <target-ip>        # copies binaries, runs sg_tests on QNX
+# on the target, in ~/stormguard:
+sh qnx_features_test.sh 1000:1000           # PASS/FAIL per check
+sh start_stormguard.sh --sim                # whole runtime, simulated car
+```
+
+`qnx_features_test.sh` starts the simulated car, the supervisor and
+`/dev/stormguard`, then kills and hangs processes and prints PASS/FAIL for
+each check (`docs/QNX.md`).
 
 ## Video (under 3 minutes)
 

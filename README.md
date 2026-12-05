@@ -101,15 +101,32 @@ scripts/validate_all.sh
 | | |
 |---|---|
 | QNX version | QNX SDP 8.0 (QNX Everywhere, non-commercial licence) |
-| Target | Raspberry Pi 5 (or Pi 4), aarch64le, QNX quick start image |
-| Toolchain | `qcc` / `q++`, variant `gcc_ntoaarch64le` |
+| Targets | Raspberry Pi 5 (or Pi 4), aarch64le, QNX 8.0 quick start image; or an x86_64 QNX 8.0 VM made with `mkqnximage` (no hardware needed) |
+| Toolchain | QNX SDP 8.0 `qcc` / `q++`, variants `gcc_ntoaarch64le` and `gcc_ntox86_64`, CMake toolchain files in `qnx/cmake/` |
+| Host | Linux or Windows with the SDP installed (macOS untested) |
 
 ```sh
-source ~/qnx800/qnxsdp-env.sh
-scripts/build_qnx.sh
+source ~/qnx800/qnxsdp-env.sh                # Windows: call qnxsdp-env.bat, then Git Bash
+scripts/build_qnx.sh                         # Pi: build-qnx/ (aarch64le)
+SG_QNX_ARCH=x86_64 scripts/build_qnx.sh      # VM: build-qnx-x86_64/
 ```
 
-Deploying, the UART setup and running on the target are covered in
+Copy the build to the target and run the unit tests there with
+`scripts/qnx/deploy_pi.sh <target-ip>` (for the VM:
+`SG_BUILD_DIR=build-qnx-x86_64`). Then, on the target:
+
+```sh
+cd ~/stormguard
+bin/sg_tests                          # unit tests on QNX
+sh qnx_features_test.sh 1000:1000     # /dev/stormguard, supervisor restarts, least privilege: PASS/FAIL per check
+sh start_stormguard.sh --sim          # whole runtime with a simulated car, no Pico needed
+sh start_stormguard.sh                # on the car: Pico on /dev/ser1
+cat /dev/stormguard/state             # live state from the resource manager
+```
+
+Then point the console at the target:
+`node dashboard/bridge/server.mjs --runtime <target-ip>:7600 --port 8080`.
+The VM, the UART setup and start at boot are covered in
 [`docs/QNX.md`](docs/QNX.md).
 
 ## Firmware (Pico 2)
