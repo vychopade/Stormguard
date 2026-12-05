@@ -241,8 +241,9 @@ sh start_stormguard.sh --stop
 
 It starts `sg-supervisor`, which starts the controller, telemetry and
 `/dev/stormguard` as uid 1000, waits for `/dev/stormguard/state`, and
-prints the process table. **Not yet run on a target** (written
-2026-12-04); `qnx_features_test.sh` covers the same start-up path.
+prints the process table. Run in the x86_64 QNX VM with `--sim` on
+2026-12-05 (`benchmarks/results/qnx-vm-start-sim-2026-12-05.txt`); not yet
+run on the Pi.
 
 ### Start at boot
 
