@@ -2,7 +2,7 @@
 
 The one place for what is done, what is left and when. It replaces
 `PROJECT_PLAN.md`, `PROGRESS.md`, `docs/HARDENING.md` and `docs/JUDGING.md`
-(merged 2026-12-05). Last updated 2026-12-05 (software tasks done).
+(merged 2026-12-05). Last updated 2026-12-05 (schedule follows the delivery order).
 
 **Deadline:** Tuesday 2026-12-15, 2:00 PM ET (12:00 noon in Edmonton).
 **Target:** submit on Sunday **2026-12-13**, keeping Dec 14 and the morning
@@ -64,20 +64,37 @@ These would cost days and add risk without raising the score:
 * Claims the repository cannot back: friction measurement, black-ice
   detection, Pi timing from the VM, hardware results from simulation.
 
-## 3. Day by day (parts arrive Dec 5–9; order may shift with deliveries)
+## 3. Day by day (rescheduled 2026-12-05 for the delivery order)
+
+Parts arrive in three waves (owner, 2026-12-05): **PiShop first** (Pi 5
+kit, both Picos, BME280, DS18B20, YL-69, Active Cooler), **Amazon.ca on
+Mon Dec 7** (L298N + TT set with the wheels, TCRT5000s, AA holders, ELEGOO
+kit, fuses, standoffs), **Digi-Key later, date unknown** (FIT0450 motors and
+encoders, VL53L1X, E-stop and box, fuse holder, PC817, TVS diodes,
+capacitors, resistor kit). Pi and QNX work moves to the front; everything
+that makes the car move waits for Digi-Key. "D" below is the day the
+Digi-Key box arrives.
 
 | Day | Hardware (owner) | Software | Exit |
 |---|---|---|---|
-| **Sat Dec 5** | Buy the local list; cut and drill the plates; test stand blocks; tape the track on poster board; power path part 1 (`BUILD_CHECKLIST.md` Stage 2) | Run `start_stormguard.sh --sim` and the QNX process panel in the VM; `/dev/stormguard` drive-mode fields | Chassis plates and track ready |
-| **Sun Dec 6** | Pi kit: write the QNX image, first boot, serial console on pins 8/10; flash both Picos; RWU on its breadboard (T1) | Deploy to the Pi; `sg_tests`, `qnx_features_test.sh`, `start_stormguard.sh --sim` on the Pi (PI-SIMCAR) | **M3** QNX on the Pi |
-| **Mon Dec 7** | Digi-Key box: motors, encoders, E-stop, logic wiring (`WIRING_GUIDE.md` order); T2–T11 | Fix whatever bring-up finds, with tests | Every component passes alone |
-| **Tue Dec 8** | Motor power; T12 E-stop, T13 command watchdog, T14 hardware watchdog **before any motion**; car on the stand under QNX | AC-12 PI-SIMCAR run 1 | **Fallback decision at end of day** (§10); T12–T14 logged |
-| **Wed Dec 9** | Stand: AC-1 … AC-6; line-sensor and wheel calibration into `car.args`; first slow laps | AC-12 BENCH runs; screenshots from the real car | **M4** |
-| **Thu Dec 10** | Track: AC-7 … AC-9, obstacle stops dry/wet/ice; manual driving; DS18B20 freezer lag test | Set `contact_lag_tau_s` from the measurement, re-run the A/B | **M5**; last day for non-fix changes |
-| **Fri Dec 11** | Chilled tile: AC-10, AC-11, AC-13; film each segment as soon as it passes (backup footage) | Score the hardware A/B; fill `docs/BENCHMARKS.md` | **M6, M7** |
-| **Sat Dec 12** | Rehearse the video once end to end | Fill every PENDING in `docs/DEVPOST.md`; §9 repository pass; code freeze 6 PM | **M8** |
+| **Sat Dec 5** | Buy the local list; cut and drill the plates; stand blocks; tape the track on poster board (`BUILD_CHECKLIST.md` Stage 2). If the Pi kit comes today, start the Pi row now | Long idle VM run to confirm the timer re-arm fix (§6.1) | Plates, stand and track ready |
+| **Pi day** (Dec 5 or 6) | Write the QNX image; first boot with the Active Cooler; QNX serial console on pins 8/10 (T3, `QNX_DEPLOYMENT.md` §5); network to the PC; flash both Picos from the PC | Deploy; `sg_tests`, `qnx_features_test.sh 1000:1000`, `start_stormguard.sh --sim` and the console's process panel on the Pi (PI-SIMCAR); **AC-12 PI-SIMCAR run 1**, idle and under CPU stress | **M3** QNX on the Pi |
+| **Sun Dec 6** | Car Pico rails and lamps by USB (T2); UART link Pi ↔ car Pico on jumpers, 10 min with 0 CRC errors (T4, AC-1) | AC-12 PI-SIMCAR run 2; first **BENCH** timing with the real Pico on the UART | AC-1; Pi timing in `docs/BENCHMARKS.md` |
+| **Mon Dec 7** (Amazon) | T0 inspection; roadside unit on the breadboard (T1); T9 L298N enable pull-downs with the Pico in reset; TCRT5000 bar on the chassis, calibrated on the poster track by hand (T5); start the DS18B20 freezer lag test | Fill `car.args` with line calibration; RWU → bridge → car over the network (T17, AC-10) | RWU live; line sensors calibrated |
+| **Tue Dec 8** | Power path with fuses, AA packs and Wago blocks, no motors (T10 as far as possible); finish the DS18B20 lag test; chill the tile and characterise film-freeze on the RWU (`CALIBRATION.md` §5) | Set `contact_lag_tau_s` from the measurement and re-run the A/B; screenshots from the real Pi | **Fallback check at end of day** (§10): QNX on the Pi, almost certain met by now |
+| **D** (Digi-Key, hoped Dec 8–9) | Check the FIT0450 pinout and wheel fit on the D shaft; encoders (T6), ToF (T7), E-stop sense (T8); motors with wheels in the air (T11, AC-5); then **T12 E-stop, T13 command watchdog, T14 hardware watchdog before any motion** | AC-12 BENCH run 2 with motors running | T12–T14 logged; **M4** on the stand (AC-1 … AC-6) |
+| **D+1** | Track: AC-7 laps, AC-8 obstacle stops dry/wet/ice, AC-9 line lost; manual driving; T15, T16 | Fix only what the car shows, with tests | **M5** |
+| **D+2** | Chilled tile: AC-10, AC-11, AC-13; film each segment as it passes | Score the hardware A/B; fill `docs/BENCHMARKS.md` | **M6, M7** |
+| **Sat Dec 12** | Rehearse the video end to end (or catch up D+2 if Digi-Key came Dec 10) | Fill every PENDING in `docs/DEVPOST.md`; §9 repository pass; **code freeze 6 PM** | **M8** |
 | **Sun Dec 13** | Record final takes; edit under 3:00; upload to YouTube | Submit on Devpost; check every link from a phone | **M9, M10 submitted** |
 | Mon Dec 14 – Tue Dec 15 noon | Slack only | Fixes to the submission text only | Deadline 12:00 Edmonton |
+
+**Digi-Key decision point.** D must be **Dec 10 at the latest** for the
+stand, track and tile days to fit before the Dec 12 freeze. If the
+tracking shows a later date, decide on Dec 9 with the owner what the video
+shows; until then nothing is redesigned. Everything before D (Pi timing,
+UART link, RWU, line calibration, DS18B20 lag, film-freeze signature) is
+footage and evidence on its own.
 
 ## 4. Milestones
 
@@ -88,11 +105,11 @@ These would cost days and add risk without raising the score:
 | M1 | Parts ordered | 12-04 | Digi-Key, PiShop, Amazon.ca orders | ✓ |
 | M2 | Vehicle software in simulation | 12-04 | Protocol v3, line follower, obstacle governor, RWU path, vehicle scenarios | ✓ |
 | M2b | QNX features and hardening in the VM | 12-04 | Feature test 12/12, `sg_tests` 101/101 (VM) | ✓ |
-| M3 | QNX on the Pi | **12-06 → 12-08** | `sg_tests` passes on the Pi; `start_stormguard.sh --sim` runs (PI-SIMCAR) | open |
-| M4 | Car on the test stand | 12-09 | AC-1 … AC-6; T12–T14 logged | open |
-| M5 | Car on the track | 12-10 | AC-7 … AC-9 | open |
-| M6 | Roadside unit and weather adaptation live | 12-11 | AC-10, AC-11; DS18B20 lag measured | open |
-| M7 | Timing on the Pi | 12-11 | AC-12 (PI-SIMCAR, then BENCH, twice) | open |
+| M3 | QNX on the Pi | **Pi day (12-05/06), by 12-08** | `sg_tests` passes on the Pi; `start_stormguard.sh --sim` runs (PI-SIMCAR) | open |
+| M4 | Car on the test stand | D (Digi-Key day, ≤ 12-10) | AC-1 … AC-6; T12–T14 logged | open |
+| M5 | Car on the track | D+1 | AC-7 … AC-9 | open |
+| M6 | Roadside unit and weather adaptation live | 12-07 (RWU), D+2 (on the car) | AC-10, AC-11; DS18B20 lag measured | open |
+| M7 | Timing on the Pi | 12-06 (PI-SIMCAR, BENCH 1), D (BENCH 2) | AC-12 (PI-SIMCAR, then BENCH, twice) | open |
 | M8 | Code freeze; docs final | 12-12 | All PENDING numbers filled or cut; `CLAUDE.md` removed | open |
 | M9 | Video recorded and edited | 12-12 → 12-13 | Under 3:00 (`demo/storyboard.md`) | open |
 | M10 | Devpost submitted | **12-13** | Form complete; Dec 14–15 slack | open |
@@ -254,7 +271,7 @@ Submission requirements:
 | Risk | Likelihood | Mitigation |
 |---|---|---|
 | QNX bring-up on the 1 GB Pi 5 (UART, Wi-Fi) differs from the notes | Medium | Fallback above; USB CDC for the Pico; Ethernet tether |
-| Parts late | Medium | Ordered Dec 4 from Canadian stock; the RWU and stand work need no track |
+| Digi-Key box late (motors, E-stop, ToF) | Medium | Pi, UART, RWU, line and DS18B20 work all run before it (§3); decision point Dec 9 if D would be after Dec 10 |
 | Line sensors weak on the floor | Medium | Poster-board track; per-channel calibration flags |
 | Film-freeze signature weaker on hardware | Medium | Characterise on the RWU first (`docs/CALIBRATION.md` §5) |
 | A/B only in simulation | Medium | One run on the chilled tile (AC-13) |
