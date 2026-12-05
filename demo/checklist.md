@@ -24,7 +24,7 @@
 ## During
 - [ ] ARM, **Line following**, low speed for the first lap
 - [ ] Each segment matches the storyboard; say "simulation" for any simulated footage
-- [ ] After the E-stop, wait for the 2 s hold before continuing
+- [ ] After the E-stop or a line-lost stop: release, then ARM and select the mode again (the car never restarts on its own)
 - [ ] Keep `runs/demo.sglog` for replay and as evidence
 
 ## After

@@ -38,7 +38,11 @@ probe) and streams it to the car, like a V2I roadside station. The car:
 * keeps its stopping distance at the assumed friction inside the free range
   measured by its distance sensor, so it brakes earlier for an obstacle on ice;
 * explains every decision on screen and in `/dev/stormguard/state`;
-* gets *more careful*, never blind, when weather data goes stale or missing.
+* gets *more careful*, never blind, when weather data goes stale or missing;
+* starts STOPPED and disarmed, also after a controller restart; any critical
+  fault (E-stop, link loss, line lost, operator lost) latches until the
+  operator re-arms, and manual driving from the console goes through the same
+  weather envelope, obstacle stop and limits as line following.
 
 Honest limits: nothing measures friction or detects black ice directly; hazards
 are inferred, and the friction values are assumptions per surface class.
@@ -101,11 +105,19 @@ road data. Hardware run on the chilled tile: **PENDING**.
   now inline, with a test that proves it.
 * **Weather is fallible.** Every channel is gated for range, staleness and
   spikes, and missing data raises caution instead of blocking control.
+* **A car that restarted itself.** An early version resumed driving on its
+  own once a fault cleared. Now critical stops latch, the car starts
+  disarmed, the MCU accepts only in-window sequence numbers (so a replayed
+  frame cannot re-arm the motors), and a fuzzer checks that no command text
+  arms the car without an explicit `arm`.
 
 ## Accomplishments
 
 * 102 unit test cases, 12 scenario tests and 12 exact-replay tests, clean under
   gcc, clang and ASan/UBSan; the same unit tests pass natively on QNX 8.0.
+* Seeded fuzz tests in every build, plus coverage-guided libFuzzer runs with
+  ASan and UBSan in CI on the frame decoder, operator commands, the scenario
+  parser and `/dev/stormguard` writes.
 * Faults shown live: weather unit unplugged, line lost, controller killed,
   controller hung, E-stop.
 

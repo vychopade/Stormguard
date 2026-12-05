@@ -19,8 +19,8 @@ matching acceptance criterion to have passed on hardware first (column
 | 4 | 0:58–1:18 | Console | Factors table with provenance; the explanation sentence; envelope panel with the reason | Explainable: every number has a source | AC-6 |
 | 5 | 1:18–1:38 | Car approaching the box on the straight, dry then icy | Range ahead, stopping distance, obstacle hold; on ice it brakes earlier | The same assumed friction limits speed and braking | AC-8 |
 | 6 | 1:38–1:52 | Hand unplugs the RWU USB | RWU `lost`, DEGRADED with the reason, conservative cap | Missing weather makes the car more careful, never blocks it | AC-10 |
-| 7 | 1:52–2:04 | Hand lifts the car off the track | Line lost → SAFE STOP within 300 ms | Guidance failure stops the car | AC-9 |
+| 7 | 1:52–2:04 | Hand lifts the car off the track | Short bounded search, then LINE LOST: stopped and disarmed within 0.9 s; Disarm/ARM shown | Guidance failure stops the car and stays stopped until the operator re-arms | AC-9 |
 | 8 | 2:04–2:16 | Terminal: `cat /dev/stormguard/state`, then `slay -s STOP sg-controld` (car on the stand), then `cat /dev/stormguard/processes` | Pico watchdog stops the wheels in 200 ms; supervisor reports "hung: no heartbeat", restarts the controller; `restarts=1`; the restarted controller comes up STOPPED and disarmed, then ARM + Line following | QNX isolation used, not just claimed: a hung process is detected and replaced while the MCU keeps the car safe | AC-3, features test |
-| 9 | 2:16–2:28 | Hand presses the E-stop while the wheels turn | Wheels stop at once; E-STOP latched; release → 2 s hold | Hardware E-stop, not software | AC-2 |
+| 9 | 2:16–2:28 | Hand presses the E-stop while the wheels turn | Wheels stop at once; E-STOP latched; after release nothing moves until ARM + a mode select | Hardware E-stop, not software; no automatic restart | AC-2 |
 | 10 | 2:28–2:50 | Benchmarks view; A/B table | Loop period p99/max idle and under `hogs` stress; predictive vs reactive overspeed | Measured QNX determinism and a measured benefit | AC-12, AC-13 |
 | 11 | 2:50–2:58 | Car parked, wide | Repository URL, licence | Open source | — |

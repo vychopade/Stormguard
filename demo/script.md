@@ -28,8 +28,8 @@ with margin."
 **6 (1:38)** "If the roadside unit goes offline, the car does not trust
 old data. It drops to a conservative limit and says why."
 
-**7 (1:52)** "If it loses the line, it stops within three hundred
-milliseconds."
+**7 (1:52)** "If it loses the line, it searches briefly, then stops and
+disarms in under a second. It stays stopped until I arm it again."
 
 **8 (2:04)** "Here is the car's state as a QNX file: any shell tool can
 read it. Now I freeze the control process. The Pico notices the missing
@@ -38,8 +38,9 @@ supervisor sees the heartbeat stop, kills the frozen process and starts a
 new one, which comes back in a safe stop. Each process runs as an
 unprivileged user and keeps only the abilities it needs."
 
-**9 (2:16)** "The E-stop cuts motor power in hardware. QNX sees it,
-latches, and only recovers after release."
+**9 (2:16)** "The E-stop cuts motor power in hardware. QNX sees it and
+latches. Releasing it is not enough: nothing moves until I arm the car and
+pick a mode."
 
 **10 (2:28)** "Under CPU load, the control loop at FIFO priority forty
 keeps its timing: p99 [X] microseconds, worst case [Y]. And against a
