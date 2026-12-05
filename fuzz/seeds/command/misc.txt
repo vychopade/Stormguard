@@ -1,0 +1,3 @@
+{"cmd":"set_demand","rpm":60}
+{"cmd":"disarm"}
+{"cmd":"reset_timing"}

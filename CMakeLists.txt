@@ -10,6 +10,7 @@ option(SG_BUILD_TESTS "Build unit and scenario tests" ON)
 option(SG_BUILD_SIM "Build the host simulator" ON)
 option(SG_SANITIZE "Build with ASan + UBSan" OFF)
 option(SG_WERROR "Treat warnings as errors" ON)
+option(SG_FUZZ "Build the libFuzzer targets in fuzz/ (clang)" OFF)
 
 set(SG_WARNINGS -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wno-sign-conversion
     -Wformat=2 -Wnull-dereference)
@@ -19,6 +20,11 @@ endif()
 
 if(SG_SANITIZE)
   add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer)
+  add_link_options(-fsanitize=address,undefined)
+endif()
+
+if(SG_FUZZ)
+  add_compile_options(-fsanitize=fuzzer-no-link,address,undefined -fno-omit-frame-pointer)
   add_link_options(-fsanitize=address,undefined)
 endif()
 
@@ -46,5 +52,8 @@ else()
   if(SG_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)
+  endif()
+  if(SG_FUZZ AND SG_BUILD_SIM)
+    add_subdirectory(fuzz)
   endif()
 endif()

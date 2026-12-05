@@ -82,3 +82,16 @@ jobs:
       - uses: actions/checkout@v4
       - run: command -v clang-tidy || (sudo apt-get update && sudo apt-get install -y clang-tidy)
       - run: scripts/validate_all.sh --quick --tidy
+
+  fuzz:
+    name: libFuzzer (decoder, commands, scenarios, demand writes), 60 s each
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y clang libclang-rt-18-dev
+      - run: scripts/fuzz.sh 60
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-crashes
+          path: build-fuzz/crashes/

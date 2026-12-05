@@ -47,6 +47,7 @@ cmake -S . -B build-asan -DSG_SANITIZE=ON && cmake --build build-asan -j && ctes
 scripts/check_qnx_syntax.sh            # type-check of QNX sources with stub headers (NOT a QNX build)
 python3 scripts/eval_policies.py       # predictive vs reactive A/B, writes benchmarks/policy_comparison.md
 scripts/validate_all.sh [--tidy] [--firmware]   # every check that runs without hardware, PASS/FAIL/SKIP summary
+scripts/fuzz.sh [seconds]              # libFuzzer + ASan/UBSan on the decoder, commands, scenarios, demand writes (clang)
 (cd dashboard && npm ci && npm test && npm run build)
 scripts/fetch_firmware_libs.sh && (cd firmware/pico && pio run -e car_vendored -e rwu_vendored)
 ```
