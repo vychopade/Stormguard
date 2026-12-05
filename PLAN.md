@@ -2,7 +2,7 @@
 
 The one place for what is done, what is left and when. It replaces
 `PROJECT_PLAN.md`, `PROGRESS.md`, `docs/HARDENING.md` and `docs/JUDGING.md`
-(merged 2026-12-05). Last updated 2026-12-05.
+(merged 2026-12-05). Last updated 2026-12-05 (software tasks done).
 
 **Deadline:** Tuesday 2026-12-15, 2:00 PM ET (12:00 noon in Edmonton).
 **Target:** submit on Sunday **2026-12-13**, keeping Dec 14 and the morning
@@ -24,7 +24,7 @@ actually run. Every number carries a label from
 |---|---|---|---|
 | Safety core and simulation | Estimator, hazard engine, envelope, supervisor, guidance, operating modes, controllers, MCU safety, protocol v3; 102 unit test cases, 12 scenarios, exact replay, fuzzing; clean under gcc, clang, ASan/UBSan | — | Lateral limit and DS18B20 lag are estimates until measured |
 | Predictive vs reactive | A/B harness on ground truth; car in freezing drizzle, roadside unit as built (no IR): overspeed 4850.9 → 1.5 rpm·s at 81 % of reactive safe mobility (SIM) | — | One run on the chilled tile (AC-13) |
-| QNX | Builds with SDP 8.0 (aarch64le, x86_64, `-Werror`); in the VM: `sg_tests` 101/101, feature test 12/12 (`/dev/stormguard`, supervisor crash and hang restarts, least privilege), timing and IPC measured (VM) | `/dev/stormguard` state/timing fields for the drive mode (§6.1) | Everything on the Pi: UART, timing (AC-12) |
+| QNX | Builds with SDP 8.0 (aarch64le, x86_64, `-Werror`); in the VM: `sg_tests` 101/101, feature test 12/12 (`/dev/stormguard`, supervisor crash and hang restarts, least privilege), timing and IPC measured (VM) | One VM run of the latest QNX changes on your PC (§6.1) | Everything on the Pi: UART, timing (AC-12) |
 | Console and bridge | Live, diagnostics, events, benchmarks; driving strip; QNX process table; one-command demo `scripts/demo.sh` | Refresh `docs/img/` with the driving strip | Bridge with a real RWU over USB |
 | Firmware | `car` (L298N) and `rwu` build | — | Never flashed; every pin, polarity and watchdog |
 | Hardware | All parts ordered 2026-12-04; step-by-step guides in `docs/hardware/` | — | Build, wire, test T0–T17, AC-1 … AC-11 |
@@ -113,7 +113,7 @@ runs, each labelled.
 | Scenarios | 12 scenarios (6 bench, 6 vehicle: track, obstacle, faults, freeze, manual, link faults), every `expect` line | pass | SIM |
 | Exact replay | `replay_*` ctest entries via `scripts/compare_runs.py`, including recorded RWU frames and operator commands | identical | SIM |
 | Predictive vs reactive | `policy_ab` ctest (`scripts/eval_policies.py --check`, ≥ 75 % of reactive safe mobility), with IR and with every scenario forced to no IR | pass; car in freezing drizzle, no IR: overspeed 4850.9 → 1.5 rpm·s at 81 % safe mobility | SIM |
-| Fuzzing | `tests/test_fuzz.cpp`: 400k random decoder bytes, every single-bit flip, truncated and oversized frames, random operator text (never arms) | pass | HOST |
+| Fuzzing | `tests/test_fuzz.cpp` (seeded, every build) and `scripts/fuzz.sh` (libFuzzer + ASan/UBSan, 4 targets, 30 s each, 2026-12-05) | pass, no crash or broken invariant | HOST |
 | QNX build | SDP 8.0 on the owner's Windows PC, CMake and `build_direct.sh`, aarch64le and x86_64, `-Werror`, 2026-12-04 | 0 warnings, all targets | — |
 | QNX unit tests | `sg_tests` in an x86_64 QNX 8.0 VM (VirtualBox, `mkqnximage`) | 101 test cases, 0 failed (`benchmarks/results/qnx-vm-hardening-2026-12-04.txt`) | VM |
 | QNX features | `scripts/qnx/qnx_features_test.sh 1000:1000` in the VM | 12 PASS / 0 FAIL: `/dev/stormguard` files, bad writes rejected, blocking event stream, all daemons at uid 1000 with abilities locked, `kill -9` restarts, a `SIGSTOP`ped controller detected as hung (294 ms) and restarted. The first run found 3 bugs, all fixed (`benchmarks/results/qnx-vm-features-2026-12-04.txt`) | VM |
@@ -143,14 +143,15 @@ What the hardening pass changed (2026-12-04), with its tests:
 
 ### 6.1 Software (no hardware needed)
 
-| Priority | Item | Note |
+| Priority | Item | State |
 |---|---|---|
-| P1 | `/dev/stormguard/state` and `timing` show drive mode, ARM, latch, `cpu_us`, `skipped_slots`, `process_cpu_pct` | Today only in the telemetry stream |
-| P1 | Refresh `docs/img/` with the driving strip and the QNX process table | From a real run, not injected data |
-| P1 | Run `start_stormguard.sh --sim` and the console's QNX process panel in the VM | Written 2026-12-04; not yet run on QNX |
-| P2 | Gamepad mapping on more controllers | Standard Gamepad API layout only |
-| P3 | libFuzzer or AFL in CI | Seeded fuzz tests cover the decoder and command parser today |
-| Backlog | Control-tick times in `.sglog` for exact hardware replays; ECCC alerts once their schema is verified; runtime config file | |
+| ✓ | `/dev/stormguard/state` shows drive mode, ARM, latch, requested/permitted and the binding limit; `timing` shows CPU per cycle, skipped slots, process CPU | Done 2026-12-05 (HOST test; the feature test now checks the safe start). Needs a QNX build |
+| ✓ | Coverage-guided fuzzing: libFuzzer + ASan/UBSan on the frame decoder, operator commands (never arms without `arm`), scenario parser and demand writes | Done 2026-12-05: `scripts/fuzz.sh`, 30 s per target clean here, CI job 60 s each |
+| ✓ | Devpost draft, storyboard, script and checklist follow latched stops and re-arming | Done 2026-12-05 |
+| ✓ | `scripts/screenshots.cjs` captures every console image from any running console | Done 2026-12-05; diagnostics image refreshed (SIM) |
+| P1 (owner's PC) | Rebuild with SDP 8.0 and run in the VM: `qnx_features_test.sh` (now 13 checks), `start_stormguard.sh --sim`, the console's QNX process panel | Written; not yet run on QNX. Then `screenshots.cjs` for a process-table image from QNX |
+| P2 | Gamepad mapping on more controllers | Standard Gamepad API layout only; needs controllers |
+| Backlog | Control-tick times in `.sglog` for exact hardware replays; ECCC alerts once their schema is verified; runtime config file | Not planned before submission |
 
 ### 6.2 Needs the hardware (nothing below has run)
 
