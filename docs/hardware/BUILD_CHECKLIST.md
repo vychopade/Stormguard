@@ -3,7 +3,8 @@
 One list from today to a car that has passed its safety gate. Tick items
 in order; each points to the guide with the details. Three stages, split
 by what you have in your hands. Written 2026-12-04; **nothing is ticked
-yet**.
+yet**. The parts list itself (quantities, connections, arrival
+checks) is [`HARDWARE_CHECKLIST.md`](HARDWARE_CHECKLIST.md).
 
 * **Stage 1:** no hardware needed (laptop and QNX VM only).
 * **Stage 2:** parts you already have or will have tomorrow: the Amazon.ca
@@ -11,7 +12,8 @@ yet**.
   kit, fuses, standoffs), the university breadboard and jumpers, and the
   local hardware-store items.
 * **Stage 3:** needs the remaining parts: **PiShop** (Pi 5, two Pico 2,
-  BME280, DS18B20, YL-69, cooler) and **Digi-Key** (FIT0450 motors,
+  BME280, DS18B20, YL-69, cooler; the Pi kit has its own cooler, 27 W
+  supply and microSD) and **Digi-Key** (FIT0450 motors,
   VL53L1X, STEMMA cables, E-stop + box, PC817, TVS, diodes, capacitor,
   fuse holder, resistor kit), expected Dec 5–9.
 

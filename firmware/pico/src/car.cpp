@@ -133,10 +133,11 @@ static int32_t enc_count(int i) {
 }
 
 // ------------------------------------------------------------------ core 0 state
-// FIT0450 stall current is ~2.8 A at 6 V (DFRobot), above the Motoron
-// M2T256's 1.8 A continuous rating (6.4 A peak for <1 s, Pololu). Neither
-// part limits current in hardware, so a stalled wheel is cut after 0.5 s
-// instead of the 1.5 s default; the 3 A slow fuse backs this up.
+// FIT0450 stall current is ~2.8 A at 6 V (DFRobot), above the L298's 2 A
+// continuous rating per bridge (3 A non-repetitive peak, ST datasheet) and
+// the Motoron M2T256's 1.8 A (car_motoron). Neither driver limits current
+// in hardware, so a stalled wheel is cut after 0.5 s instead of the 1.5 s
+// default; the 3 A time-lag fuse protects against short circuits.
 static sg::McuSafetyConfig car_safety_config() {
   sg::McuSafetyConfig c;
   c.stall_us = 500000;

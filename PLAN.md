@@ -68,16 +68,16 @@ These would cost days and add risk without raising the score:
 
 | Day | Hardware (owner) | Software | Exit |
 |---|---|---|---|
-| **Fri Dec 5** | Buy the local list; cut and drill the plates; test stand blocks; tape the track on poster board; power path part 1 (`BUILD_CHECKLIST.md` Stage 2) | Run `start_stormguard.sh --sim` and the QNX process panel in the VM; `/dev/stormguard` drive-mode fields | Chassis plates and track ready |
-| **Sat Dec 6** | Pi kit: write the QNX image, first boot, serial console on pins 8/10; flash both Picos; RWU on its breadboard (T1) | Deploy to the Pi; `sg_tests`, `qnx_features_test.sh`, `start_stormguard.sh --sim` on the Pi (PI-SIMCAR) | **M3** QNX on the Pi |
-| **Sun Dec 7** | Digi-Key box: motors, encoders, E-stop, logic wiring (`WIRING_GUIDE.md` order); T2–T11 | Fix whatever bring-up finds, with tests | Every component passes alone |
-| **Mon Dec 8** | Motor power; T12 E-stop, T13 command watchdog, T14 hardware watchdog **before any motion**; car on the stand under QNX | AC-12 PI-SIMCAR run 1 | **Fallback decision at end of day** (§10); T12–T14 logged |
-| **Tue Dec 9** | Stand: AC-1 … AC-6; line-sensor and wheel calibration into `car.args`; first slow laps | AC-12 BENCH runs; screenshots from the real car | **M4** |
-| **Wed Dec 10** | Track: AC-7 … AC-9, obstacle stops dry/wet/ice; manual driving; DS18B20 freezer lag test | Set `contact_lag_tau_s` from the measurement, re-run the A/B | **M5**; last day for non-fix changes |
-| **Thu Dec 11** | Chilled tile: AC-10, AC-11, AC-13; film each segment as soon as it passes (backup footage) | Score the hardware A/B; fill `docs/BENCHMARKS.md` | **M6, M7** |
-| **Fri Dec 12** | Rehearse the video once end to end | Fill every PENDING in `docs/DEVPOST.md`; §9 repository pass; code freeze 6 PM | **M8** |
-| **Sat Dec 13** | Record final takes; edit under 3:00; upload to YouTube | Submit on Devpost; check every link from a phone | **M9, M10 submitted** |
-| Sun Dec 14 – Tue Dec 15 noon | Slack only | Fixes to the submission text only | Deadline 12:00 Edmonton |
+| **Sat Dec 5** | Buy the local list; cut and drill the plates; test stand blocks; tape the track on poster board; power path part 1 (`BUILD_CHECKLIST.md` Stage 2) | Run `start_stormguard.sh --sim` and the QNX process panel in the VM; `/dev/stormguard` drive-mode fields | Chassis plates and track ready |
+| **Sun Dec 6** | Pi kit: write the QNX image, first boot, serial console on pins 8/10; flash both Picos; RWU on its breadboard (T1) | Deploy to the Pi; `sg_tests`, `qnx_features_test.sh`, `start_stormguard.sh --sim` on the Pi (PI-SIMCAR) | **M3** QNX on the Pi |
+| **Mon Dec 7** | Digi-Key box: motors, encoders, E-stop, logic wiring (`WIRING_GUIDE.md` order); T2–T11 | Fix whatever bring-up finds, with tests | Every component passes alone |
+| **Tue Dec 8** | Motor power; T12 E-stop, T13 command watchdog, T14 hardware watchdog **before any motion**; car on the stand under QNX | AC-12 PI-SIMCAR run 1 | **Fallback decision at end of day** (§10); T12–T14 logged |
+| **Wed Dec 9** | Stand: AC-1 … AC-6; line-sensor and wheel calibration into `car.args`; first slow laps | AC-12 BENCH runs; screenshots from the real car | **M4** |
+| **Thu Dec 10** | Track: AC-7 … AC-9, obstacle stops dry/wet/ice; manual driving; DS18B20 freezer lag test | Set `contact_lag_tau_s` from the measurement, re-run the A/B | **M5**; last day for non-fix changes |
+| **Fri Dec 11** | Chilled tile: AC-10, AC-11, AC-13; film each segment as soon as it passes (backup footage) | Score the hardware A/B; fill `docs/BENCHMARKS.md` | **M6, M7** |
+| **Sat Dec 12** | Rehearse the video once end to end | Fill every PENDING in `docs/DEVPOST.md`; §9 repository pass; code freeze 6 PM | **M8** |
+| **Sun Dec 13** | Record final takes; edit under 3:00; upload to YouTube | Submit on Devpost; check every link from a phone | **M9, M10 submitted** |
+| Mon Dec 14 – Tue Dec 15 noon | Slack only | Fixes to the submission text only | Deadline 12:00 Edmonton |
 
 ## 4. Milestones
 

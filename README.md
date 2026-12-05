@@ -124,7 +124,7 @@ pio run -e rwu_vendored -t upload        # Roadside Weather Unit Pico: BME280, D
 The roadside unit is built without an IR thermometer; the firmware detects
 one at boot (MLX90614 at 0x5A) and uses it only if fitted.
 
-Parts and prices: [`hardware/PURCHASING_GUIDE.md`](hardware/PURCHASING_GUIDE.md).
+Parts: [`hardware/PURCHASING_GUIDE.md`](hardware/PURCHASING_GUIDE.md) and [`docs/hardware/HARDWARE_CHECKLIST.md`](docs/hardware/HARDWARE_CHECKLIST.md).
 
 ## Building and testing the hardware
 

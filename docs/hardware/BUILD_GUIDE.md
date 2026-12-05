@@ -8,6 +8,7 @@ folder go deeper:
 | Document | Use it for |
 |---|---|
 | **BUILD_GUIDE.md** (this file) | What the system is, every part, tools, and the physical construction (test stand first, then mobile) |
+| [HARDWARE_CHECKLIST.md](HARDWARE_CHECKLIST.md) | **The authoritative parts list**: every part, quantity, connection, arrival check, verified vs assumed |
 | [BUILD_CHECKLIST.md](BUILD_CHECKLIST.md) | **Print this.** Chronological tick-list to use at the bench |
 | [WIRING_GUIDE.md](WIRING_GUIDE.md) | Every wire, pin to pin, with warnings |
 | [POWER_GUIDE.md](POWER_GUIDE.md) | Supplies, currents, grounding, power-on and shutdown order |
@@ -94,12 +95,15 @@ Source of truth for this: `docs/VEHICLE.md`, `hardware/PURCHASING_GUIDE.md`
 | 5 | `docs/VEHICLE.md` §5 kinematics: 80 mm wheel, 47:1, 48 CPR, 2256 counts, 12 V, 0.46 m/s | Stale (Pololu-motor era) | Corrected to 66 mm, 120:1, 3840 counts, 0.38 m/s at 110 rpm (matches `config.hpp` and `car.cpp`) |
 | 6 | Test stand: "two wood blocks ≥ 5 cm" (`hardware/BUILD_GUIDE.md`, `ASSEMBLY.md`) | The lower plate sits about 5–6.5 cm above the floor (estimate), so 5 cm blocks may not lift the wheels | Block height = measured ride height + ≥ 15 mm (§8) |
 | 7 | `docs/CALIBRATION.md` §6 (DRV8874 current limit) | Applies to the old single-wheel bench, not the car | Marked as not applicable to the car |
-| 8 | `PURCHASING_GUIDE.md` §4 mentions a 6 V average-voltage cap "from VIN" | Exists only in the unordered Motoron build | `POWER_GUIDE.md` §2.1 states the L298N build has no voltage readout or cap |
+| 8 | `PURCHASING_GUIDE.md` §4 (now archived) mentions a 6 V average-voltage cap "from VIN" | Exists only in the unordered Motoron build | `POWER_GUIDE.md` §2.1 states the L298N build has no voltage readout or cap |
 | 9 | AC-12 says "under `hogs` CPU stress"; `hogs` is QNX's CPU-usage *display*; the load is `sg-load` | Wording | `BENCHMARKING.md` uses `sg-load`; `hogs` only to show the load |
 | 10 | `scripts/bench/run_matrix.sh` starts `sg-controld` without `--vehicle` (bench profile) | With the car Pico it commands only the left wheel at 60 rpm | Run it with the car **on the stand**; timing is still valid (`BENCHMARKING.md` §2) |
 | 11 | Stale-weather timeouts: AC-10 says "> 5 s", docs say "2 s" | Both partly right | Wetness/IR stale after 2 s, air and DS18B20 after 3 s (`config.hpp`); AC-10 allows 5 s |
 | 12 | ToF mounted ~10 cm high with a 27° cone may see the floor ~40 cm ahead (geometry estimate) | False "obstacle" stops | Test T7 floor check; tilt up 5–10°; obstacle box ≥ 20 cm tall |
 | 13 | RP2350 erratum E9 (input leakage) vs the 10 kΩ enable pull-downs | Worst-case 1.2 V at EN while the Pico is in reset: still "low" for the L298 | Measured in T9; 4.7 kΩ if > 0.8 V |
+| 14 | `PURCHASING_GUIDE.md` §1–§7 still described the Motoron, Pololu, RobotShop/Hiwonder chassis, DFR0022 sensors, a VIN voltage cap and env `car_l298n` | Contradicted §0 (as ordered) | Moved to `hardware/archive/` (2026-12-05); `HARDWARE_CHECKLIST.md` is the one list |
+| 15 | E-stop box written as "A22NZ-A-B101Y" | No such part; the Digi-Key part is A22NZ-A-B01Y (80 × 80 × 60 mm, listed for A22N) | Corrected; fit of the A22E checked on arrival |
+| 16 | The Pi 5 starter kit already contains an Active Cooler, a 27 W supply, a 64 GB microSD and a reader (PiShop page, read 2026-12-05) | Second cooler ordered; power bank assumed for desk work | Separate cooler is a spare; use the 27 W supply off the track |
 
 ### 1.5 Pins, voltages and interfaces (verified against the code)
 
@@ -115,6 +119,10 @@ USB CDC (RWU → laptop), TCP 7600 (telemetry) and 7601 (RWU frames).
 
 ## 2. Complete hardware inventory
 
+Detailed specifications per part. The authoritative list of parts and
+quantities is [`HARDWARE_CHECKLIST.md`](HARDWARE_CHECKLIST.md); if the two
+ever disagree, the checklist wins.
+
 **Legend.** *Solder*: "no" means the part can be used with jumpers, Wagos
 or screw terminals as bought. *Essential*: needed for the car to drive
 safely or for the demo's weather story.
@@ -125,7 +133,7 @@ safely or for the demo's weather story.
 |---|---:|---|---|---|---|---|---|---|
 | Raspberry Pi 5 **1 GB** (PiShop starter kit) | 1 | QNX 8.0 computer: control, telemetry, `/dev/stormguard` | 5 V USB-C (5.1 V 3 A rec.) | UART to Pico, Wi-Fi | USB-C from power bank; F-M jumpers on pins 6/8/10; micro-USB cable to Pico | no | yes | PiShop |
 | microSD card (in the kit, 🔍) | 1 | QNX boot image | — | — | card reader on the laptop if needed | no | yes | Pi kit |
-| Raspberry Pi Active Cooler | 1 | Cooling (QNX fan control not verified; heatsink works passively) | 5 V fan header | fan header | own lead | no | recommended | PiShop |
+| Raspberry Pi Active Cooler (one is in the Pi kit; the separately ordered one is a spare) | 1 | Cooling (QNX fan control not verified; heatsink works passively) | 5 V fan header | fan header | own lead | no | recommended | PiShop |
 | Raspberry Pi **Pico 2 with header** (RP2350) | 1 | Car I/O + safety MCU | 5 V USB in, 3.3 V logic | UART, I²C, ADC, PWM, GPIO | micro-USB **data** cable to the Pi | no (headers fitted) | yes | PiShop |
 | L298N dual H-bridge module (red, from the SazkJere set) | 1 | Motor driver | VS 6–8.4 V here (≤ 12 V with its 5 V jumper on); logic 5 V from its own regulator | PWM (ENA/ENB) + 4 direction inputs | screw terminals (power, motors); header pins (F-M jumpers) | no | yes | Amazon |
 | DFRobot **FIT0450** TT gearmotor with encoder (6 V, 160 rpm, 120:1) | 2 | Rear drive wheels + wheel speed | motor 3–7.5 V; encoder 4.5–7.5 V | 2 motor wires; quadrature A/B | 2-pin motor cable, 4-pin encoder cable (🔍 far ends) | no | yes | Digi-Key |
@@ -134,7 +142,7 @@ safely or for the demo's weather story.
 | Adafruit **3967** VL53L1X ToF | 1 | Forward range (obstacles) | 3.3 V here (3–5 V) | I²C (0x29) | STEMMA QT → Adafruit 4209 cable | no | yes | Digi-Key |
 | Adafruit **4209** STEMMA QT to male header cable, 150 mm | 2 | ToF and BME280 to breadboards | — | — | — | no | yes | Digi-Key |
 | Omron **A22E-M-01** 40 mm push-lock E-stop, 1 NC | 1 | Hardware motor-power cut | battery voltage | NC contact | screw terminals; red hook-up wire | no | yes | Digi-Key |
-| Omron **A22NZ-A-B101Y** one-hole control box | 1 | Holds the E-stop on the deck | — | — | M3 screws to the plate | no | yes | Digi-Key |
+| Omron **A22NZ-A-B01Y** one-hole control box (80 × 80 × 60 mm) | 1 | Holds the E-stop on the deck | — | — | M3 screws to the plate | no | yes | Digi-Key |
 | Sharp **PC817X2NSZ9F** optocoupler | 1 (+1) | E-stop / motor-power sense, isolated | LED 6–7 mA; output 3.3 V | digital | breadboard | no | yes | Digi-Key |
 | 1N4148 diode (DO-35, 1N4148-TAP) | 1 (+1) | Reverse protection for the PC817 LED | — | — | breadboard | no | yes | Digi-Key |
 | Vishay **P6KE12A** TVS diode | 1 (+1) | Clamps motor-side voltage spikes | 10.2 V stand-off | — | legs into Wagos | no | yes | Digi-Key |
@@ -243,7 +251,7 @@ custom motor clips. Not worth it here.
 | Constraint | Size | Result |
 |---|---|---|
 | Two FIT0450 end to end under the plate (encoders inward) | ~2 × 70 mm (estimate) | plate ≥ 140 mm wide |
-| Upper deck: breadboard 165 × 55, Pi in case ~95 × 65, E-stop box ~70 × 70 (estimates) | ~250 cm² + cable room | 250 × 150 mm |
+| Upper deck: breadboard 165 × 55, Pi in case ~95 × 65, E-stop box 80 × 80 (seller dimensions; others estimates) | ~250 cm² + cable room | 250 × 150 mm |
 | Lower deck: 2 holders ~60 × 47, power bank ~140 × 70, L298N ~43 × 43, Wagos + fuse ~70 × 40 | ~230 cm² | 250 × 150 mm |
 | Line-sensor look-ahead: ≥ 150 mm ahead of the axle (simulator value) | axle 40 mm from the rear | sensors at ~240 mm from the rear = 200 mm ahead |
 
