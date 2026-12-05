@@ -72,3 +72,25 @@ TEST("devtext: demand writes accept echo output and reject anything else") {
   CHECK(!r.ok && r.command.empty());
   CHECK(devtext::parse_reset_timing().command == "{\"cmd\":\"reset_timing\"}");
 }
+
+TEST("devtext: car state shows drive mode, ARM and latch; timing shows CPU and skipped slots") {
+  static CoreConfig cfg;
+  apply_vehicle_profile(cfg);
+  static ControlCore core(cfg, DataSource::Hardware);
+  core.tick(from_ms(20));
+  static Snapshot s;
+  core.fill_snapshot(s);
+  const std::string t = devtext::state(s);
+  CHECK(has_line(t, "drive_mode=stopped"));
+  CHECK(has_line(t, "armed=0"));
+  CHECK(has_line(t, "latch=startup"));
+  CHECK(t.find("permitted_pct=") != std::string::npos);
+  CHECK(t.find("binding=") != std::string::npos);
+  const std::string tm = devtext::timing(s);
+  CHECK(has_line(tm, "skipped_slots=0"));
+  CHECK(has_line(tm, "process_cpu_pct=none"));  // not measured: none, never 0
+  CHECK(has_line(tm, "cpu_us=none"));
+  core.set_process_cpu(2.5f);
+  core.fill_snapshot(s);
+  CHECK(has_line(devtext::timing(s), "process_cpu_pct=2.5"));
+}

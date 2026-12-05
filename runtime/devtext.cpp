@@ -54,6 +54,14 @@ std::string state(const Snapshot& s) {
     line(o, "rwu=%s", s.car.rwu.alive ? "alive" : "lost");
     line(o, "speed_mps=%.3f", static_cast<double>(s.car.speed_mps));
     line(o, "limiter=%s", static_cast<const char*>(s.car.guidance.limiter));
+    const DriveState& d = s.drive;
+    line(o, "drive_mode=%s", drive_mode_name(d.op.mode));
+    line(o, "armed=%d", d.op.armed ? 1 : 0);
+    line(o, "latch=%s", latch_cause_name(d.op.latch));
+    line(o, "requested_pct=%.0f", static_cast<double>(d.requested_pct));
+    line(o, "permitted_pct=%.0f", static_cast<double>(d.permitted_pct));
+    line(o, "binding=%s", static_cast<const char*>(d.binding));
+    if (d.restriction[0]) line(o, "restriction=%s", d.restriction);
   }
   line(o, "explanation=%s", a.explanation);
   return o;
@@ -99,7 +107,9 @@ std::string timing(const Snapshot& s) {
   line(o, "measured=%d", t.measured ? 1 : 0);
   line(o, "cycles=%llu", static_cast<unsigned long long>(t.cycles));
   line(o, "deadline_misses=%llu", static_cast<unsigned long long>(t.deadline_misses));
+  line(o, "skipped_slots=%llu", static_cast<unsigned long long>(t.skipped_slots));
   line(o, "deadline_us=%lld", static_cast<long long>(t.deadline));
+  num_or_none(o, "process_cpu_pct", t.process_cpu_pct >= 0.0f, static_cast<double>(t.process_cpu_pct), 1);
   const auto row = [&](const char* name, const LatencyStats::Summary& x) {
     if (x.n == 0) {
       line(o, "%s_us=none", name);
@@ -113,6 +123,7 @@ std::string timing(const Snapshot& s) {
   row("exec", t.exec);
   row("sensor_to_decision", t.sensor_to_decision);
   row("decision_to_tx", t.decision_to_tx);
+  row("cpu", t.cpu);
   return o;
 }
 

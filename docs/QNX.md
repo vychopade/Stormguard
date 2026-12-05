@@ -84,9 +84,9 @@ dropping to uid 1000 after it has opened what it needs. Then, from any
 shell on the target:
 
 ```sh
-cat /dev/stormguard/state        # mode, surface class, speed cap, reason
+cat /dev/stormguard/state        # mode, surface class, speed cap, reason; drive mode, ARM, latch, binding limit
 cat /dev/stormguard/envelope     # assumed friction, caps, what drives them
-cat /dev/stormguard/timing       # wake latency, deadline misses (measured=1 on QNX)
+cat /dev/stormguard/timing       # wake latency, CPU per cycle, skipped slots, misses (measured=1 on QNX)
 cat /dev/stormguard/processes    # pid, restarts, hangs, last exit, per process
 cat /dev/stormguard/events       # blocks; prints each mode change as it happens
 echo 60 > /dev/stormguard/demand_rpm    # range-checked; "fast" or 500 → EINVAL

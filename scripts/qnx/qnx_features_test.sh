@@ -34,6 +34,8 @@ show "ls -l /dev/stormguard"
 show "cat /dev/stormguard/state"
 cat /dev/stormguard/state > /tmp/state.txt 2>&1
 grep -q '^mode=' /tmp/state.txt && pass "state has mode=" || fail "state unreadable"
+grep -q '^drive_mode=stopped' /tmp/state.txt && grep -q '^armed=0' /tmp/state.txt \
+  && pass "car starts STOPPED and disarmed (drive_mode, armed in state)" || fail "state lacks drive_mode=stopped / armed=0"
 show "cat /dev/stormguard/envelope"
 show "cat /dev/stormguard/timing"
 grep -q '^measured=1' /dev/stormguard/timing && pass "timing measured on QNX" || fail "timing not measured"
