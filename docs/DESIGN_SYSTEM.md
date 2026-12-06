@@ -1,121 +1,101 @@
 # Console design system
 
-The StormGuard console is used beside a test track and recorded for a
-video. It should read like a well-made instrument with a person's voice:
-one clear answer at the top, the evidence underneath, and the plumbing
-further down for whoever wants it. It should not look like a generic
-dark dashboard of equal-weight boxes.
+The StormGuard console is a supervisory HMI for a small vehicle: used beside
+the track and recorded for the demo video. It follows the conventions of
+industrial and automotive monitoring tools rather than web dashboards:
 
-Redesigned on 2026-12-04 (before: `docs/img/console-before-redesign.png`).
+* a fixed screen where every region is always in the same place;
+* neutral greys while everything is normal, so that colour means something;
+* an annunciator strip that answers "is anything wrong?" at a glance;
+* alarms that say what happened and what the operator should do.
+
+Revised 2026-12-06 (industrial HMI pass). The previous editorial layout is
+kept as `docs/img/console-before-redesign.png`.
 
 ## Principles
 
-1. **One answer first.** The top of the live view answers three questions
-   in order, in large type: what mode is the car in, what does it think the
-   road is doing and why, and what speed is it allowing. Everything else is
-   supporting evidence and gets less visual weight.
-2. **Show only what the runtime sent.**
-   * A missing value is an em dash (—), never 0 or a placeholder.
-   * Timing that was not measured says "not measured".
-   * Simulated data is labelled "Simulated" in the top bar on every view.
-   * Copy never claims an effect the telemetry does not show (for example
-     "the car has already slowed" is not written; the speed limit is shown
-     and the viewer can see it).
-3. **Quiet when nominal.** Healthy values are written in plain text with no
-   glyph or colour ("ok", "armed", "path clear"). Only states that need
-   attention get colour, and then always with a shape and words:
+1. **Colour is for abnormal states.** Normal values are plain text with no
+   glyph ("OK", "armed", "path clear"). Warning, serious and critical states
+   use colour, always with a shape and words, never colour alone:
 
-   | Status | Icon |
-   |---|---|
-   | warn | triangle |
-   | serious | diamond |
-   | crit | octagon |
+   | Status | Glyph | Used for |
+   |---|---|---|
+   | warn | triangle | stale data, degraded sensor, roadside unit silent |
+   | serious | diamond | restricted mode, latched stop, no motor power |
+   | crit | octagon | E-stop, link lost, driver fault, disconnected, severe modes |
 
-   The ok (check) glyph still exists for the mode/hazard headline when
-   Normal/Clear, so the hero never loses its icon.
-4. **Rules and whitespace, not boxes.** Regions are separated by 1 px rules
-   and space. No cards, shadows (except the chart tooltip), gradients,
-   glassmorphism or emoji.
-5. **Write like a person.** Sentence case, full sentences in the hero and
-   notes, no uppercase tracked labels, no abbreviations like `RSTR`.
-   Display-only tidying turns `->` into → and `0.6 C` into `0.6 °C`; the
-   telemetry text itself is unchanged.
+   Green (the check glyph) appears only on the supervisor and road-surface
+   readouts in Normal / Clear, so the headline never loses its icon.
+2. **Show only what the runtime sent.** A missing value is an em dash (—).
+   Timing that was not measured says "not measured". Simulated data carries
+   a SIMULATION tag in the top bar on every view. Hazards are labelled
+   "inferred"; μ is labelled an assumption.
+3. **Never look live when it is not.** When telemetry is stale or the bridge
+   or controller is disconnected, the last values stay on screen but are
+   desaturated, the annunciator cells (except Telemetry) fade, and the banner
+   says the values are frozen and at what time.
+4. **No decoration.** Square corners (2 px on controls only), 1 px rules on a
+   shared grid, no gradients, glows, shadows, cards, animations or emoji.
+5. **Plain engineering language.** Sentence case for content, short
+   uppercase titles on panel header bars only, units always shown with a
+   space (`-0.8 °C`, `37 rpm`). Display-only tidying turns `->` into → and
+   `0.6 C` into `0.6 °C`; the telemetry text itself is unchanged.
+
+## Screen layout (live view, designed for 1600 × 1000 without page scroll)
+
+| Region | Content |
+|---|---|
+| Top bar, 40 px | Wordmark, view tabs, runtime, clock, data-source tag, theme |
+| Annunciator strip | Supervisor, road surface, drive (mode · armed), E-stop, MCU link, motor driver, roadside unit, sensors (n/m OK), telemetry (live / stale / no controller / no bridge), real-time loop (deadline misses or "not measured"). A cell that needs attention gets a 3 px top bar, a tinted background, a glyph and coloured text; E-stop pressed fills solid red |
+| Alarm banner | The most severe active alarm with its operator action; "+N more" lists the rest. E-stop is a solid red banner |
+| Left column, 320 px | Supervisor mode (readout, set by, pending, recovery hold, full seven-step ladder with the active step filled); road surface (inferred class, explanation, freeze prediction, risk and confidence gauges, the readings behind them); speed envelope (weather cap, output permitted, μ, acceleration limit); risk contributors table |
+| Centre | Driving strip (mode select, Arm, manual pad, requested vs permitted); surface temperature trend; wheel speed against the allowed speed; small multiples for wetness, risk with mode strip, range ahead |
+| Right column, 320 px | Vehicle, drive output, real-time loop, sensor channels, weather forecast, MCU link, simulation controls (simulation only) |
+| Bottom, 170 px | Event journal: time, severity, source code, message; critical rows tinted |
+
+Columns scroll independently; the page never scrolls. Below 1280 px the
+right column moves under the charts and the annunciator wraps; below 720 px
+everything stacks.
 
 ## Tokens (`dashboard/src/styles.css`)
 
 | Group | Tokens | Notes |
 |---|---|---|
-| Surfaces | `--bg`, `--panel`, `--panel-raised`, `--rule`, `--rule-strong` | Dark is warm graphite, light is paper. Each theme is tuned separately |
-| Text | `--text-1` (primary), `--text-2` (secondary), `--text-3` (labels, axes) | |
-| Accent | `--accent`, `--accent-weak` | Focus rings and selection only. Selected tab and sliders use `--text-1` |
-| Status | `--ok`, `--warn`, `--serious`, `--crit` and `-weak` variants | Reserved for state. Never used as a data series |
-| Data series | `--s1` blue, `--s2` orange, `--s3` green, `--s-neutral` | Fixed order, never cycled. At most 4 per chart; references and limits use the neutral |
-| Factor ramp | `--k0`…`--k3` | Four steps of one neutral, for the risk breakdown bar |
-| Type | IBM Plex Serif (headlines, section titles), IBM Plex Sans (UI and numbers, tabular figures), IBM Plex Mono (commands and event codes only) | Sizes 12 / 13 / 14 / 16 / 22 / 28 / 46 px |
-| Spacing | 4 px grid: `--sp-1`…`--sp-6` = 4, 8, 12, 16, 24, 32 | Page gutter 32 px (16 px on phones) |
-| Radius | 3 px | Controls; bars are fully rounded |
-
-## Layout
-
-* Top bar, 52 px: serif wordmark, view tabs, runtime, clock, data source
-  (dot + word) and theme switch. The mode appears here only on non-live
-  views, because the live view's hero already shows it.
-* Live view, first screen (fits 1600 × 1000 without scrolling):
-  * **hero band:** mode (46 px serif word, status glyph, a seven-segment
-    mode ladder from Normal to E-stop, one sentence on since when and why);
-    road surface (hazard, the core's explanation, the freeze prediction);
-    speed limit (the envelope cap as a large number, a bar against the
-    requested speed, one sentence with the assumed μ and its reason);
-  * **charts:** surface temperature (largest), wheel speed against the
-    allowed speed (shaded), then three small multiples: wetness, risk with
-    mode strip, range ahead;
-  * **why column (360 px):** the risk number, one stacked bar showing how
-    the factors add up to it, the factor list with value and provenance,
-    and the readings behind it.
-* Below the fold, "The car, in detail": car, drive, safety envelope,
-  sensors, MCU link, forecast and simulation controls on a responsive
-  grid, then "What happened", the event timeline.
-* Below 1280 px the why column moves under the charts; below 720 px
-  everything is one column.
-* Diagnostics, Events and Benchmarks are document-style pages on the same
-  rules-and-whitespace grid.
+| Surfaces | `--bg`, `--panel`, `--panel-raised`, `--head` (panel title bars), `--rule`, `--rule-strong` | Cool neutral greys; dark and light tuned separately |
+| Text | `--text-1`, `--text-2`, `--text-3` | Labels and axes use `--text-3` |
+| Accent | `--accent` | Interaction only: selected tab, selected drive mode, sliders, focus |
+| Status | `--ok`, `--warn`, `--serious`, `--crit`, `-weak` tints, `--on-crit` | Reserved for state, never a data series |
+| Data series | `--s1` blue, `--s2` violet, `--s3` cyan, `--s-neutral` | Chosen not to collide with any status hue. Fixed order, at most four per chart; references and limits use the neutral |
+| Type | IBM Plex Sans (UI and numbers, tabular figures), IBM Plex Mono (event codes, provenance, commands) | 11 / 12 / 13 / 15 / 20 / 24 px |
+| Spacing | 4 px grid, `--sp-1`…`--sp-5` = 4, 8, 12, 16, 24 | |
 
 ## Charts (uPlot)
 
-* One y-axis per chart, never two. Different units go in different charts.
-* Fixed 180 s window with a shared time axis, so the charts line up vertically.
-* The primary series is 2–2.5 px; secondary series (IR, contact, per-wheel)
-  are 1–1.25 px so the eye follows the one that matters. References are
-  1.25 px dashed neutral. Limits (envelope cap, mode cap) are a thin neutral
-  line with a light fill underneath ("allowed"). Thresholds (0 °C,
-  wet on/off) are dashed rules with a small label at the right edge.
-* The risk chart has a 5 px mode strip along its baseline, coloured by mode
-  status, so mode changes line up with the signals that caused them.
-* A legend with current values sits above every chart, with a short
-  italic note where the encoding needs one ("dashed line is freezing").
-* No vertical grid lines; light horizontal ones only. A crosshair tooltip
-  lists every series value and the mode at that instant.
-* Gaps are drawn as gaps. A stale or invalid channel is not interpolated.
+* One y-axis per chart; different units go in different charts.
+* Fixed 180 s window with a shared time axis and a shared crosshair.
+* Primary series 2–2.5 px, secondary 1–1.25 px, references dashed neutral.
+  Limits (envelope cap, mode cap) are a thin neutral line with a light fill
+  ("allowed"). Thresholds (0 °C, wet on/off) are dashed rules with a label.
+* The risk chart has a mode strip along its baseline, coloured by mode.
+* Horizontal grid only. Gaps are drawn as gaps; stale channels are not
+  interpolated.
 
 ## States that must look right
 
-Checked with Playwright screenshots after the 2026-12-04 redesign
-(`docs/img/console-*.png`, vehicle freeze scenario) unless marked otherwise:
+Checked 2026-12-06 with Playwright screenshots (`docs/img/console-*.png`,
+`sg-sim scenarios/vehicle_freeze.scn --speed 4`, 1600 × 1000):
 
-| State | What the screen shows | Checked |
+| State | How it was produced | Screen |
 |---|---|---|
-| Normal, restricted and severe modes | hero word, glyph, ladder segment | 2026-12-04 |
-| Waiting for runtime (no data yet) | serif headline, instructions, "No data" | 2026-12-04 |
-| Runtime disconnected after data | red banner; values frozen and stated as frozen | 2026-12-04 |
-| No telemetry for over 2 s | amber banner | not re-checked after redesign |
-| Simulation | amber "Simulated"; simulation controls below the fold | 2026-12-04 |
-| Replay | read-only drive controls | not re-checked after redesign |
-| Benchmarks with no results | an explanation of how to produce them, no example numbers | not re-checked after redesign |
-| Light and dark themes, phone width (390 px) | | 2026-12-04 |
+| Normal | first seconds of the scenario | `console-live-normal.png` |
+| Restricted, icing possible (dark, light) | about t 2:04 | `console-live-dark.png`, `console-live-light.png` |
+| Telemetry stale | runtime process paused with SIGSTOP for 3.5 s | `console-stale.png` |
+| Fault: MCU link lost, stop latched | simulation fault `link disconnect 30 s` | `console-fault.png` |
+| Emergency stop | simulated E-stop button | `console-estop.png` |
+| Controller disconnected, values frozen | runtime killed | `console-disconnected.png` |
+| Waiting for a runtime | bridge only | `console-waiting.png` |
+| Phone width (390 px) | | `console-live-phone.png` |
+| Diagnostics, events, benchmarks views | | `console-diagnostics.png`, `console-events.png`, `console-benchmarks.png` |
 
-## Writing
-
-* Sentence case.
-* Units always shown, with a space before them (`-0.8 °C`, `37 rpm`).
-* Event text states what changed and why (`restricted → severe (hazard)`).
-* Notes explain encodings in a few plain words, not a legend of jargon.
+Not re-checked after this pass: replay (read-only controls) and "bridge
+unreachable" (same banner path as controller disconnected, different text).

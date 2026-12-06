@@ -1,7 +1,7 @@
 import type { State } from '../store';
 import { HISTORY_S } from '../store';
 import { Chart } from '../components/Chart';
-import { CarPanel, EnvelopePanel, EventTable, ForecastPanel, Hero, LinkPanel, SensorsPanel, SimPanel, VehiclePanel, WhyPanel } from '../components/panels';
+import { CarPanel, EnvelopePanel, EventTable, FactorsPanel, ForecastPanel, HazardPanel, LinkPanel, ModePanel, SensorsPanel, SimPanel, TimingPanel, VehiclePanel } from '../components/panels';
 import { MODE_STATUS, fmt } from '../util';
 import { DriveStrip } from '../components/DriveStrip';
 import type { Mode } from '../types';
@@ -34,7 +34,7 @@ function ChartPanel({ title, unit, note, legend, size, children }: { title: stri
   );
 }
 
-export function Live({ s, themeKey }: { s: State; themeKey: string }) {
+export function Live({ s, themeKey, frozen }: { s: State; themeKey: string; frozen?: boolean }) {
   const tm = s.latest!;
   const S = s.series;
   const last = (a: (number | null)[]) => (a.length ? a[a.length - 1] : null);
@@ -42,11 +42,15 @@ export function Live({ s, themeKey }: { s: State; themeKey: string }) {
   const readOnly = tm.source === 'replay';
   const car = tm.car != null;
   return (
-    <div class="live">
-      <div class={`fold${tm.drive ? ' with-drive' : ''}`}>
-        <Hero tm={tm} />
+    <div class={`hmi${frozen ? ' frozen' : ''}`}>
+      <div class="col left">
+        <ModePanel tm={tm} />
+        <HazardPanel tm={tm} />
+        <EnvelopePanel tm={tm} />
+        <FactorsPanel tm={tm} />
+      </div>
+      <div class="col center">
         {tm.drive && <DriveStrip tm={tm} readOnly={readOnly} />}
-        <div class="stage">
           <div class={`charts${car ? ' with-car' : ''}`}>
             <ChartPanel
               size="lg"
@@ -175,24 +179,24 @@ export function Live({ s, themeKey }: { s: State; themeKey: string }) {
               )}
             </div>
           </div>
-          <WhyPanel tm={tm} />
-        </div>
       </div>
-      <div class="details">
-        <h2 class="band-title">The car, in detail</h2>
-        <div class="detail-grid">
-          {car && <CarPanel tm={tm} />}
-          <VehiclePanel tm={tm} readOnly={readOnly} />
-          <EnvelopePanel tm={tm} />
-          <SensorsPanel tm={tm} />
-          <LinkPanel tm={tm} />
-          <ForecastPanel tm={tm} gw={s.gateway} />
-          {tm.source === 'simulation' && <SimPanel tm={tm} />}
-        </div>
-        <h2 class="band-title">
-          What happened <span class="aside">{s.events.length} events, newest first</span>
+      <div class="col right">
+        {car && <CarPanel tm={tm} />}
+        <VehiclePanel tm={tm} readOnly={readOnly} />
+        <TimingPanel tm={tm} />
+        <SensorsPanel tm={tm} />
+        <ForecastPanel tm={tm} gw={s.gateway} />
+        <LinkPanel tm={tm} />
+        {tm.source === 'simulation' && <SimPanel tm={tm} />}
+      </div>
+      <div class="journal-row">
+        <h2 class="section-title">
+          <span>Event journal</span>
+          <span class="aside">{s.events.length} events · newest first</span>
         </h2>
-        <EventTable events={s.events} limit={40} compact />
+        <div class="journal-body">
+          <EventTable events={s.events} limit={60} />
+        </div>
       </div>
     </div>
   );

@@ -86,8 +86,12 @@ export class Store {
   }
 
   ingest(msg: any) {
-    this.state.lastMessageAt = performance.now();
-    if (msg.type === 'telemetry') this.addTelemetry(msg as Telemetry);
+    // Only telemetry counts for staleness: the bridge's own gateway and
+    // process messages keep arriving while the controller is silent.
+    if (msg.type === 'telemetry') {
+      this.state.lastMessageAt = performance.now();
+      this.addTelemetry(msg as Telemetry);
+    }
     else if (msg.type === 'event') this.addEvent(msg as EventT);
     else if (msg.type === 'gateway') {
       this.state.gateway = msg as Gateway;
@@ -97,6 +101,7 @@ export class Store {
       this.state.series = emptySeries();
       this.state.events = [];
       for (const t of msg.telemetry as Telemetry[]) this.addTelemetry(t);
+      if ((msg.telemetry as Telemetry[]).length) this.state.lastMessageAt = performance.now();
       for (const e of msg.events as EventT[]) this.addEvent(e);
     }
     this.emit();

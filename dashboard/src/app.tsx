@@ -4,10 +4,10 @@ import { Live } from './views/Live';
 import { Diagnostics } from './views/Diagnostics';
 import { Events } from './views/Events';
 import { Benchmarks } from './views/Benchmarks';
-import { StatusIcon } from './components/StatusIcon';
-import { MODE_LABEL, MODE_STATUS, fmtClock } from './util';
+import { Annunciator, AlarmBanner, alarms, linkState } from './components/Annunciator';
+import { fmtClock } from './util';
 
-const SOURCE_LABEL: Record<string, string> = { simulation: 'Simulated', replay: 'Replay', hardware: 'Live car', none: 'No data' };
+const SOURCE_LABEL: Record<string, string> = { simulation: 'SIMULATION', replay: 'REPLAY', hardware: 'HARDWARE', none: 'NO DATA' };
 
 type View = 'live' | 'diagnostics' | 'events' | 'benchmarks';
 type Theme = 'dark' | 'light';
@@ -68,37 +68,16 @@ export function App() {
 
   const tm = s.latest;
   const gw = s.gateway;
-  const stale = s.connected && tm != null && now - s.lastMessageAt > 2000;
-  const runtimeDown = s.connected && tm != null && gw != null && !gw.runtime_connected;
-
-  let banner: preact.ComponentChildren = null;
-  if (!s.connected)
-    banner = (
-      <div class="banner crit" role="alert">
-        <StatusIcon status="crit" /> Bridge unreachable. Reconnecting every second{tm ? '; values below are frozen at the last update' : ''}.
-      </div>
-    );
-  else if (runtimeDown)
-    banner = (
-      <div class="banner crit" role="alert">
-        <StatusIcon status="crit" /> Bridge is up but the control runtime at <span class="mono">{gw!.runtime}</span> is not connected. Values below are
-        frozen at the last update.
-      </div>
-    );
-  else if (stale)
-    banner = (
-      <div class="banner warn" role="alert">
-        <StatusIcon status="warn" /> No telemetry for {((now - s.lastMessageAt) / 1000).toFixed(0)} s.
-      </div>
-    );
-
+  const link = linkState(s, now);
+  const list = alarms(s, now);
   const src = tm?.source ?? 'none';
-  const ms = tm ? MODE_STATUS[tm.mode.active] : 'muted';
 
   return (
-    <div class="shell" style={{ gridTemplateRows: banner ? '52px auto 1fr' : undefined }}>
+    <div class="shell">
       <header class="topbar">
-        <div class="wordmark">StormGuard</div>
+        <div class="wordmark">
+          StormGuard <span>Vehicle supervisory console</span>
+        </div>
         <nav class="tabs" role="tablist">
           {VIEWS.map(([v, label]) => (
             <button key={v} class="tab" role="tab" aria-selected={view === v} onClick={() => setView(v)}>
@@ -108,20 +87,19 @@ export function App() {
         </nav>
         <div class="spacer" />
         <div class="meta">
-          {tm && view !== 'live' && (
-            <span class={`health st-${ms}`}>
-              <StatusIcon status={ms} />
-              <span>{MODE_LABEL[tm.mode.active]}</span>
+          {tm && (
+            <span class="hide-narrow">
+              <span class="k">Runtime</span>
+              {tm.runtime.process} · {tm.runtime.platform.replace(/\s*\(simulation\)$/, '')}
             </span>
           )}
           {tm && (
-            <span class="hide-narrow">
-              {tm.runtime.process} on {tm.runtime.platform.replace(/\s*\(simulation\)$/, '')}
+            <span>
+              <span class="k">t</span>
+              <span class="num">{fmtClock(tm.t)}</span>
             </span>
           )}
-          {tm && <span class="num clock">{fmtClock(tm.t)}</span>}
           <span class={`source ${src}`} title="Where the telemetry on screen comes from">
-            <i />
             {SOURCE_LABEL[src] ?? src}
           </span>
           <button class="icon-btn" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label="Toggle colour theme">
@@ -129,7 +107,8 @@ export function App() {
           </button>
         </div>
       </header>
-      {banner}
+      <Annunciator s={s} now={now} />
+      <AlarmBanner list={list} />
       {!tm ? (
         view === 'benchmarks' ? (
           <Benchmarks tm={null} />
@@ -154,7 +133,7 @@ export function App() {
           </div>
         )
       ) : view === 'live' ? (
-        <Live s={s} themeKey={theme} />
+        <Live s={s} themeKey={theme} frozen={link !== 'ok'} />
       ) : view === 'diagnostics' ? (
         <Diagnostics tm={tm} />
       ) : view === 'events' ? (

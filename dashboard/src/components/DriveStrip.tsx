@@ -227,7 +227,7 @@ export function DriveStrip({ tm, readOnly }: { tm: Telemetry; readOnly: boolean 
           <i class="req" style={{ width: `${Math.min(100, d.requested_pct)}%` }} />
           <i class="perm" style={{ width: `${Math.min(100, d.permitted_pct)}%` }} />
         </div>
-        <p class="hero-note">{d.binding === 'stopped' ? (d.armed ? 'Stopped. Choose a mode to drive.' : 'Stopped and not armed: nothing will move.') : restriction === 'none' ? 'Nothing is restricting the request.' : <>Restricted by {tidy(restriction).replace(/\bmu\b/g, 'μ').replace(/m\/s2\b/g, 'm/s²')}.</>}</p>
+        <p class="note">{d.binding === 'stopped' ? (d.armed ? 'Stopped. Choose a mode to drive.' : 'Stopped and not armed: nothing will move.') : restriction === 'none' ? 'Nothing is restricting the request.' : <>Restricted by {tidy(restriction).replace(/\bmu\b/g, 'μ').replace(/m\/s2\b/g, 'm/s²')}.</>}</p>
       </div>
     </section>
   );
