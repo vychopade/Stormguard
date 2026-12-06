@@ -65,7 +65,10 @@ not only written: `scripts/qnx/qnx_features_test.sh` passes all 13 checks in
 an x86_64 QNX 8.0 VM (`benchmarks/results/qnx-vm-features-2026-12-05.txt`;
 `sg_tests` on QNX in `qnx-vm-tests-2026-12-05.txt`, the launcher and the
 console's live QNX process table in `qnx-vm-start-sim-2026-12-05.txt`).
-**PENDING:** the same three on the Pi 5.
+On the car's Raspberry Pi 5 under QNX 8.0 (2026-12-06), `sg_tests` passes
+104/104 and the extended feature test 17/17
+(`benchmarks/results/features-pi-20261206-c.txt`), and the console shows the
+live QNX process table over Wi-Fi (`pi-simcar-console-20261206/`).
 It reads and writes `/dev/stormguard`, confirms all three daemons run at
 uid 1000 with their abilities locked, kills processes with `kill -9`, and
 freezes the controller with `SIGSTOP`; the supervisor caught the frozen
@@ -76,8 +79,12 @@ expose, a stale connection after a restart, interleaved logs); all fixed.
 Determinism is measured, not asserted. In an x86_64 QNX 8.0 VM with four
 CPU hogs at FIFO 30, the control thread at FIFO 40 had a p99 wake latency of
 285 µs with 0 missed deadlines in 5,999 cycles (`docs/BENCHMARKS.md`). On the
-Raspberry Pi 5: **PENDING** (idle, under load, and with the priorities
-deliberately wrong).
+Raspberry Pi 5 (car simulated on a pty, 6,000 cycles per configuration,
+2026-12-06): FIFO 40 wake latency p99 8.9 µs idle and 9.6 µs with four CPU
+hogs, 0 deadline misses; the same loop at SCHED_OTHER under load reached a
+929 µs maximum. A crashed controller was back in 35 ms, a hang detected in
+249 ms (`docs/BENCHMARKS.md`, labelled PI-SIMCAR). With the real Pico on
+the UART: **PENDING**.
 
 The rest of the stack: a portable C++17 safety core shared by the QNX runtime,
 the simulator, replay and the tests (no heap in the control path); a Pico 2 as
