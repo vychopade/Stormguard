@@ -177,7 +177,7 @@ int main(int argc, char** argv) {
       er.from_seq = next_event;
       if (MsgSend(coid, &er, sizeof er, &evs, sizeof evs) == -1) break;
       for (std::uint32_t k = 0; k < evs.count; ++k)
-        server.broadcast(event_json(evs.events[k], evs.first_seq + k, DataSource::Hardware));
+        server.broadcast(event_json(evs.events[k], evs.first_seq + k, snap.snapshot.source));
       next_event = evs.next_seq;
       if (evs.count < static_cast<std::uint32_t>(ipc::kMaxEventsPerReply)) break;
     }

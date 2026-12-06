@@ -3,6 +3,7 @@
 #include <string>
 
 #include "devtext.hpp"
+#include "stormguard/telemetry.hpp"
 #include "test.hpp"
 
 using namespace sg;
@@ -94,4 +95,15 @@ TEST("devtext: car state shows drive mode, ARM and latch; timing shows CPU and s
   core.set_process_cpu(2.5f);
   core.fill_snapshot(s);
   CHECK(has_line(devtext::timing(s), "process_cpu_pct=2.5"));
+}
+
+TEST("devtext: the QNX runtime against sg-simlink reports source=simcar, never hardware") {
+  static CoreConfig cfg;
+  static ControlCore core(cfg, DataSource::SimulatedCar);
+  core.tick(from_ms(20));
+  static Snapshot s;
+  core.fill_snapshot(s);
+  const std::string t = devtext::state(s);
+  CHECK(has_line(t, "source=simcar"));
+  CHECK(snapshot_json(s, RuntimeInfo{}).find("\"source\":\"simcar\"") != std::string::npos);
 }

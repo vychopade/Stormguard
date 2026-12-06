@@ -87,6 +87,7 @@ const char* data_source_name(DataSource s) {
     case DataSource::Simulation: return "simulation";
     case DataSource::Hardware: return "hardware";
     case DataSource::Replay: return "replay";
+    case DataSource::SimulatedCar: return "simcar";
   }
   return "?";
 }

@@ -7,7 +7,7 @@ import { Benchmarks } from './views/Benchmarks';
 import { Annunciator, AlarmBanner, alarms, linkState } from './components/Annunciator';
 import { fmtClock } from './util';
 
-const SOURCE_LABEL: Record<string, string> = { simulation: 'SIMULATION', replay: 'REPLAY', hardware: 'HARDWARE', none: 'NO DATA' };
+const SOURCE_LABEL: Record<string, string> = { simulation: 'SIMULATION', replay: 'REPLAY', hardware: 'HARDWARE', simcar: 'QNX · SIMULATED CAR', none: 'NO DATA' };
 
 type View = 'live' | 'diagnostics' | 'events' | 'benchmarks';
 type Theme = 'dark' | 'light';

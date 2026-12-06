@@ -162,6 +162,7 @@ button, input, select { font: inherit; color: inherit; }
 .source.simulation { color: var(--warn); border-color: var(--warn); }
 .source.replay { color: var(--s1); border-color: var(--s1); }
 .source.hardware { color: var(--text-1); border-color: var(--text-2); }
+.source.simcar { color: var(--warn); border-color: var(--warn); }
 .icon-btn { background: none; border: 1px solid var(--rule-strong); border-radius: var(--radius); padding: 2px 8px; color: var(--text-2); cursor: pointer; font-size: var(--fs-xs); }
 .icon-btn:hover { color: var(--text-1); border-color: var(--text-3); }
 

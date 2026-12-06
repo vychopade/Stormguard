@@ -2,7 +2,7 @@
 export type Mode = 'normal' | 'caution' | 'restricted' | 'degraded' | 'severe' | 'safe_stop' | 'estop';
 export type Hazard = 'clear' | 'wet' | 'frost_risk' | 'icing_possible' | 'icing_likely';
 export type Health = 'ok' | 'suspect' | 'stale' | 'invalid' | 'missing';
-export type Source = 'simulation' | 'hardware' | 'replay';
+export type Source = 'simulation' | 'hardware' | 'replay' | 'simcar';
 
 export interface Summary { n: number; min: number; p50: number; p95: number; p99: number; max: number; mean: number }
 

@@ -96,7 +96,10 @@ enum class Provenance : std::uint8_t { Measured = 0, Derived, Forecast, System }
 const char* provenance_name(Provenance p);
 
 /// Data source for the whole runtime: shown prominently in the UI.
-enum class DataSource : std::uint8_t { Simulation = 0, Hardware, Replay };
+/// Simulation: host simulator (simulated time). Hardware: the real runtime
+/// with the car Pico on the UART. SimulatedCar: the real runtime (real time,
+/// real QNX processes) talking to sg-simlink's simulated car on a pty.
+enum class DataSource : std::uint8_t { Simulation = 0, Hardware, Replay, SimulatedCar };
 const char* data_source_name(DataSource s);
 
 }  // namespace sg

@@ -243,7 +243,7 @@ sh start_stormguard.sh --stop
 
 It starts `sg-supervisor`, which starts the controller, telemetry and
 `/dev/stormguard` as uid 1000, waits for `/dev/stormguard/state`, and
-prints the process table. Run in the x86_64 QNX VM with `--sim` on
+prints the process table. With `--sim` the controller gets `--simcar`, so the telemetry and the console say **QNX · SIMULATED CAR** instead of HARDWARE. Run in the x86_64 QNX VM with `--sim` on
 2026-12-05 (`benchmarks/results/qnx-vm-start-sim-2026-12-05.txt`); not yet
 run on the Pi.
 

@@ -22,6 +22,7 @@ BIN=${SG_BIN:-./bin}
 UART=/dev/ser1
 RUNAS=1000:1000
 SIM=0
+SIMCAR=
 RECORD=0
 STAND=0
 ARGS=car.args
@@ -63,6 +64,7 @@ if [ $SIM = 1 ]; then
   i=0; while [ ! -s /tmp/sg-link ] && [ $i -lt 20 ]; do sleep 1; i=$((i + 1)); done
   [ -s /tmp/sg-link ] || { echo "sg-simlink did not start:"; cat /tmp/simlink.log; exit 1; }
   UART=$(cat /tmp/sg-link)
+  SIMCAR=--simcar   # telemetry reports source "simcar", never "hardware"
 else
   # On a Pi 5 the GPIO14/15 UART driver is not started by the QSTI.
   [ "$UART" = /dev/ser1 ] && [ ! -e /dev/ser1 ] && [ -f start_uart_rpi5.sh ] && sh start_uart_rpi5.sh
@@ -72,7 +74,7 @@ else
   fi
 fi
 
-set -- -d "$UART" --vehicle
+set -- -d "$UART" --vehicle $SIMCAR
 if [ "$ARGS" != none ] && [ -f "$ARGS" ]; then
   # Word splitting is intended: the file holds options separated by spaces or newlines.
   # shellcheck disable=SC2046

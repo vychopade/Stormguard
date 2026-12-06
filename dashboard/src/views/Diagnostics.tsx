@@ -169,7 +169,7 @@ function ProcessPanel({ p, source }: { p: Processes | null; source: Telemetry['s
       </h2>
       {!p ? (
         <p class="note">
-          {source === 'hardware'
+          {source === 'hardware' || source === 'simcar'
             ? 'Waiting for the process table from sg-telemetryd.'
             : 'Process supervision belongs to the QNX runtime (sg-supervisor restarts a crashed or hung process). The simulator is one process, so there is nothing to show.'}
         </p>

@@ -86,6 +86,7 @@ struct Options {
   bool trace = false;
   float demand_rpm = 0.0f;
   bool vehicle = false;  // car profile: guidance, two wheels, RWU input
+  bool simcar = false;   // --simcar: the link is sg-simlink, so telemetry says "simcar", not "hardware"
   bool stand = false;    // --stand: wheels off the ground, line taken as centred (VehicleConfig::stand_test)
   int rwu_port = 7601;   // TCP port for forwarded RWU frames (0 = off)
   bool heartbeat = false;  // pulse sg-supervisor once per control cycle
@@ -108,7 +109,7 @@ void usage() {
                "usage: sg-controld [-d /dev/ser1] [-b 115200] [--prio 40] [--rx-prio 42]\n"
                "                   [--policy fifo|rr|other] [--period-ms 20] [--demand RPM]\n"
                "                   [--record run.sglog] [--cycle-csv cycles.csv] [--trace]\n"
-               "                   [--vehicle] [--stand] [--rwu-port 7601] [--heartbeat]\n"
+               "                   [--vehicle] [--stand] [--simcar] [--rwu-port 7601] [--heartbeat]\n"
                "                   [--run-as UID[:GID]] [--cpu N]\n"
                "  car calibration (docs/hardware/COMPONENT_TESTING.md):\n"
                "                   [--line-white L,C,R] [--line-black L,C,R] [--wheel-mm D]\n"
@@ -733,6 +734,7 @@ int main(int argc, char** argv) {
     else if (a == "--trace") o.trace = true;
     else if (a == "--vehicle") o.vehicle = true;
     else if (a == "--stand") o.stand = true;
+    else if (a == "--simcar") o.simcar = true;
     else if (a == "--rwu-port" && more) o.rwu_port = std::atoi(argv[++i]);
     else if (a == "--heartbeat") o.heartbeat = true;
     else if (a == "--cpu" && more) {
@@ -790,7 +792,7 @@ int main(int argc, char** argv) {
                  shared.cfg.envelope.reactive_baseline ? "reactive" : "predictive");
   }
   shared.cfg.control_period = from_ms(o.period_ms);
-  shared.core = std::make_unique<ControlCore>(shared.cfg, DataSource::Hardware);
+  shared.core = std::make_unique<ControlCore>(shared.cfg, o.simcar ? DataSource::SimulatedCar : DataSource::Hardware);
   shared.core->set_timing_measured(true);
   // --demand is the AUTO cruise speed. It never moves the car by itself:
   // the controller starts STOPPED and disarmed (operator.hpp), also after a
