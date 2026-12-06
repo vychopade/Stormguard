@@ -26,6 +26,10 @@
 # pinned to one CPU of the list in turn (qnx/common/affinity.hpp).
 #
 # SG_CONFIGS="fifo40_idle other_load" runs only the named configurations.
+# SG_LOAD_IDLE_US (default 100): each load thread spins 900 us, then sleeps this
+# long. 0 keeps every load CPU busy all the time (worst case: lower-priority
+# work, including SCHED_OTHER control, sshd and the network stack, waits
+# until the load ends).
 set -u
 MIN=${1:-20}
 SECS=$((MIN * 60))
@@ -37,6 +41,7 @@ mkdir -p "$OUT"
 SG_CPU=${SG_CPU:-}
 SG_LOAD_CPUS=${SG_LOAD_CPUS:-}
 SG_CONFIGS=${SG_CONFIGS:-}
+IDLE_US=${SG_LOAD_IDLE_US:-100}
 
 wanted() {
   [ -z "$SG_CONFIGS" ] && return 0
@@ -51,14 +56,14 @@ run() {
   echo "== $name: policy=$policy prio=$prio load=$load cpu=${ccpu:-any} load_cpus=${lcpus:-any} for ${SECS}s"
   {
     echo "name=$name"; echo "policy=$policy"; echo "prio=$prio"; echo "load=$load"
-    echo "control_cpu=${ccpu:-any}"; echo "load_cpus=${lcpus:-any}"
+    echo "control_cpu=${ccpu:-any}"; echo "load_cpus=${lcpus:-any}"; echo "load_busy_idle_us=900/$IDLE_US"
     echo "seconds=$SECS"; echo "device=$DEV"; echo "uname=$(uname -a)"; echo "date=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   } > "$OUT/$name.env"
   if [ "$load" = yes ]; then
     if [ -n "$lcpus" ]; then
-      "$BIN/sg-load" --threads 4 --policy fifo --prio 30 --busy-us 900 --idle-us 100 --seconds $((SECS + 5)) --cpus "$lcpus" &
+      "$BIN/sg-load" --threads 4 --policy fifo --prio 30 --busy-us 900 --idle-us "$IDLE_US" --seconds $((SECS + 5)) --cpus "$lcpus" &
     else
-      "$BIN/sg-load" --threads 4 --policy fifo --prio 30 --busy-us 900 --idle-us 100 --seconds $((SECS + 5)) &
+      "$BIN/sg-load" --threads 4 --policy fifo --prio 30 --busy-us 900 --idle-us "$IDLE_US" --seconds $((SECS + 5)) &
     fi
     LOADPID=$!
   fi
