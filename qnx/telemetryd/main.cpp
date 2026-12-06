@@ -77,6 +77,11 @@ std::string processes_json(int& sup_coid) {
     else
       std::snprintf(buf, sizeof buf, ",\"heartbeat_age_ms\":null");
     o += buf;
+    if (p.last_recovery_ms >= 0)
+      std::snprintf(buf, sizeof buf, ",\"recovery_ms\":%d", static_cast<int>(p.last_recovery_ms));
+    else
+      std::snprintf(buf, sizeof buf, ",\"recovery_ms\":null");
+    o += buf;
     o += ",\"last_exit\":" + (p.last_exit[0] ? json_str(p.last_exit, sizeof p.last_exit) : std::string("null")) + "}";
   }
   return o + "]}";

@@ -252,3 +252,13 @@ TEST("timer phase guard: the re-armed grid starts on a period boundary at least 
     CHECK(r - now <= 2 * P);
   }
 }
+
+TEST("telemetry: a link frame newer than the snapshot reports age 0, not a negative age") {
+  Snapshot s;
+  s.t = from_ms(1000);
+  s.link.alive = true;
+  s.link.last_frame = from_ms(1010);  // arrived after the cycle started
+  const std::string j = snapshot_json(s, RuntimeInfo{});
+  CHECK(j.find("\"age_ms\":0") != std::string::npos);
+  CHECK(j.find("\"age_ms\":-") == std::string::npos);
+}

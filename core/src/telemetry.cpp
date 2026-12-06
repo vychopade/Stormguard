@@ -9,6 +9,12 @@
 namespace sg {
 namespace {
 
+// Age of the last frame at snapshot time, in ms. A frame received after the
+// snapshot's cycle started is newer than s.t; report 0, not a negative age.
+long long frame_age_ms(Micros now, Micros last_frame) {
+  return now > last_frame ? static_cast<long long>((now - last_frame) / kMicrosPerMs) : 0;
+}
+
 class Json {
  public:
   Json& raw(const char* s) { out_ += s; return *this; }
@@ -195,7 +201,7 @@ std::string snapshot_json(const Snapshot& s, const RuntimeInfo& info) {
     j.key("vbat_v"); c.vbat_v >= 0 ? j.num(c.vbat_v, 2) : j.null();
     j.key("rwu").begin_obj();
     j.kvb("alive", c.rwu.alive);
-    j.key("age_ms"); c.rwu.last_frame ? j.integer((s.t - c.rwu.last_frame) / kMicrosPerMs) : j.null();
+    j.key("age_ms"); c.rwu.last_frame ? j.integer(frame_age_ms(s.t, c.rwu.last_frame)) : j.null();
     j.kvi("frames", c.rwu.frames).kvi("seq_gaps", c.rwu.seq_gaps).kvi("losses", c.rwu.losses);
     j.end_obj();
     j.kv("lat_accel_mps2", c.guidance.lat_accel_mps2, 3).kv("lat_limit_mps2", c.guidance.lat_limit_mps2, 3);
@@ -229,7 +235,7 @@ std::string snapshot_json(const Snapshot& s, const RuntimeInfo& info) {
 
   j.key("link").begin_obj();
   j.kvb("alive", s.link.alive);
-  j.key("age_ms"); s.link.last_frame ? j.integer((s.t - s.link.last_frame) / kMicrosPerMs) : j.null();
+  j.key("age_ms"); s.link.last_frame ? j.integer(frame_age_ms(s.t, s.link.last_frame)) : j.null();
   j.kvi("frames_ok", s.link.frames_ok).kvi("crc_errors", s.link.crc_errors);
   j.kvi("framing_errors", s.link.framing_errors).kvi("seq_gaps", s.link.seq_gaps);
   j.kvi("losses", s.link.link_losses).kvi("last_loss_detect_ms", s.link.last_loss_detect_ms);

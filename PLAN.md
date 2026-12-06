@@ -22,7 +22,7 @@ actually run. Every number carries a label from
 
 | Area | Done | Left | Needs hardware |
 |---|---|---|---|
-| Safety core and simulation | Estimator, hazard engine, envelope, supervisor, guidance, operating modes, controllers, MCU safety, protocol v3; 105 unit test cases, 12 scenarios, exact replay, fuzzing; clean under gcc, clang, ASan/UBSan | — | Lateral limit and DS18B20 lag are estimates until measured |
+| Safety core and simulation | Estimator, hazard engine, envelope, supervisor, guidance, operating modes, controllers, MCU safety, protocol v3; 106 unit test cases, 12 scenarios, exact replay, fuzzing; clean under gcc, clang, ASan/UBSan | — | Lateral limit and DS18B20 lag are estimates until measured |
 | Predictive vs reactive | A/B harness on ground truth; car in freezing drizzle, roadside unit as built (no IR): overspeed 4850.9 → 1.5 rpm·s at 81 % of reactive safe mobility (SIM) | — | One run on the chilled tile (AC-13) |
 | QNX | Builds with SDP 8.0 (aarch64le, x86_64, `-Werror`); **on the car's 4 GB Pi 5 (2026-12-06)**: `sg_tests` 104/104, feature test 17/17, UART0 on pins 8/10, `--sim` with the console's process panel over Wi-Fi, AC-12 PI-SIMCAR twice with 0 misses, fault suite; VM runs 2026-12-04/05/06 (2026-12-06 on main 509f8fc: 104/104, 17/17, launcher and process panel; timer re-arm seen working) | — | BENCH timing with the real Pico on the UART |
 | Console and bridge | Live, diagnostics, events, benchmarks; driving strip; QNX process table; one-command demo `scripts/demo.sh` | Refresh `docs/img/` with the driving strip | Bridge with a real RWU over USB |
@@ -125,7 +125,7 @@ runs, each labelled.
 
 | What | Check | Result | Label |
 |---|---|---|---|
-| Unit tests | `sg_tests`, gcc Release, 2026-12-05 | 105 unit test cases pass | HOST |
+| Unit tests | `sg_tests`, gcc Release, 2026-12-05 | 106 unit test cases pass | HOST |
 | All host checks | `scripts/validate_all.sh --tidy`, 2026-12-04 | Release, ASan + UBSan and clang: 28 / 28 ctest entries each; QNX stub type-check; dashboard tests and build; clang-tidy clean on `core/` | HOST |
 | Scenarios | 12 scenarios (6 bench, 6 vehicle: track, obstacle, faults, freeze, manual, link faults), every `expect` line | pass | SIM |
 | Exact replay | `replay_*` ctest entries via `scripts/compare_runs.py`, including recorded RWU frames and operator commands | identical | SIM |
@@ -220,7 +220,7 @@ running, with a number.
 
 | Criterion | StormGuard's answer | Evidence | State |
 |---|---|---|---|
-| Technological implementation | Car driven by `sg-controld` on QNX: 50 Hz timer-pulse loop at SCHED_FIFO 40, PI mutexes, message passing, supervisor restarts of crashed or hung processes, `/dev/stormguard`, least privilege; layered safety (six layers work without QNX); exact replay; 105 unit test cases + 12 scenarios + A/B | Timing (AC-12), fault clips (AC-2 … AC-4, AC-9), `ctest` | VM ✓; car and Pi timing open |
+| Technological implementation | Car driven by `sg-controld` on QNX: 50 Hz timer-pulse loop at SCHED_FIFO 40, PI mutexes, message passing, supervisor restarts of crashed or hung processes, `/dev/stormguard`, least privilege; layered safety (six layers work without QNX); exact replay; 106 unit test cases + 12 scenarios + A/B | Timing (AC-12), fault clips (AC-2 … AC-4, AC-9), `ctest` | VM ✓; car and Pi timing open |
 | Design | Console: one clear answer up top, evidence below; envelope μ, caps and the binding restriction; honest stale/disconnected states; lamps on the car | `docs/img/`, the video | Done in SIM |
 | Potential impact | Winter icing; slowing before the road freezes; V2I road-weather data treated as fallible; cheap sensors; no friction claims | `docs/HAZARD_MODEL.md`, `docs/VEHICLE.md` | Written |
 | Innovation | Predictive envelope (icing prediction, film-freeze detection, uncertainty-weighted μ) against a reactive baseline on ground truth | `benchmarks/policy_comparison.md` (SIM); AC-13 on hardware | SIM ✓ |

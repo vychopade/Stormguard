@@ -186,6 +186,7 @@ function ProcessPanel({ p, source }: { p: Processes | null; source: Telemetry['s
               <th class="r">Restarts</th>
               <th class="r">Hangs</th>
               <th class="r">Heartbeat</th>
+              <th class="r" title="Last failure detected until the service was back (sg-controld: first new control cycle)">Recovery</th>
               <th>Last exit</th>
             </tr>
           </thead>
@@ -207,6 +208,7 @@ function ProcessPanel({ p, source }: { p: Processes | null; source: Telemetry['s
                   <td class={`r num${r.restarts ? ' st-serious' : ''}`}>{r.restarts}</td>
                   <td class={`r num${r.hangs ? ' st-crit' : ''}`}>{r.hangs}</td>
                   <td class="r num">{r.heartbeat_age_ms != null ? `${r.heartbeat_age_ms} ms` : '—'}</td>
+                  <td class="r num">{r.recovery_ms != null ? `${r.recovery_ms} ms` : '—'}</td>
                   <td>{r.last_exit ?? '—'}</td>
                 </tr>
               );
