@@ -1,0 +1,27 @@
+# QNX shell evidence, car Pi 5 (4 GB), captured during the long fifo40_idle run, Sun Dec  6 22:42:39 UTC 2026
+$ uname -a
+QNX qnxpi 8.0.0 2026/06/05-16:21:14EDT RaspberryPi5 aarch64le
+
+$ pidin info
+CPU:AARCH64 Release:8.0.0  FreeMem:3461MB/4032MB BootTime:Dec 06 21:58:24 UTC 2026
+Processes: 56, Threads: 311
+Processor1: 1095749809 Cortex-A76 1500MHz FPU 
+Processor2: 1095749809 Cortex-A76 1500MHz FPU 
+Processor3: 1095749809 Cortex-A76 1500MHz FPU 
+Processor4: 1095749809 Cortex-A76 1500MHz FPU 
+
+$ pidin -p 4415540   # sg-controld
+     pid tid name                         prio STATE          Blocked                     
+ 4415540   1 ./bin/sg-controld             10r SIGWAITINFO                                
+ 4415540   2 ./bin/sg-controld             42f REPLY          143371                      
+ 4415540   3 ./bin/sg-controld             40f RECEIVE        1                           
+ 4415540   4 ./bin/sg-controld             10r RECEIVE        2                           
+
+$ pidin -p 4366386   # sg-simlink
+     pid tid name                         prio STATE          Blocked                     
+ 4366386   1 ./bin/sg-simlink              50f NANOSLEEP                                  
+
+$ ls /dev/stormguard 2>/dev/null; ls /dev/name/local | grep -i storm
+fan
+gltracelogger
+stormguard

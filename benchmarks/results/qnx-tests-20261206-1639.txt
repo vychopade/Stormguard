@@ -1,0 +1,107 @@
+# target: QNX qnxpi 8.0.0 2026/06/05-16:21:14EDT RaspberryPi5 aarch64le
+ok    protocol: CRC-16/CCITT-FALSE check value
+ok    protocol: COBS round trip incl. zeros and 254-byte runs
+ok    protocol: COBS rejects embedded zero and too-small output
+ok    protocol: sensor frame round trip through stream decoder
+ok    protocol: command frame round trip
+ok    protocol: every single-bit corruption is rejected
+ok    protocol: decoder resynchronises after garbage and truncation
+ok    protocol: overlong frame counted as overflow, decoder recovers
+ok    protocol: wrong version and wrong length rejected
+ok    signal: dew point matches reference values
+ok    signal: trend estimator recovers exact slope and evicts old data
+ok    signal: ramp and clamp boundaries
+ok    estimator: stale after freshness budget, recovers on new data
+ok    estimator: range check and MCU invalid flag
+ok    estimator: single spike rejected, persistent step accepted
+ok    estimator: wetness normalisation clamps
+ok    stats: nearest-rank percentiles and overflow
+ok    hazard: dry and warm is clear / normal
+ok    hazard: wetness hysteresis (on 0.35, off 0.20)
+ok    hazard: freezing-margin boundary and ice threshold with hysteresis
+ok    hazard: frost risk from dew point without liquid water
+ok    hazard: redundant sensors disagree -> colder value, lower confidence
+ok    hazard: fused surface uses IR weighting when sensors agree
+ok    hazard: losing all surface temperature -> degraded; losing everything -> safe stop
+ok    hazard: forecast precipitation alone makes near-freezing dry road IcingPossible
+ok    hazard: stale forecast is ignored
+ok    hazard: cooling trend predicts icing before 0 C is reached
+ok    hazard: risk is the sum of factor contributions and bounded
+ok    hazard: wetness reported invalid (not zero) when channel unusable, wet decision held
+ok    hazard: IR emissivity correction (identity at 1.0, removes reflected warm bias)
+ok    hazard: frozen film (conductivity collapse below 0.5 C) stays icing_likely, then clears after melt
+ok    hazard: a film that dries on a warm surface is not mistaken for a freeze
+ok    hazard: baseline without the freeze detector relaxes when the film freezes (the gap it closes)
+ok    hazard: contact-only lag compensation estimates a colder skin while cooling
+ok    hazard: lag compensation is off with IR, while warming, and when tau is 0
+ok    hazard: lag compensation is capped
+ok    envelope: dry and confident gives the nominal limits; sqrt(mu) speed scaling
+ok    envelope: limits tighten monotonically with moisture and cold
+ok    envelope: reactive baseline ignores prediction, film freeze and uncertainty
+ok    envelope: low confidence leans toward the worst plausible state
+ok    envelope: predicted freeze lowers the limit in proportion to how soon
+ok    vehicle: line position is the darkness centroid, signed left -1 / right +1
+ok    vehicle: inverted sensor polarity (higher on white) reads the same line
+ok    vehicle: stopping distance and its inverse agree; zero free distance gives zero speed
+ok    vehicle: steering turns toward the line and slows in curves
+ok    vehicle: line lost only after the timeout, and recovers when seen
+ok    vehicle: stand test takes the line as centred, so AUTO drives straight without a line
+ok    vehicle: obstacle governor caps speed to the stopping distance, holds, then resumes
+ok    vehicle: a lower envelope deceleration makes the obstacle cap stricter
+ok    vehicle: unusable range sensor falls back to a fixed low cap
+ok    vehicle: differential loop splits forward PWM symmetrically and corrects a speed difference
+ok    vehicle: RWU frames feed weather channels only; car frames never overwrite weather
+ok    calibration options: measured car values override the defaults, bad values are refused
+ok    supervisor: hazard escalation is debounced, E-stop and link loss are immediate
+ok    supervisor: motor driver fault forces SafeStop immediately; E-stop still wins
+ok    supervisor: recovery requires the lower target to hold continuously
+ok    supervisor: event log ring keeps most recent entries
+ok    controller: mode caps speed and limits acceleration
+ok    controller: PWM bounded and integrator does not wind up
+ok    controller: E-stop zeroes output; SafeStop ramps to zero then disables
+ok    controller: no speed feedback -> open loop, capped at Degraded speed
+ok    mcu: starts in failsafe and re-arms only after consecutive zero-drive commands
+ok    mcu: command watchdog trips at 200 ms and ramps PWM down
+ok    mcu: duplicated sequence numbers do not feed the watchdog
+ok    mcu: old, reordered and out-of-window frames are ignored while driving
+ok    mcu: sequence wraps around 65535 -> 0
+ok    mcu: a restarted host resynchronises only through failsafe, with in-order frames
+ok    mcu: slew limit, clamp and E-stop
+ok    mcu: stall protection cuts drive until host releases
+ok    telemetry: snapshot JSON is well formed and labelled
+ok    ipc: snapshot labels live inside the struct (safe to copy between processes)
+ok    telemetry: flat JSON command parsing
+ok    telemetry: forecast accepts percent or fraction and back-dates cached data
+ok    scenario: parser accepts valid file and reports errors with line numbers
+ok    sim: closed loop is deterministic for a given seed
+ok    replay: recorded link bytes reproduce the simulated decisions
+ok    timing: skipped release slots count as deadline misses; CPU per cycle is summarised
+ok    timer phase guard: a constant offset over the deadline triggers one re-arm; jitter and overload do not
+ok    timer phase guard: the re-armed grid starts on a period boundary at least one period ahead
+ok    spsc: records round trip in order; full ring rejects without corrupting
+ok    spsc: concurrent producer/consumer preserves sequence
+ok    devtext: state is key=value lines; missing values are none, not 0
+ok    devtext: envelope, channels and timing render
+ok    devtext: event line carries seq, time, severity, code and text
+ok    devtext: demand writes accept echo output and reject anything else
+ok    devtext: car state shows drive mode, ARM and latch; timing shows CPU and skipped slots
+ok    operator: starts STOPPED and disarmed; MANUAL and AUTO need ARM
+ok    operator: ARM is refused while the ladder holds SAFE STOP or E-STOP, or without a link
+ok    operator: a critical stop latches; the car does not resume when the cause clears
+ok    operator: line lost in AUTO latches; in MANUAL the line is irrelevant
+ok    operator: dead-man zeroes the request, a lost operator disarms
+ok    operator: MANUAL entered with no console at all still times out
+ok    operator: invalid manual values are clamped or zeroed, never trusted
+ok    operator: a mode change drops any held manual request
+ok    operator: commands through the shared JSON handler
+ok    operator: a (re)started controller never drives without ARM, whatever the demand
+ok    guidance: manual hard turn is limited to the lateral acceleration budget
+ok    guidance: AUTO keeps the steering and slows down to respect the lateral limit
+ok    guidance: edge cases: standstill pivot, zero or negative lateral budget, reverse cap
+ok    guidance: manual full throttle at an object is still stopped by the obstacle governor
+ok    fuzz: stream decoder never crashes or over-reads on random bytes
+ok    fuzz: every single-bit flip of a valid frame is rejected; the stream resynchronises
+ok    fuzz: truncated, concatenated and oversized frames
+ok    fuzz: command parser and operator commands survive random text
+
+104 test cases, 0 failed, 0 failed checks
