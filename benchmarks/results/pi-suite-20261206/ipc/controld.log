@@ -1,0 +1,2 @@
+sg-controld: /dev/ttyp0 @115200, control fifo/40 every 20 ms, rx fifo/42, cpu any
+sg-controld: abilities kept: public_channel; all others denied and locked (uid unchanged)

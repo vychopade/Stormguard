@@ -1,0 +1,16 @@
+sg-supervisor: abilities kept: spawn, wait, signal, public_channel; all others denied and locked (uid unchanged)
+sg-supervisor: [2535.338] sg-controld started, pid 18931762
+sg-supervisor: [2535.339] sg-telemetryd started, pid 18931763
+sg-supervisor: [2535.340] sg-devd started, pid 18931764
+sg-telemetryd: running as uid 1000 gid 1000; abilities kept: none; all others denied and locked
+sg-devd: running as uid 1000 gid 1000; abilities kept: none; all others denied and locked
+sg-devd: serving /dev/stormguard/{state,envelope,channels,timing,processes,events,demand_rpm,reset_timing}
+sg-controld: /dev/ttyp0 @115200, control fifo/40 every 20 ms, rx fifo/42, cpu any
+sg-controld: running as uid 1000 gid 1000; abilities kept: public_channel, connection; all others denied and locked
+sg-controld: vehicle profile, RWU frames on tcp :7601
+sg-telemetryd: connected to stormguard/control
+sg-supervisor: [2582.754] sg-telemetryd (pid 18931763) ended: signal 9 (SIGKILL); restart in 0 ms
+sg-supervisor: [2582.756] sg-telemetryd started, pid 20324406
+sg-supervisor: [2582.756] sg-telemetryd recovered in 2 ms (respawned)
+sg-telemetryd: running as uid 1000 gid 1000; abilities kept: none; all others denied and locked
+sg-telemetryd: connected to stormguard/control

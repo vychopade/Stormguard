@@ -63,9 +63,13 @@ if [ $SIM = 1 ]; then
   i=0; while [ ! -s /tmp/sg-link ] && [ $i -lt 20 ]; do sleep 1; i=$((i + 1)); done
   [ -s /tmp/sg-link ] || { echo "sg-simlink did not start:"; cat /tmp/simlink.log; exit 1; }
   UART=$(cat /tmp/sg-link)
-elif [ ! -e "$UART" ]; then
-  echo "$UART does not exist: start the UART driver first (docs/QNX.md, \"Bringing up the Pi 5 UART\"), or use --sim"
-  exit 1
+else
+  # On a Pi 5 the GPIO14/15 UART driver is not started by the QSTI.
+  [ "$UART" = /dev/ser1 ] && [ ! -e /dev/ser1 ] && [ -f start_uart_rpi5.sh ] && sh start_uart_rpi5.sh
+  if [ ! -e "$UART" ]; then
+    echo "$UART does not exist: start the UART driver first (docs/QNX.md, \"Bringing up the Pi 5 UART\"), or use --sim"
+    exit 1
+  fi
 fi
 
 set -- -d "$UART" --vehicle

@@ -104,11 +104,13 @@ target with the simulated car and prints PASS/FAIL for each check.
 
 ## Bringing up the Pi 5 UART
 
+**Verified 2026-12-06** on a 4 GB Pi 5 with QSTI 20260902: `scripts/qnx/start_uart_rpi5.sh` (run as root; `start_stormguard.sh` calls it when `/dev/ser1` is missing) gives `/dev/ser1` on pins 8/10, and `gpio-rp1 get 14,15` reads back `TXD0`/`RXD0`. The QSTI does not start this driver itself; its login console is on the debug connector (`/dev/ser10`), not on pins 8/10. The QSTI's `msix-rp1` takes `--mode=config 25` (not `-m set 25l`). Not yet tested with the Pico on the wires.
+
 From the Pi 5 serial notes collected during research, using the UART0 pins
 GPIO14/15:
 
 ```sh
-msix-rp1 -m set 25l
+msix-rp1 --mode=config 25
 gpio-rp1 set 14,15 a4
 devc-serpl011-rpi5 -b115200 -v -c50000000 -e -F -u1 0x1f00030000,185
 # -> /dev/ser1

@@ -1,0 +1,569 @@
+{
+  "folder": "pi-suite-20261206",
+  "manifest": {
+    "date": "2026-09-02T00:26:29Z",
+    "uname": "QNX qnxpi 8.0.0 2026/06/05-16:21:14EDT RaspberryPi5 aarch64le",
+    "minutes_per_run": "2",
+    "sg_cpu": "3",
+    "sg_load_cpus": "0,1,2"
+  },
+  "sched": {
+    "fifo20_load": {
+      "cycles": 6000,
+      "deadline_misses": 0,
+      "wake_latency_us": {
+        "n": 6000,
+        "p50": 6.593,
+        "p95": 8.981,
+        "p99": 10.815,
+        "max": 36.87
+      },
+      "period_jitter_us": {
+        "n": 5999,
+        "p50": 0.74,
+        "p95": 3.148,
+        "p99": 5.389,
+        "max": 28.851
+      },
+      "exec_us": {
+        "n": 6000,
+        "p50": 6.463,
+        "p95": 7.444,
+        "p99": 7.889,
+        "max": 55.055
+      },
+      "tx_us": {
+        "n": 6000,
+        "p50": 12.018,
+        "p95": 13.334,
+        "p99": 13.87,
+        "max": 37.889
+      },
+      "env": {
+        "name": "fifo20_load",
+        "policy": "fifo",
+        "prio": "20",
+        "load": "yes",
+        "control_cpu": "any",
+        "load_cpus": "any",
+        "seconds": "120",
+        "device": "/dev/ttyp0",
+        "uname": "QNX qnxpi 8.0.0 2026/06/05-16:21:14EDT RaspberryPi5 aarch64le",
+        "date": "2026-09-02T00:34:38Z"
+      }
+    },
+    "fifo40_idle": {
+      "cycles": 6000,
+      "deadline_misses": 0,
+      "wake_latency_us": {
+        "n": 6000,
+        "p50": 5.944,
+        "p95": 7.593,
+        "p99": 8.87,
+        "max": 32.37
+      },
+      "period_jitter_us": {
+        "n": 5999,
+        "p50": 0.556,
+        "p95": 2.241,
+        "p99": 3.315,
+        "max": 25.481
+      },
+      "exec_us": {
+        "n": 6000,
+        "p50": 6.389,
+        "p95": 7.426,
+        "p99": 7.889,
+        "max": 63.5
+      },
+      "tx_us": {
+        "n": 6000,
+        "p50": 11.611,
+        "p95": 13.445,
+        "p99": 14.037,
+        "max": 34.722
+      },
+      "env": {
+        "name": "fifo40_idle",
+        "policy": "fifo",
+        "prio": "40",
+        "load": "no",
+        "control_cpu": "any",
+        "load_cpus": "any",
+        "seconds": "120",
+        "device": "/dev/ttyp0",
+        "uname": "QNX qnxpi 8.0.0 2026/06/05-16:21:14EDT RaspberryPi5 aarch64le",
+        "date": "2026-09-02T00:26:30Z"
+      }
+    },
+    "fifo40_load": {
+      "cycles": 6000,
+      "deadline_misses": 0,
+      "wake_latency_us": {
+        "n": 6000,
+        "p50": 6.611,
+        "p95": 8.315,
+        "p99": 9.574,
+        "max": 30.889
+      },
+      "period_jitter_us": {
+        "n": 5999,
+        "p50": 0.703,
+        "p95": 2.407,
+        "p99": 3.796,
+        "max": 20.815
+      },
+      "exec_us": {
+        "n": 6000,
+        "p50": 6.389,
+        "p95": 7.444,
+        "p99": 7.87,
+        "max": 37.722
+      },
+      "tx_us": {
+        "n": 6000,
+        "p50": 11.667,
+        "p95": 13.407,
+        "p99": 14.111,
+        "max": 24.944
+      },
+      "env": {
+        "name": "fifo40_load",
+        "policy": "fifo",
+        "prio": "40",
+        "load": "yes",
+        "control_cpu": "any",
+        "load_cpus": "any",
+        "seconds": "120",
+        "device": "/dev/ttyp0",
+        "uname": "QNX qnxpi 8.0.0 2026/06/05-16:21:14EDT RaspberryPi5 aarch64le",
+        "date": "2026-09-02T00:28:32Z"
+      }
+    },
+    "fifo40_load_pinned": {
+      "cycles": 6000,
+      "deadline_misses": 0,
+      "wake_latency_us": {
+        "n": 6000,
+        "p50": 5.759,
+        "p95": 12.833,
+        "p99": 15.056,
+        "max": 26.5
+      },
+      "period_jitter_us": {
+        "n": 5999,
+        "p50": 0.908,
+        "p95": 8.111,
+        "p99": 10.278,
+        "max": 18.074
+      },
+      "exec_us": {
+        "n": 6000,
+        "p50": 5.87,
+        "p95": 6.426,
+        "p99": 7.426,
+        "max": 50.574
+      },
+      "tx_us": {
+        "n": 6000,
+        "p50": 9.741,
+        "p95": 12.056,
+        "p99": 14.222,
+        "max": 39.241
+      },
+      "env": {
+        "name": "fifo40_load_pinned",
+        "policy": "fifo",
+        "prio": "40",
+        "load": "yes",
+        "control_cpu": "3",
+        "load_cpus": "0,1,2",
+        "seconds": "120",
+        "device": "/dev/ttyp0",
+        "uname": "QNX qnxpi 8.0.0 2026/06/05-16:21:14EDT RaspberryPi5 aarch64le",
+        "date": "2026-09-02T00:36:40Z"
+      }
+    },
+    "other_idle": {
+      "cycles": 5999,
+      "deadline_misses": 0,
+      "wake_latency_us": {
+        "n": 5999,
+        "p50": 6.315,
+        "p95": 8.296,
+        "p99": 9.667,
+        "max": 43.444
+      },
+      "period_jitter_us": {
+        "n": 5998,
+        "p50": 0.612,
+        "p95": 2.593,
+        "p99": 4.037,
+        "max": 36.333
+      },
+      "exec_us": {
+        "n": 5999,
+        "p50": 6.26,
+        "p95": 7.389,
+        "p99": 8.093,
+        "max": 39.519
+      },
+      "tx_us": {
+        "n": 5999,
+        "p50": 11.833,
+        "p95": 13.297,
+        "p99": 13.963,
+        "max": 38.537
+      },
+      "env": {
+        "name": "other_idle",
+        "policy": "other",
+        "prio": "10",
+        "load": "no",
+        "control_cpu": "any",
+        "load_cpus": "any",
+        "seconds": "120",
+        "device": "/dev/ttyp0",
+        "uname": "QNX qnxpi 8.0.0 2026/06/05-16:21:14EDT RaspberryPi5 aarch64le",
+        "date": "2026-09-02T00:30:34Z"
+      }
+    },
+    "other_load": {
+      "cycles": 6000,
+      "deadline_misses": 0,
+      "wake_latency_us": {
+        "n": 6000,
+        "p50": 19.222,
+        "p95": 25.87,
+        "p99": 70.519,
+        "max": 928.833
+      },
+      "period_jitter_us": {
+        "n": 5999,
+        "p50": 2.685,
+        "p95": 15.371,
+        "p99": 58.278,
+        "max": 910.481
+      },
+      "exec_us": {
+        "n": 6000,
+        "p50": 6.5,
+        "p95": 7.444,
+        "p99": 7.889,
+        "max": 43.889
+      },
+      "tx_us": {
+        "n": 6000,
+        "p50": 10.685,
+        "p95": 15.518,
+        "p99": 17.519,
+        "max": 853.333
+      },
+      "env": {
+        "name": "other_load",
+        "policy": "other",
+        "prio": "10",
+        "load": "yes",
+        "control_cpu": "any",
+        "load_cpus": "any",
+        "seconds": "120",
+        "device": "/dev/ttyp0",
+        "uname": "QNX qnxpi 8.0.0 2026/06/05-16:21:14EDT RaspberryPi5 aarch64le",
+        "date": "2026-09-02T00:32:36Z"
+      }
+    },
+    "other_load_isolated": {
+      "cycles": 5999,
+      "deadline_misses": 0,
+      "wake_latency_us": {
+        "n": 5999,
+        "p50": 5.519,
+        "p95": 12.222,
+        "p99": 16.648,
+        "max": 3025.889
+      },
+      "period_jitter_us": {
+        "n": 5998,
+        "p50": 1.389,
+        "p95": 8.019,
+        "p99": 17.834,
+        "max": 3017.667
+      },
+      "exec_us": {
+        "n": 5999,
+        "p50": 5.963,
+        "p95": 6.686,
+        "p99": 15.185,
+        "max": 62.667
+      },
+      "tx_us": {
+        "n": 5999,
+        "p50": 10.241,
+        "p95": 12.722,
+        "p99": 15.056,
+        "max": 984.889
+      },
+      "env": {
+        "name": "other_load_isolated",
+        "policy": "other",
+        "prio": "10",
+        "load": "yes",
+        "control_cpu": "3",
+        "load_cpus": "0,1,2",
+        "seconds": "120",
+        "device": "/dev/ttyp0",
+        "uname": "QNX qnxpi 8.0.0 2026/06/05-16:21:14EDT RaspberryPi5 aarch64le",
+        "date": "2026-09-02T00:38:42Z"
+      }
+    }
+  },
+  "ipc": {
+    "idle": {
+      "ping": {
+        "n": 20000,
+        "min": 2.28,
+        "mean": 2.69,
+        "p50": 2.59,
+        "p95": 3.35,
+        "p99": 4.85,
+        "max": 10.83
+      },
+      "snapshot": {
+        "n": 20000,
+        "min": 72.81,
+        "mean": 73.81,
+        "p50": 73.28,
+        "p95": 79.17,
+        "p99": 82.89,
+        "max": 89.85
+      }
+    },
+    "load": {
+      "ping": {
+        "n": 20000,
+        "min": 2.2,
+        "mean": 2.55,
+        "p50": 2.54,
+        "p95": 3.24,
+        "p99": 4.96,
+        "max": 18.76
+      },
+      "snapshot": {
+        "n": 20000,
+        "min": 72.8,
+        "mean": 73.88,
+        "p50": 73.3,
+        "p95": 80.04,
+        "p99": 84.5,
+        "max": 98.22
+      }
+    }
+  },
+  "faults": [
+    {
+      "test": "baseline",
+      "metric": "cycles",
+      "value": 500,
+      "unit": "count",
+      "note": "10 s, 50 Hz expected ~500"
+    },
+    {
+      "test": "baseline",
+      "metric": "deadline_misses",
+      "value": 0,
+      "unit": "count",
+      "note": ""
+    },
+    {
+      "test": "baseline",
+      "metric": "skipped_slots",
+      "value": 0,
+      "unit": "count",
+      "note": ""
+    },
+    {
+      "test": "baseline",
+      "metric": "wake_latency_p50",
+      "value": 6,
+      "unit": "us",
+      "note": ""
+    },
+    {
+      "test": "baseline",
+      "metric": "wake_latency_p99",
+      "value": 10,
+      "unit": "us",
+      "note": ""
+    },
+    {
+      "test": "baseline",
+      "metric": "wake_latency_max",
+      "value": 28,
+      "unit": "us",
+      "note": ""
+    },
+    {
+      "test": "baseline",
+      "metric": "exec_p99",
+      "value": 24,
+      "unit": "us",
+      "note": "one control cycle"
+    },
+    {
+      "test": "baseline",
+      "metric": "cpu_p99",
+      "value": 30,
+      "unit": "us",
+      "note": "thread CPU time per cycle"
+    },
+    {
+      "test": "baseline",
+      "metric": "process_cpu_pct",
+      "value": 0.3,
+      "unit": "pct",
+      "note": "all sg-controld threads"
+    },
+    {
+      "test": "stale_weather",
+      "metric": "detect_ms",
+      "value": 2014,
+      "unit": "ms",
+      "note": "inject -> 'weather data lost' (threshold 2 s after the last frame)"
+    },
+    {
+      "test": "stale_weather",
+      "metric": "restored_after_drop_ms",
+      "value": 14,
+      "unit": "ms",
+      "note": "end of the 5 s drop -> 'weather data received'"
+    },
+    {
+      "test": "stale_weather",
+      "metric": "cap_rpm_before",
+      "value": 109.9,
+      "unit": "rpm",
+      "note": ""
+    },
+    {
+      "test": "stale_weather",
+      "metric": "cap_rpm_during",
+      "value": 105.1,
+      "unit": "rpm",
+      "note": "must not be higher than before"
+    },
+    {
+      "test": "stale_weather",
+      "metric": "envelope_not_relaxed",
+      "value": 1,
+      "unit": "bool",
+      "note": "cap during <= cap before"
+    },
+    {
+      "test": "stale_weather",
+      "metric": "uncertainty_penalty_during",
+      "value": 0.1,
+      "unit": "ratio",
+      "note": ""
+    },
+    {
+      "test": "stale_weather",
+      "metric": "control_continued",
+      "value": 1,
+      "unit": "bool",
+      "note": "link alive, loop running while weather is stale"
+    },
+    {
+      "test": "comm_loss",
+      "metric": "was_driving",
+      "value": 1,
+      "unit": "bool",
+      "note": "AUTO and armed before the fault (comm_arm.txt if 0)"
+    },
+    {
+      "test": "comm_loss",
+      "metric": "detect_ms",
+      "value": 149,
+      "unit": "ms",
+      "note": "inject -> 'Sensor link lost' (link timeout 150 ms)"
+    },
+    {
+      "test": "comm_loss",
+      "metric": "safe_stop_ms",
+      "value": 149,
+      "unit": "ms",
+      "note": "inject -> mode safe_stop"
+    },
+    {
+      "test": "comm_loss",
+      "metric": "latch_ms",
+      "value": 149,
+      "unit": "ms",
+      "note": "inject -> stopped and disarmed (latched)"
+    },
+    {
+      "test": "comm_loss",
+      "metric": "link_restored_ms",
+      "value": 1029,
+      "unit": "ms",
+      "note": "inject -> link restored (drop lasts 1000 ms)"
+    },
+    {
+      "test": "comm_loss",
+      "metric": "stays_stopped",
+      "value": 1,
+      "unit": "bool",
+      "note": "latched: STOPPED and disarmed after the link came back"
+    },
+    {
+      "test": "cpu_saturation",
+      "metric": "cycles",
+      "value": 1001,
+      "unit": "count",
+      "note": "20 s under load"
+    },
+    {
+      "test": "cpu_saturation",
+      "metric": "deadline_misses",
+      "value": 0,
+      "unit": "count",
+      "note": "control FIFO 40 above the load"
+    },
+    {
+      "test": "cpu_saturation",
+      "metric": "skipped_slots",
+      "value": 0,
+      "unit": "count",
+      "note": ""
+    },
+    {
+      "test": "cpu_saturation",
+      "metric": "wake_latency_p50",
+      "value": 5,
+      "unit": "us",
+      "note": ""
+    },
+    {
+      "test": "cpu_saturation",
+      "metric": "wake_latency_p99",
+      "value": 9,
+      "unit": "us",
+      "note": ""
+    },
+    {
+      "test": "cpu_saturation",
+      "metric": "wake_latency_max",
+      "value": 39,
+      "unit": "us",
+      "note": ""
+    },
+    {
+      "test": "cpu_saturation",
+      "metric": "exec_p99",
+      "value": 21,
+      "unit": "us",
+      "note": ""
+    }
+  ],
+  "trace": null,
+  "label": "UNLABELLED"
+}

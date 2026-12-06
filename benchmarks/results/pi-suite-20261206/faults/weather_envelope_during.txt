@@ -1,0 +1,11 @@
+enabled=1
+policy=predictive
+mu_assumed=0.73
+mu_now=0.80
+speed_scale=0.955
+accel_scale=0.912
+cap_rpm=105.1
+accel_rpm_s=364.9
+lookahead_penalty=0.00
+uncertainty_penalty=0.10
+driver=low_confidence

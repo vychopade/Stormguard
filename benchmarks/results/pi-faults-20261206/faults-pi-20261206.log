@@ -1,0 +1,59 @@
+[2707.713] baseline: 10 s
+[2717.813] stale_weather: RWU frames ignored for 5 s
+[2724.905] comm_loss: arm, AUTO, then the link ignored for 1 s
+[2730.000] cpu_saturation: 4 x FIFO 30 busy threads for 20 s
+[2750.081] telemetry_crash: kill -9 sg-telemetryd
+[2753.163] devd_crash: kill -9 sg-devd
+[2755.208] controld_hang: SIGSTOP sg-controld
+[2759.286] controld_crash: waiting 32 s for the restart back-off to reset
+[2791.294] controld_crash: kill -9 sg-controld
+
+test,metric,value,unit,note
+baseline,cycles,500,count,"10 s, 50 Hz expected ~500"
+baseline,deadline_misses,0,count,""
+baseline,skipped_slots,0,count,""
+baseline,wake_latency_p50,5,us,""
+baseline,wake_latency_p99,8,us,""
+baseline,wake_latency_max,10,us,""
+baseline,exec_p99,11,us,"one control cycle"
+baseline,cpu_p99,17,us,"thread CPU time per cycle"
+baseline,process_cpu_pct,0.4,pct,"all sg-controld threads"
+stale_weather,detect_ms,1919,ms,"inject -> 'weather data lost' (threshold 2 s after the last frame)"
+stale_weather,restored_after_drop_ms,39,ms,"end of the 5 s drop -> 'weather data received'"
+stale_weather,cap_rpm_before,109.9,rpm,""
+stale_weather,cap_rpm_during,83.0,rpm,"must not be higher than before"
+stale_weather,envelope_not_relaxed,1,bool,"cap during <= cap before"
+stale_weather,uncertainty_penalty_during,0.49,ratio,""
+stale_weather,control_continued,1,bool,"link alive, loop running while weather is stale"
+comm_loss,was_driving,1,bool,"AUTO and armed before the fault (comm_arm.txt if 0)"
+comm_loss,detect_ms,137,ms,"inject -> 'Sensor link lost' (link timeout 150 ms)"
+comm_loss,safe_stop_ms,137,ms,"inject -> mode safe_stop"
+comm_loss,latch_ms,137,ms,"inject -> stopped and disarmed (latched)"
+comm_loss,link_restored_ms,1037,ms,"inject -> link restored (drop lasts 1000 ms)"
+comm_loss,stays_stopped,1,bool,"latched: STOPPED and disarmed after the link came back"
+cpu_saturation,cycles,1000,count,"20 s under load"
+cpu_saturation,deadline_misses,0,count,"control FIFO 40 above the load"
+cpu_saturation,skipped_slots,0,count,""
+cpu_saturation,wake_latency_p50,7,us,""
+cpu_saturation,wake_latency_p99,20,us,""
+cpu_saturation,wake_latency_max,25,us,""
+cpu_saturation,exec_p99,12,us,""
+telemetry_crash,detect_ms,8,ms,"kill -> supervisor reaps it (20 ms tick)"
+telemetry_crash,restart_ms,10,ms,"kill -> new process spawned"
+telemetry_crash,control_pid_unchanged,1,bool,"sg-controld kept running"
+telemetry_crash,control_deadline_misses,0,count,"control loop during the 3 s around the crash"
+telemetry_crash,control_wake_latency_max,24,us,""
+devd_crash,restart_ms,14,ms,"kill -> new resource manager spawned"
+devd_crash,dev_back,1,bool,"/dev/stormguard/state readable again"
+controld_hang,detect_ms,249,ms,"SIGSTOP -> supervisor sees no heartbeat (limit 250 ms)"
+controld_hang,restart_ms,269,ms,"SIGSTOP -> new sg-controld spawned"
+controld_hang,first_cycle_ms,302,ms,"SIGSTOP -> first control cycle of the new process"
+controld_hang,recovery_ms,53,ms,"detected -> first control cycle (supervisor)"
+controld_hang,safe_state_after,1,bool,"new controller STOPPED and disarmed"
+controld_crash,detect_ms,2,ms,"kill -> supervisor reaps it (20 ms tick)"
+controld_crash,restart_ms,3,ms,"kill -> new sg-controld spawned"
+controld_crash,first_cycle_ms,35,ms,"kill -> first control cycle of the new process"
+controld_crash,recovery_ms,33,ms,"detected -> first control cycle (supervisor)"
+controld_crash,safe_state_after,1,bool,"new controller STOPPED and disarmed"
+
+results: results/faults-pi-20261206 (faults.csv, faults.json, raw logs). Label them VM or PI before quoting.

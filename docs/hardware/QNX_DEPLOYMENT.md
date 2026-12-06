@@ -175,6 +175,13 @@ with the image's own startup script before using them.
 
 ✅ **Pass:** `/dev/ser1` exists and only the `devc-serpl011…` driver uses it.
 
+**Result 2026-12-06 (4 GB Pi 5, QSTI 20260902):** no console on pins 8/10. The
+image starts only `/dev/ser10` (debug connector, where `login` runs) and no
+`/dev/ser1`; `scripts/qnx/start_uart_rpi5.sh` starts UART0 as `/dev/ser1`
+(`start_stormguard.sh` runs it when needed). Root SSH on the QSTI is off
+(`PermitRootLogin no` in `/etc/ssh/sshd_config.d/98-qnx_qsti.conf`); `/etc` is
+writable (`/system` → `/usr`). `/bin/sh` is ksh: run `sh -n` on new scripts there.
+
 ## 6. Cross-compile StormGuard on Windows
 
 The QNX build ran on this PC on 2026-12-04 (`PLAN.md` §5). Use the CMake

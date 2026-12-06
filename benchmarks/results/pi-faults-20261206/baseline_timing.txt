@@ -1,0 +1,13 @@
+measured=1
+cycles=500
+deadline_misses=0
+skipped_slots=0
+timer_rephases=0
+deadline_us=5000
+process_cpu_pct=0.4
+wake_latency_us=p50:5 p99:8 max:10 n:500
+period_error_us=p50:1 p99:3 max:12 n:500
+exec_us=p50:10 p99:11 max:21 n:500
+sensor_to_decision_us=p50:13992 p99:13998 max:13999 n:500
+decision_to_tx_us=p50:13 p99:18 max:21 n:500
+cpu_us=p50:13 p99:17 max:24 n:500

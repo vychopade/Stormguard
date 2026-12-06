@@ -1,0 +1,124 @@
+== 1/4 scheduling matrix (2 min per configuration)
+== fifo40_idle: policy=fifo prio=40 load=no cpu=any load_cpus=any for 120s
+sg-controld: /dev/ttyp0 @115200, control fifo/40 every 20 ms, rx fifo/42, cpu any
+sg-controld: abilities kept: public_channel; all others denied and locked (uid unchanged)
+sg-controld: wrote 6000 cycles to ./results/suite-20260902T002629Z/sched/fifo40_idle.csv (0 stale timer pulses dropped)
+== fifo40_load: policy=fifo prio=40 load=yes cpu=any load_cpus=any for 120s
+sg-load: 4 threads, policy 1 prio 30, 125 s
+sg-controld: /dev/ttyp0 @115200, control fifo/40 every 20 ms, rx fifo/42, cpu any
+sg-controld: abilities kept: public_channel; all others denied and locked (uid unchanged)
+sg-controld: wrote 6000 cycles to ./results/suite-20260902T002629Z/sched/fifo40_load.csv (0 stale timer pulses dropped)
+== other_idle: policy=other prio=10 load=no cpu=any load_cpus=any for 120s
+sg-controld: /dev/ttyp0 @115200, control other/10 every 20 ms, rx fifo/42, cpu any
+sg-controld: abilities kept: public_channel; all others denied and locked (uid unchanged)
+sg-controld: wrote 5999 cycles to ./results/suite-20260902T002629Z/sched/other_idle.csv (0 stale timer pulses dropped)
+== other_load: policy=other prio=10 load=yes cpu=any load_cpus=any for 120s
+sg-load: 4 threads, policy 1 prio 30, 125 s
+sg-controld: /dev/ttyp0 @115200, control other/10 every 20 ms, rx fifo/42, cpu any
+sg-controld: abilities kept: public_channel; all others denied and locked (uid unchanged)
+sg-controld: wrote 6000 cycles to ./results/suite-20260902T002629Z/sched/other_load.csv (0 stale timer pulses dropped)
+== fifo20_load: policy=fifo prio=20 load=yes cpu=any load_cpus=any for 120s
+sg-load: 4 threads, policy 1 prio 30, 125 s
+sg-controld: /dev/ttyp0 @115200, control fifo/20 every 20 ms, rx fifo/42, cpu any
+sg-controld: abilities kept: public_channel; all others denied and locked (uid unchanged)
+sg-controld: wrote 6000 cycles to ./results/suite-20260902T002629Z/sched/fifo20_load.csv (0 stale timer pulses dropped)
+== fifo40_load_pinned: policy=fifo prio=40 load=yes cpu=3 load_cpus=0,1,2 for 120s
+sg-load: 4 threads, policy 1 prio 30, 125 s
+sg-controld: /dev/ttyp0 @115200, control fifo/40 every 20 ms, rx fifo/42, cpu 3
+sg-controld: abilities kept: public_channel; all others denied and locked (uid unchanged)
+sg-controld: wrote 6000 cycles to ./results/suite-20260902T002629Z/sched/fifo40_load_pinned.csv (0 stale timer pulses dropped)
+== other_load_isolated: policy=other prio=10 load=yes cpu=3 load_cpus=0,1,2 for 120s
+sg-load: 4 threads, policy 1 prio 30, 125 s
+sg-controld: /dev/ttyp0 @115200, control other/10 every 20 ms, rx fifo/42, cpu 3
+sg-controld: abilities kept: public_channel; all others denied and locked (uid unchanged)
+sg-controld: wrote 5999 cycles to ./results/suite-20260902T002629Z/sched/other_load_isolated.csv (0 stale timer pulses dropped)
+done: fifo20_load.csv
+fifo20_load.env
+fifo40_idle.csv
+fifo40_idle.env
+fifo40_load.csv
+fifo40_load.env
+fifo40_load_pinned.csv
+fifo40_load_pinned.env
+other_idle.csv
+other_idle.env
+other_load.csv
+other_load.env
+other_load_isolated.csv
+other_load_isolated.env
+simlink.err
+simlink.out
+sg-simlink: 855.5 s simulated, 2519816 bytes to controller, 671856 from it, 0 RWU frames, 0 late wakeups (>2 ms)
+== 2/4 message-passing latency
+sg-ipcbench: 20000 round trips each, client fifo 20, CLOCK_MONOTONIC resolution 1000000 ns, 0 errors
+snapshot reply size 2008 bytes
+ping      n=20000  min 2.28  mean 2.69  p50 2.59  p95 3.35  p99 4.85  max 10.83  (us)
+snapshot  n=20000  min 72.81  mean 73.81  p50 73.28  p95 79.17  p99 82.89  max 89.85  (us)
+sg-ipcbench: 20000 round trips each, client fifo 35, CLOCK_MONOTONIC resolution 1000000 ns, 0 errors
+snapshot reply size 2008 bytes
+ping      n=20000  min 2.20  mean 2.55  p50 2.54  p95 3.24  p99 4.96  max 18.76  (us)
+snapshot  n=20000  min 72.80  mean 73.88  p50 73.30  p95 80.04  p99 84.50  max 98.22  (us)
+== 3/4 fault injection
+[2540.343] baseline: 10 s
+[2550.457] stale_weather: RWU frames ignored for 5 s
+[2557.551] comm_loss: arm, AUTO, then the link ignored for 1 s
+[2562.647] cpu_saturation: 4 x FIFO 30 busy threads for 20 s
+[2582.733] telemetry_crash: kill -9 sg-telemetryd
+./fault_suite.sh[228]: no closing quote
+== 4/4 kernel trace
+stop the running StormGuard first
+
+suite done: ./results/suite-20260902T002629Z
+./results/suite-20260902T002629Z:
+faults
+ipc
+manifest.txt
+sched
+
+./results/suite-20260902T002629Z/faults:
+baseline_state.txt
+baseline_timing.txt
+comm_arm.txt
+comm_state_after.txt
+comm_state_before.txt
+cpu_timing.txt
+events.log
+faults.csv
+load.log
+marks.txt
+simlink.log
+supervisor.log
+system.txt
+telemetry_processes.txt
+telemetry_timing.txt
+weather_envelope_after.txt
+weather_envelope_before.txt
+weather_envelope_during.txt
+weather_state_during.txt
+
+./results/suite-20260902T002629Z/ipc:
+controld.log
+ipc_idle.csv
+ipc_idle.txt
+ipc_load.csv
+ipc_load.txt
+simlink.log
+
+./results/suite-20260902T002629Z/sched:
+fifo20_load.csv
+fifo20_load.env
+fifo40_idle.csv
+fifo40_idle.env
+fifo40_load.csv
+fifo40_load.env
+fifo40_load_pinned.csv
+fifo40_load_pinned.env
+other_idle.csv
+other_idle.env
+other_load.csv
+other_load.env
+other_load_isolated.csv
+other_load_isolated.env
+simlink.err
+simlink.out
+system.txt

@@ -1,0 +1,37 @@
+0 2536.327 info rwu_connected Roadside Weather Unit bridge connected
+1 2536.380 info rwu Roadside weather data received
+2 2541.380 info mode safe_stop -> normal (hazard)
+3 2550.466 warning fault_injected Operator-injected weather drop for 5000 ms
+4 2552.480 warning sensor surface_ir: ok -> stale
+5 2552.480 warning sensor wetness: ok -> stale
+6 2552.480 warning rwu Roadside weather data lost: envelope treats the road as unknown
+7 2553.480 warning sensor air_temp: ok -> stale
+8 2553.480 warning sensor humidity: ok -> stale
+9 2553.480 warning sensor pressure: ok -> stale
+10 2553.480 warning sensor surface_contact: ok -> stale
+11 2553.700 warning mode normal -> degraded (hazard)
+12 2555.480 info sensor air_temp: stale -> ok
+13 2555.480 info sensor humidity: stale -> ok
+14 2555.480 info sensor pressure: stale -> ok
+15 2555.480 info sensor surface_ir: stale -> ok
+16 2555.480 info sensor surface_contact: stale -> ok
+17 2555.480 info sensor wetness: stale -> ok
+18 2555.480 info rwu Roadside weather data received
+19 2557.555 info armed Armed by operator; select MANUAL or AUTO to drive
+20 2557.559 info drive_mode stopped -> auto (operator)
+21 2559.571 warning fault_injected Operator-injected link drop for 1000 ms
+22 2559.720 critical link Sensor link lost: no valid frame for 166 ms
+23 2559.720 critical mode degraded -> safe_stop (link_loss)
+24 2559.720 critical latched auto -> stopped and disarmed (link_loss). Clear the cause, then ARM to drive again
+25 2559.720 warning sensor wheel_speed: ok -> stale
+26 2559.720 warning sensor wheel_speed_r: ok -> stale
+27 2560.040 warning sensor range: ok -> stale
+28 2560.040 warning range Range sensor unusable: speed capped at 40 rpm
+29 2560.560 critical line Track line lost for 919 ms
+30 2560.600 info link Sensor link restored after 880 ms
+31 2560.600 info sensor wheel_speed: stale -> ok
+32 2560.600 info sensor wheel_speed_r: stale -> ok
+33 2560.600 info line Track line found again
+34 2560.620 info sensor range: stale -> ok
+35 2560.620 info range Range sensor back: obstacle governor active
+36 2565.620 info mode safe_stop -> normal (hazard)

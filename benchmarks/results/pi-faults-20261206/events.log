@@ -1,0 +1,48 @@
+0 2702.740 warning range Range sensor unusable: speed capped at 40 rpm
+1 2702.760 info range Range sensor back: obstacle governor active
+2 2703.700 info rwu_connected Roadside Weather Unit bridge connected
+3 2703.760 info rwu Roadside weather data received
+4 2708.760 info mode safe_stop -> normal (hazard)
+5 2717.821 warning fault_injected Operator-injected weather drop for 5000 ms
+6 2719.740 warning sensor surface_ir: ok -> stale
+7 2719.740 warning sensor wetness: ok -> stale
+8 2719.740 warning rwu Roadside weather data lost: envelope treats the road as unknown
+9 2719.840 warning sensor air_temp: ok -> stale
+10 2719.840 warning sensor humidity: ok -> stale
+11 2719.840 warning sensor pressure: ok -> stale
+12 2719.840 warning sensor surface_contact: ok -> stale
+13 2720.040 warning mode normal -> degraded (hazard)
+14 2722.860 info sensor air_temp: stale -> ok
+15 2722.860 info sensor humidity: stale -> ok
+16 2722.860 info sensor pressure: stale -> ok
+17 2722.860 info sensor surface_ir: stale -> ok
+18 2722.860 info sensor surface_contact: stale -> ok
+19 2722.860 info sensor wetness: stale -> ok
+20 2722.860 info rwu Roadside weather data received
+21 2724.909 info armed Armed by operator; select MANUAL or AUTO to drive
+22 2724.912 info drive_mode stopped -> auto (operator)
+23 2726.923 warning fault_injected Operator-injected link drop for 1000 ms
+24 2727.060 critical link Sensor link lost: no valid frame for 153 ms
+25 2727.060 critical mode degraded -> safe_stop (link_loss)
+26 2727.060 critical latched auto -> stopped and disarmed (link_loss). Clear the cause, then ARM to drive again
+27 2727.060 warning sensor wheel_speed: ok -> stale
+28 2727.060 warning sensor wheel_speed_r: ok -> stale
+29 2727.420 warning sensor range: ok -> stale
+30 2727.420 warning range Range sensor unusable: speed capped at 40 rpm
+31 2727.900 critical line Track line lost for 900 ms
+32 2727.960 info link Sensor link restored after 900 ms
+33 2727.960 info sensor wheel_speed: stale -> ok
+34 2727.960 info sensor wheel_speed_r: stale -> ok
+35 2727.960 info sensor range: stale -> ok
+36 2727.960 info line Track line found again
+37 2727.960 info range Range sensor back: obstacle governor active
+38 2732.960 info mode safe_stop -> normal (hazard)
+cat: /dev/stormguard/events: No such process
+31 2727.900 critical line Track line lost for 900 ms
+32 2727.960 info link Sensor link restored after 900 ms
+33 2727.960 info sensor wheel_speed: stale -> ok
+34 2727.960 info sensor wheel_speed_r: stale -> ok
+35 2727.960 info sensor range: stale -> ok
+36 2727.960 info line Track line found again
+37 2727.960 info range Range sensor back: obstacle governor active
+38 2732.960 info mode safe_stop -> normal (hazard)

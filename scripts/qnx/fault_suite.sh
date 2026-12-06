@@ -166,7 +166,11 @@ T=$("$BIN/sg-ctl" kill KILL "$P" | t_of); mark telemetry_kill "$T"
 sleep 3
 snap timing telemetry_timing
 snap processes telemetry_processes
-row telemetry_crash detect_ms "$(ms_between "$T" "$(sup_after "$T" "sg-telemetryd (pid" "$OUT/supervisor.log")")" ms "kill -> supervisor reaps it (20 ms tick)"
+# A "(" inside a quoted string inside $( ) breaks the QNX ksh parser
+# (/bin/sh on the QSTI): keep these patterns in variables.
+REAPED_TELEMETRYD="sg-telemetryd (pid"
+REAPED_CONTROLD="sg-controld (pid"
+row telemetry_crash detect_ms "$(ms_between "$T" "$(sup_after "$T" "$REAPED_TELEMETRYD" "$OUT/supervisor.log")")" ms "kill -> supervisor reaps it (20 ms tick)"
 row telemetry_crash restart_ms "$(ms_between "$T" "$(sup_after "$T" "sg-telemetryd started" "$OUT/supervisor.log")")" ms "kill -> new process spawned"
 row telemetry_crash control_pid_unchanged "$( [ "$(pid_of sg-controld)" = "$C0" ] && echo 1 || echo 0)" bool "sg-controld kept running"
 row telemetry_crash control_deadline_misses "$(kv "$OUT/telemetry_timing.txt" deadline_misses)" count "control loop during the 3 s around the crash"
@@ -211,7 +215,7 @@ T=$("$BIN/sg-ctl" kill KILL "$P" | t_of); mark controld_kill "$T"
 sleep 3
 snap state crash_state_after
 snap processes crash_processes
-row controld_crash detect_ms "$(ms_between "$T" "$(sup_after "$T" "sg-controld (pid" "$OUT/supervisor.log")")" ms "kill -> supervisor reaps it (20 ms tick)"
+row controld_crash detect_ms "$(ms_between "$T" "$(sup_after "$T" "$REAPED_CONTROLD" "$OUT/supervisor.log")")" ms "kill -> supervisor reaps it (20 ms tick)"
 row controld_crash restart_ms "$(ms_between "$T" "$(sup_after "$T" "sg-controld started" "$OUT/supervisor.log")")" ms "kill -> new sg-controld spawned"
 row controld_crash first_cycle_ms "$(ms_between "$T" "$(sup_after "$T" "sg-controld recovered" "$OUT/supervisor.log")")" ms "kill -> first control cycle of the new process"
 row controld_crash recovery_ms "$(sup_value "$T" "sg-controld recovered" "$OUT/supervisor.log")" ms "detected -> first control cycle (supervisor)"
