@@ -1,0 +1,162 @@
+# Timer re-arm (TimerPhaseGuard, commit 483ad6d) in the x86_64 QNX 8.0 VM. All numbers are VM, never Pi.
+
+## 1. start_stormguard.sh --sim, main 509f8fc, 2026-12-06 (launcher output, first state and timing)
+supervisor=running
+run_as_uid=1000
+sg-controld pid=22491164 up_s=2.0 restarts=0 hangs=0 heartbeat_age=19ms recovery_ms=none critical=1 last_exit=none
+sg-telemetryd pid=22491165 up_s=2.0 restarts=0 hangs=0 heartbeat_age=none recovery_ms=none critical=0 last_exit=none
+sg-devd pid=22491166 up_s=2.0 restarts=0 hangs=0 heartbeat_age=none recovery_ms=none critical=0 last_exit=none
+
+StormGuard running on /dev/ttyp0 (simulated car). Log: /tmp/stormguard.log
+Console: on the laptop, node dashboard/bridge/server.mjs --runtime <this-ip>:7600
+Try: cat /dev/stormguard/state; cat /dev/stormguard/events; start_stormguard.sh --stop
+EXIT=0
+source=hardware
+cycle=249
+mode=safe_stop
+reason=link_loss
+mode_for_s=5.0
+hazard=clear
+risk=0
+confidence=1.00
+icing_predicted=0
+surface_c=4.95
+time_to_freeze_s=none
+speed_cap_rpm=109.9
+mu_assumed=0.80
+estop=0
+mcu_failsafe=0
+link=alive
+rwu=alive
+speed_mps=0.000
+limiter=demand
+drive_mode=stopped
+armed=0
+latch=startup
+requested_pct=0
+permitted_pct=0
+binding=none
+restriction=Requested 0%. Permitted 0%. Restriction: none.
+explanation=No surface water detected; surface above freezing margin.
+
+measured=1
+cycles=250
+deadline_misses=0
+skipped_slots=0
+timer_rephases=0
+deadline_us=5000
+process_cpu_pct=0.9
+wake_latency_us=p50:862 p99:1845 max:3859 n:250
+period_error_us=p50:51 p99:1314 max:2960 n:249
+exec_us=p50:27 p99:86 max:136 n:250
+sensor_to_decision_us=p50:8954 p99:9967 max:11892 n:250
+decision_to_tx_us=p50:55 p99:272 max:349 n:250
+cpu_us=p50:36 p99:128 max:135 n:250
+
+sg-supervisor: abilities kept: spawn, wait, signal, public_channel; all others denied and locked (uid unchanged)
+sg-supervisor: [62539.889] sg-controld started, pid 22491164
+sg-supervisor: [62539.891] sg-telemetryd started, pid 22491165
+sg-supervisor: [62539.899] sg-devd started, pid 22491166
+sg-controld: /dev/ttyp0 @115200, control fifo/40 every 20 ms, rx fifo/42, cpu any
+sg-controld: running as uid 1000 gid 1000; abilities kept: public_channel, connection; all others denied and locked
+sg-controld: vehicle profile, RWU frames on tcp :7601
+sg-telemetryd: running as uid 1000 gid 1000; abilities kept: none; all others denied and locked
+sg-devd: running as uid 1000 gid 1000; abilities kept: none; all others denied and locked
+sg-telemetryd: connected to stormguard/control
+sg-devd: serving /dev/stormguard/{state,envelope,channels,timing,processes,events,demand_rpm,reset_timing}
+
+## 2. The same instance sampled once a minute for 20 minutes (grep of /dev/stormguard/timing; times UTC on the PC)
+--- 23:05:12 sample 1
+cycles=3647 deadline_misses=6 skipped_slots=0 timer_rephases=0 wake_latency_us=p50:840 p99:1780 max:17872 n:3647 period_error_us=p50:46 p99:1064 max:17052 n:3646 
+--- 23:06:13 sample 2
+cycles=6659 deadline_misses=276 skipped_slots=7 timer_rephases=0 wake_latency_us=p50:850 p99:5786 max:17872 n:6659 period_error_us=p50:59 p99:3038 max:30092 n:6658 
+--- 23:07:13 sample 3
+cycles=9675 deadline_misses=335 skipped_slots=11 timer_rephases=2 wake_latency_us=p50:846 p99:6469 max:18737 n:9675 period_error_us=p50:59 p99:2909 max:49146 n:9674 
+--- 23:08:13 sample 4
+cycles=12692 deadline_misses=339 skipped_slots=11 timer_rephases=2 wake_latency_us=p50:840 p99:5744 max:18737 n:12692 period_error_us=p50:58 p99:2383 max:49146 n:12691 
+--- 23:09:14 sample 5
+cycles=15733 deadline_misses=347 skipped_slots=11 timer_rephases=2 wake_latency_us=p50:838 p99:5634 max:18737 n:15733 period_error_us=p50:60 p99:2299 max:49146 n:15732 
+--- 23:10:15 sample 6
+cycles=18754 deadline_misses=351 skipped_slots=11 timer_rephases=2 wake_latency_us=p50:837 p99:5496 max:18737 n:18754 period_error_us=p50:64 p99:1991 max:49146 n:18753 
+--- 23:11:15 sample 7
+cycles=21774 deadline_misses=355 skipped_slots=11 timer_rephases=2 wake_latency_us=p50:835 p99:5337 max:18737 n:21774 period_error_us=p50:65 p99:1878 max:49146 n:21773 
+--- 23:12:16 sample 8
+cycles=24798 deadline_misses=355 skipped_slots=11 timer_rephases=2 wake_latency_us=p50:834 p99:5045 max:18737 n:24798 period_error_us=p50:67 p99:1687 max:49146 n:24797 
+--- 23:13:16 sample 9
+cycles=27831 deadline_misses=358 skipped_slots=11 timer_rephases=2 wake_latency_us=p50:832 p99:4963 max:18737 n:27831 period_error_us=p50:69 p99:1615 max:49146 n:27830 
+--- 23:14:17 sample 10
+cycles=30858 deadline_misses=359 skipped_slots=11 timer_rephases=2 wake_latency_us=p50:830 p99:4930 max:18737 n:30858 period_error_us=p50:68 p99:1536 max:49146 n:30857 
+--- 23:15:17 sample 11
+cycles=33879 deadline_misses=359 skipped_slots=11 timer_rephases=2 wake_latency_us=p50:827 p99:4905 max:18737 n:33879 period_error_us=p50:66 p99:1476 max:49146 n:33878 
+--- 23:16:18 sample 12
+cycles=36897 deadline_misses=361 skipped_slots=11 timer_rephases=2 wake_latency_us=p50:824 p99:4890 max:18737 n:36897 period_error_us=p50:64 p99:1410 max:49146 n:36896 
+--- 23:17:18 sample 13
+cycles=39917 deadline_misses=361 skipped_slots=11 timer_rephases=2 wake_latency_us=p50:822 p99:4874 max:18737 n:39917 period_error_us=p50:63 p99:1357 max:49146 n:39916 
+--- 23:18:18 sample 14
+cycles=42937 deadline_misses=362 skipped_slots=11 timer_rephases=2 wake_latency_us=p50:820 p99:4859 max:18737 n:42937 period_error_us=p50:62 p99:1311 max:49146 n:42936 
+--- 23:19:19 sample 15
+cycles=45957 deadline_misses=363 skipped_slots=11 timer_rephases=2 wake_latency_us=p50:818 p99:4850 max:18737 n:45957 period_error_us=p50:61 p99:1289 max:49146 n:45956 
+--- 23:20:19 sample 16
+cycles=48982 deadline_misses=364 skipped_slots=11 timer_rephases=2 wake_latency_us=p50:816 p99:4843 max:18737 n:48982 period_error_us=p50:60 p99:1273 max:49146 n:48981 
+--- 23:21:20 sample 17
+cycles=52000 deadline_misses=365 skipped_slots=11 timer_rephases=2 wake_latency_us=p50:814 p99:4837 max:18737 n:52000 period_error_us=p50:58 p99:1243 max:49146 n:51999 
+--- 23:22:20 sample 18
+cycles=55017 deadline_misses=367 skipped_slots=12 timer_rephases=2 wake_latency_us=p50:812 p99:4828 max:18737 n:55017 period_error_us=p50:58 p99:1218 max:49146 n:55016 
+--- 23:23:20 sample 19
+cycles=58037 deadline_misses=368 skipped_slots=12 timer_rephases=2 wake_latency_us=p50:811 p99:4816 max:18737 n:58037 period_error_us=p50:58 p99:1214 max:49146 n:58036 
+--- 23:24:21 sample 20
+cycles=61058 deadline_misses=368 skipped_slots=12 timer_rephases=2 wake_latency_us=p50:810 p99:4812 max:18737 n:61058 period_error_us=p50:58 p99:1208 max:49146 n:61057 
+
+Reading: between samples 1 and 3 (23:05-23:07) the host was busy (console build, bridge restart,
+headless-Chrome screenshot on the Windows host): about 330 misses, 11 skipped slots, and the guard
+re-armed the timer twice. After that, 33 more misses in about 51,000 cycles (0.06%). Before the
+fix, the same kind of event left every later cycle late (1941 of 2200 on 2026-12-05) until a
+restart. This shows the guard firing and the loop recovering. It is consistent with, but does not
+prove, the lost-timer-phase explanation.
+
+## 3. An earlier instance found running on the VM (started after 483ad6d, binary includes the guard), read before stopping it
+# The VM's own clock was behind the PC (VM date line below); uptime is VM time across host sleeps.
+Sat Dec  5 01:38:49 UTC 2026
+-rwxr-xr-x  1 root root 202864 2026-12-04 18:00 stormguard/bin/sg-controld
+supervisor=running
+run_as_uid=1000
+sg-controld pid=17178656 up_s=26502.5 restarts=5 hangs=5 heartbeat_age=12ms recovery_ms=4835 critical=1 last_exit=hung: no heartbeat for 3039 ms
+sg-telemetryd pid=17174558 up_s=26505.0 restarts=1 hangs=0 heartbeat_age=none recovery_ms=1 critical=0 last_exit=signal 9 (SIGKILL)
+sg-devd pid=15851551 up_s=26556.3 restarts=0 hangs=0 heartbeat_age=none recovery_ms=none critical=0 last_exit=none
+
+measured=1
+cycles=1324995
+deadline_misses=12817
+skipped_slots=105
+timer_rephases=26
+deadline_us=5000
+process_cpu_pct=0.6
+wake_latency_us=p50:943 p99:4883 max:19994 n:1324995
+period_error_us=p50:26 p99:1093 max:68184 n:1324994
+exec_us=p50:23 p99:102 max:1944 n:1324995
+sensor_to_decision_us=p50:1946 p99:5771 max:45532 n:1304780
+decision_to_tx_us=p50:45 p99:201 max:44139 n:1324995
+cpu_us=p50:31 p99:128 max:9474 n:1324995
+
+mode=normal
+reason=hazard
+link=alive
+drive_mode=stopped
+armed=0
+latch=startup
+sg-supervisor: abilities kept: spawn, wait, signal, public_channel; all others denied and locked (uid unchanged)
+sg-supervisor: [35012.123] sg-controld started, pid 14774299
+sg-supervisor: [35012.125] sg-telemetryd started, pid 14774301
+sg-supervisor: [35012.128] sg-devd started, pid 14774302
+sg-controld: /dev/ttyp0 @115200, control fifo/40 every 20 ms, rx fifo/42, cpu any
+sg-controld: running as uid 1000 gid 1000; abilities kept: public_channel, connection; all others denied and locked
+sg-controld: vehicle profile, RWU frames on tcp :7601
+sg-telemetryd: running as uid 1000 gid 1000; abilities kept: none; all others denied and locked
+sg-devd: running as uid 1000 gid 1000; abilities kept: none; all others denied and locked
+sg-telemetryd: connected to stormguard/control
+sg-devd: serving /dev/stormguard/{state,envelope,channels,timing,processes,events,demand_rpm,reset_timing}
+sg-supervisor: [35018.212] stopping
+
+Reading: 1.32 M cycles, 26 timer re-arms, 12,817 misses (0.97%) and 105 skipped slots. The supervisor
+restarted sg-controld 5 times after heartbeat gaps of up to about 3 s, most likely while the host PC
+slept or stalled the VM. No run stayed stuck off the grid.

@@ -1,0 +1,230 @@
+# qnx_features_test.sh 1000:1000 on the x86_64 QNX 8.0 VM (stormguard-vm, VirtualBox), 2026-12-06 ~23:00 UTC, as root
+# build: main 509f8fc, SDP 8.0, build-qnx-x86_64. Result: 17 PASS, 0 FAIL. Timing below is VM, not Pi.
+
+== files
+$ ls -l /dev/stormguard
+  total 0
+  -r--r--r--  1 qnxuser qnxuser 0 2026-12-05 01:39 channels
+  --w--w----  1 qnxuser qnxuser 0 2026-12-05 01:39 demand_rpm
+  -r--r--r--  1 qnxuser qnxuser 0 2026-12-05 01:39 envelope
+  -r--r--r--  1 qnxuser qnxuser 0 2026-12-05 01:39 events
+  -r--r--r--  1 qnxuser qnxuser 0 2026-12-05 01:39 processes
+  --w--w----  1 qnxuser qnxuser 0 2026-12-05 01:39 reset_timing
+  -r--r--r--  1 qnxuser qnxuser 0 2026-12-05 01:39 state
+  -r--r--r--  1 qnxuser qnxuser 0 2026-12-05 01:39 timing
+PASS /dev/stormguard/state exists
+$ cat /dev/stormguard/state
+  source=hardware
+  cycle=200
+  mode=safe_stop
+  reason=link_loss
+  mode_for_s=4.0
+  hazard=clear
+  risk=0
+  confidence=1.00
+  icing_predicted=0
+  surface_c=5.08
+  time_to_freeze_s=none
+  speed_cap_rpm=110.0
+  mu_assumed=0.80
+  estop=0
+  mcu_failsafe=0
+  link=alive
+  rwu=alive
+  speed_mps=0.000
+  limiter=demand
+  drive_mode=stopped
+  armed=0
+  latch=startup
+  requested_pct=0
+  permitted_pct=0
+  binding=none
+  restriction=Requested 0%. Permitted 0%. Restriction: none.
+  explanation=No surface water detected; surface above freezing margin.
+PASS state has mode=
+PASS car starts STOPPED and disarmed (drive_mode, armed in state)
+$ cat /dev/stormguard/envelope
+  enabled=1
+  policy=predictive
+  mu_assumed=0.80
+  mu_now=0.80
+  speed_scale=0.999
+  accel_scale=0.999
+  cap_rpm=109.9
+  accel_rpm_s=399.6
+  lookahead_penalty=0.00
+  uncertainty_penalty=0.00
+  driver=dry
+$ cat /dev/stormguard/timing
+  measured=1
+  cycles=202
+  deadline_misses=0
+  skipped_slots=0
+  timer_rephases=0
+  deadline_us=5000
+  process_cpu_pct=0.7
+  wake_latency_us=p50:827 p99:1734 max:1844 n:202
+  period_error_us=p50:57 p99:961 max:1051 n:201
+  exec_us=p50:24 p99:118 max:122 n:202
+  sensor_to_decision_us=p50:14972 p99:15978 max:16046 n:202
+  decision_to_tx_us=p50:92 p99:291 max:467 n:202
+  cpu_us=p50:33 p99:132 max:156 n:202
+PASS timing measured on QNX
+$ cat /dev/stormguard/processes
+  supervisor=running
+  run_as_uid=1000
+  sg-controld pid=21557276 up_s=4.1 restarts=0 hangs=0 heartbeat_age=16ms recovery_ms=none critical=1 last_exit=none
+  sg-telemetryd pid=21557277 up_s=4.1 restarts=0 hangs=0 heartbeat_age=none recovery_ms=none critical=0 last_exit=none
+  sg-devd pid=21557278 up_s=4.1 restarts=0 hangs=0 heartbeat_age=none recovery_ms=none critical=0 last_exit=none
+== writes
+$ echo 60 > /dev/stormguard/demand_rpm
+$ echo fast > /dev/stormguard/demand_rpm
+PASS garbage demand rejected
+PASS out-of-range demand rejected
+$ echo 1 > /dev/stormguard/reset_timing
+== event stream (cat blocks; 3 s sample)
+$ cat /tmp/events.txt
+  0 62511.120 info rwu_connected Roadside Weather Unit bridge connected
+  1 62511.181 info rwu Roadside weather data received
+  2 62516.181 info mode safe_stop -> normal (hazard)
+PASS events stream readable
+== least privilege
+$ pidin -f anpU | grep -E 'sg-|pid'
+       pid name                                                                             prio        uid 
+  21528601 ./bin/sg-simlink                                                                  50f          0 
+  21549082 ./bin/sg-supervisor                                                               10r          0 
+  21557276 ./bin/sg-controld                                                                 10r       1000 
+  21557276 ./bin/sg-controld                                                                 42f       1000 
+  21557276 ./bin/sg-controld                                                                 40f       1000 
+  21557276 ./bin/sg-controld                                                                 10r       1000 
+  21557276 ./bin/sg-controld                                                                 10o       1000 
+  21557277 ./bin/sg-telemetryd                                                               10r       1000 
+  21557278 ./bin/sg-devd                                                                     10r       1000 
+  21557278 ./bin/sg-devd                                                                     10r       1000 
+  21839904 proc/boot/pidin                                                                   10r          0 
+$ cat /tmp/sup.log
+  sg-supervisor: abilities kept: spawn, wait, signal, public_channel; all others denied and locked (uid unchanged)
+  sg-supervisor: [62510.136] sg-controld started, pid 21557276
+  sg-supervisor: [62510.137] sg-telemetryd started, pid 21557277
+  sg-supervisor: [62510.140] sg-devd started, pid 21557278
+  sg-controld: /dev/ttyp0 @115200, control fifo/40 every 20 ms, rx fifo/42, cpu any
+  sg-controld: running as uid 1000 gid 1000; abilities kept: public_channel, connection; all others denied and locked
+  sg-controld: vehicle profile, RWU frames on tcp :7601
+  sg-telemetryd: running as uid 1000 gid 1000; abilities kept: none; all others denied and locked
+  sg-devd: running as uid 1000 gid 1000; abilities kept: none; all others denied and locked
+  sg-telemetryd: connected to stormguard/control
+  sg-devd: serving /dev/stormguard/{state,envelope,channels,timing,processes,events,demand_rpm,reset_timing}
+  sg-devd: rejected write to demand_rpm: expected a number of rpm
+  sg-devd: rejected write to demand_rpm: expected a number of rpm
+  sg-devd: rejected write to demand_rpm: out of range 0..110 rpm
+PASS sg-controld dropped to uid
+PASS sg-devd dropped to uid
+== permission boundary on the control channel
+$ ./bin/sg-ctl cmd '{"cmd":"reset_timing"}'
+  t=62519.367 status=0
+PASS root may send commands
+$ on -u 2000:2000 /tmp/sg-ctl-uid2000 cmd '{"cmd":"reset_timing"}'
+  t=62519.403 status=1 error=command refused: uid 2000 may only read
+PASS uid 2000 may not send commands
+PASS uid 2000 may still read /dev/stormguard/state
+== crash: kill -9 sg-telemetryd
+$ cat /dev/stormguard/processes
+  supervisor=running
+  run_as_uid=1000
+  sg-controld pid=21557276 up_s=11.3 restarts=0 hangs=0 heartbeat_age=12ms recovery_ms=none critical=1 last_exit=none
+  sg-telemetryd pid=22044701 up_s=2.0 restarts=1 hangs=0 heartbeat_age=none recovery_ms=1 critical=0 last_exit=signal 9 (SIGKILL)
+  sg-devd pid=21557278 up_s=11.3 restarts=0 hangs=0 heartbeat_age=none recovery_ms=none critical=0 last_exit=none
+PASS sg-telemetryd restarted (21557277 -> 22044701)
+PASS recovery time reported
+== hang: SIGSTOP sg-controld (loop stops, process stays)
+$ cat /dev/stormguard/processes
+  supervisor=running
+  run_as_uid=1000
+  sg-controld pid=22138908 up_s=1.8 restarts=1 hangs=1 heartbeat_age=2ms recovery_ms=66 critical=1 last_exit=hung: no heartbeat for 255 ms
+  sg-telemetryd pid=22044701 up_s=4.1 restarts=1 hangs=0 heartbeat_age=none recovery_ms=1 critical=0 last_exit=signal 9 (SIGKILL)
+  sg-devd pid=21557278 up_s=13.4 restarts=0 hangs=0 heartbeat_age=none recovery_ms=none critical=0 last_exit=none
+$ tail -5 /tmp/sup.log
+  sg-controld: /dev/ttyp0 @115200, control fifo/40 every 20 ms, rx fifo/42, cpu any
+  sg-controld: running as uid 1000 gid 1000; abilities kept: public_channel, connection; all others denied and locked
+  sg-controld: vehicle profile, RWU frames on tcp :7601
+  sg-supervisor: [62521.801] sg-controld recovered in 66 ms (first control cycle)
+  sg-telemetryd: connected to stormguard/control
+PASS hang detected by heartbeat
+PASS sg-controld restarted after hang (21557276 -> 22138908)
+$ cat /dev/stormguard/state
+  source=hardware
+  cycle=239
+  mode=safe_stop
+  reason=link_loss
+  mode_for_s=4.8
+  hazard=clear
+  risk=0
+  confidence=1.00
+  icing_predicted=0
+  surface_c=4.93
+  time_to_freeze_s=none
+  speed_cap_rpm=110.0
+  mu_assumed=0.80
+  estop=0
+  mcu_failsafe=0
+  link=alive
+  rwu=alive
+  speed_mps=0.000
+  limiter=demand
+  drive_mode=stopped
+  armed=0
+  latch=startup
+  requested_pct=0
+  permitted_pct=0
+  binding=none
+  restriction=Requested 0%. Permitted 0%. Restriction: none.
+  explanation=No surface water detected; surface above freezing margin.
+== crash: kill -9 sg-controld
+PASS sg-controld restarted after crash (22138908 -> 22282268)
+$ cat /dev/stormguard/processes
+  supervisor=running
+  run_as_uid=1000
+  sg-controld pid=22282268 up_s=1.5 restarts=2 hangs=1 heartbeat_age=5ms recovery_ms=546 critical=1 last_exit=signal 9 (SIGKILL)
+  sg-telemetryd pid=22044701 up_s=9.1 restarts=1 hangs=0 heartbeat_age=none recovery_ms=1 critical=0 last_exit=signal 9 (SIGKILL)
+  sg-devd pid=21557278 up_s=18.5 restarts=0 hangs=0 heartbeat_age=none recovery_ms=none critical=0 last_exit=none
+== shutdown
+$ cat /tmp/sup.log
+  sg-supervisor: abilities kept: spawn, wait, signal, public_channel; all others denied and locked (uid unchanged)
+  sg-supervisor: [62510.136] sg-controld started, pid 21557276
+  sg-supervisor: [62510.137] sg-telemetryd started, pid 21557277
+  sg-supervisor: [62510.140] sg-devd started, pid 21557278
+  sg-controld: /dev/ttyp0 @115200, control fifo/40 every 20 ms, rx fifo/42, cpu any
+  sg-controld: running as uid 1000 gid 1000; abilities kept: public_channel, connection; all others denied and locked
+  sg-controld: vehicle profile, RWU frames on tcp :7601
+  sg-telemetryd: running as uid 1000 gid 1000; abilities kept: none; all others denied and locked
+  sg-devd: running as uid 1000 gid 1000; abilities kept: none; all others denied and locked
+  sg-telemetryd: connected to stormguard/control
+  sg-devd: serving /dev/stormguard/{state,envelope,channels,timing,processes,events,demand_rpm,reset_timing}
+  sg-devd: rejected write to demand_rpm: expected a number of rpm
+  sg-devd: rejected write to demand_rpm: expected a number of rpm
+  sg-devd: rejected write to demand_rpm: out of range 0..110 rpm
+  sg-supervisor: [62519.456] sg-telemetryd (pid 21557277) ended: signal 9 (SIGKILL); restart in 0 ms
+  sg-supervisor: [62519.457] sg-telemetryd started, pid 22044701
+  sg-supervisor: [62519.457] sg-telemetryd recovered in 1 ms (respawned)
+  sg-telemetryd: running as uid 1000 gid 1000; abilities kept: none; all others denied and locked
+  sg-telemetryd: connected to stormguard/control
+  sg-supervisor: [62521.735] sg-controld (pid 21557276) hung: no heartbeat for 255 ms; killing
+  sg-telemetryd: controller gone (No such process)
+  sg-supervisor: [62521.756] sg-controld (pid 21557276) ended: hung: no heartbeat for 255 ms; restart in 0 ms
+  sg-supervisor: [62521.757] sg-controld started, pid 22138908
+  sg-controld: /dev/ttyp0 @115200, control fifo/40 every 20 ms, rx fifo/42, cpu any
+  sg-controld: running as uid 1000 gid 1000; abilities kept: public_channel, connection; all others denied and locked
+  sg-controld: vehicle profile, RWU frames on tcp :7601
+  sg-supervisor: [62521.801] sg-controld recovered in 66 ms (first control cycle)
+  sg-telemetryd: connected to stormguard/control
+  sg-telemetryd: controller gone (Bad file descriptor)
+  sg-supervisor: [62526.595] sg-controld (pid 22138908) ended: signal 9 (SIGKILL); restart in 500 ms
+  sg-supervisor: [62527.097] sg-controld started, pid 22282268
+  sg-controld: /dev/ttyp0 @115200, control fifo/40 every 20 ms, rx fifo/42, cpu any
+  sg-controld: running as uid 1000 gid 1000; abilities kept: public_channel, connection; all others denied and locked
+  sg-controld: vehicle profile, RWU frames on tcp :7601
+  sg-supervisor: [62527.141] sg-controld recovered in 546 ms (first control cycle)
+  sg-telemetryd: connected to stormguard/control
+  sg-supervisor: [62528.608] stopping
+FAILS=0
+EXIT=0
