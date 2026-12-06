@@ -1,8 +1,8 @@
 #!/bin/bash
 # Wi-Fi setup for the QNX quick start image on the Pi, run as root (via su):
 #   ssh -t qnxuser@<pi> "su -c 'bash ~qnxuser/stormguard/wifi_setup.sh'"
-# Joined Wi-Fi on a 4 GB Pi 5 (QSTI 20260902) on 2026-12-06; keeping it across a
-# reboot via the /boot copy is not yet verified. The password lands in plain text
+# Verified 2026-12-06 on the car's 4 GB Pi 5 (QSTI 20260902): Wi-Fi joins and
+# comes back after a reboot. The password lands in plain text
 # in both files, and /boot is FAT (readable by every user and from the card).
 # Asks for the network name and password; the password is not echoed.
 set -e

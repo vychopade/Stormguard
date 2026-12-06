@@ -35,11 +35,10 @@ hypervisor, not the Pi, and do not close AC-12.
 
 ### Raspberry Pi 5
 
-**PI-SIMCAR, 2026-12-06.** A borrowed Raspberry Pi 5 **4 GB** (4 × Cortex-A76,
+**PI-SIMCAR, 2026-12-06.** The car's Raspberry Pi 5 **4 GB** (4 × Cortex-A76,
 1.5 GHz) with QNX 8.0 QSTI 20260902, binaries from main 37a36b3, car simulated
 by `sg-simlink` on a pty (no Pico, no physical I/O). 120 s per configuration
-(6000 cycles at 50 Hz); load is `sg-load`, 4 threads at FIFO 30. The project's
-own 1 GB Pi 5 has not been measured. No BENCH run yet.
+(6000 cycles at 50 Hz); load is `sg-load`, 4 threads at FIFO 30. No BENCH run yet.
 
 Run 2 (`bench_suite.sh 2`, `benchmarks/results/pi-suite-20261206/`, summary in
 `suite.md`):

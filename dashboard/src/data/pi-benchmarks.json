@@ -2,7 +2,7 @@
   "_source": "Generated from benchmarks/results/pi-suite-20261206/sched/summary.json (scripts/bench/report.py). Refresh this file when a newer Pi run is committed.",
   "label": "PI-SIMCAR",
   "date": "2026-12-06",
-  "board": "Raspberry Pi 5, 4 GB (borrowed), QNX 8.0 quick start image 20260902",
+  "board": "Raspberry Pi 5, 4 GB (the car's Pi), QNX 8.0 quick start image 20260902",
   "car": "simulated by sg-simlink on a pty; no Pico, no physical I/O",
   "seconds_per_config": 120,
   "load": "sg-load: 4 threads at FIFO 30, 900 us busy / 100 us idle",

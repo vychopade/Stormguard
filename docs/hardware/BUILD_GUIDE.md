@@ -59,7 +59,7 @@ Source of truth for this: `docs/VEHICLE.md`, `hardware/PURCHASING_GUIDE.md`
 | Calibration options `--line-white/--line-black/--wheel-mm/--track-mm/--wet-raw` | **Added in this change** (unit-tested on the host; the QNX build must be re-run on your PC) |
 | Hardware tools `scripts/hw/*` | **Added in this change**, tested against simulator recordings |
 | Physical car, roadside unit, any hardware measurement | **Planned** (parts arriving Dec 5–9) |
-| QNX on the 1 GB Pi 5, the Pi 5 UART under QNX, Wi-Fi | **Planned, unverified** |
+| QNX on the Pi 5, the Pi 5 UART under QNX, Wi-Fi | **Working 2026-12-06** on the car's 4 GB Pi 5 (`QNX_DEPLOYMENT.md` §5); UART not yet used with the Pico |
 | MLX90614 IR sensor, Motoron driver, battery-voltage readout | **Not in this build** (firmware supports them; not ordered) |
 
 ### 1.3 Compatibility of the purchased parts (checked on paper)
@@ -80,7 +80,7 @@ Source of truth for this: `docs/VEHICLE.md`, `hardware/PURCHASING_GUIDE.md`
 | P6KE12A TVS ↔ 6 × NiMH | 10.2 V stand-off > 8.4 V | ✅ |
 | T3A 5 × 20 fuse ↔ Littelfuse 01500274Z holder | both 5 × 20 mm | ✅ |
 | Pi 5 ↔ 5 V 3 A power bank | Pi runs, USB limited to 600 mA; Pico needs < 200 mA | ✅ (🔍 bank label must say 5 V 3 A) |
-| Pi 5 1 GB ↔ QNX QSTI | QNX: "Raspberry Pi 4 and 5"; RAM size not stated | 🔍 first boot decides |
+| Pi 5 ↔ QNX QSTI | Boots on the 4 GB Pi 5 the car uses (2026-12-06); the 1 GB kit Pi is untested | ✅ 4 GB |
 | Pi 5 UART pins 8/10 ↔ QSTI serial console | QNX's guide uses the same pins for its console | ⚠️ **possible conflict**, checked in `QNX_DEPLOYMENT.md` §5 |
 | Windows laptop ↔ bridge `--rwu` | bridge opens the port the Linux/macOS way | ❌ does not work on Windows → `scripts/hw/rwu_forward.py` |
 

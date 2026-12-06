@@ -105,7 +105,7 @@ footage and evidence on its own.
 | M1 | Parts ordered | 12-04 | Digi-Key, PiShop, Amazon.ca orders | ✓ |
 | M2 | Vehicle software in simulation | 12-04 | Protocol v3, line follower, obstacle governor, RWU path, vehicle scenarios | ✓ |
 | M2b | QNX features and hardening in the VM | 12-04 | Feature test 12/12, `sg_tests` 101/101 (VM) | ✓ |
-| M3 | QNX on the Pi | **Pi day (12-05/06), by 12-08** | `sg_tests` passes on the Pi; `start_stormguard.sh --sim` runs (PI-SIMCAR) | ✓ 2026-12-06 on a borrowed **4 GB** Pi 5 (QSTI 20260902): `sg_tests` 104/104, feature test 17/17, `--sim` with the console's process panel over Wi-Fi (`benchmarks/results/*pi*20261206*`). The project's own 1 GB Pi not yet booted |
+| M3 | QNX on the Pi | **Pi day (12-05/06), by 12-08** | `sg_tests` passes on the Pi; `start_stormguard.sh --sim` runs (PI-SIMCAR) | ✓ 2026-12-06 on the car's Pi 5 (**4 GB**, QSTI 20260902): `sg_tests` 104/104, feature test 17/17, `--sim` with the console's process panel over Wi-Fi (`benchmarks/results/*pi*20261206*`). The car uses this 4 GB Pi (owner, 2026-12-06); the 1 GB kit Pi is a spare, not booted |
 | M4 | Car on the test stand | D (Digi-Key day, ≤ 12-10) | AC-1 … AC-6; T12–T14 logged | open |
 | M5 | Car on the track | D+1 | AC-7 … AC-9 | open |
 | M6 | Roadside unit and weather adaptation live | 12-07 (RWU), D+2 (on the car) | AC-10, AC-11; DS18B20 lag measured | open |
@@ -176,7 +176,7 @@ What the hardening pass changed (2026-12-04), with its tests:
 | Test | What it proves | Guide |
 |---|---|---|
 | ✓ 2026-12-06: QNX serial console on Pi pins 8/10 | Free: the QSTI console is on the debug connector (`/dev/ser10`); `start_uart_rpi5.sh` brings up `/dev/ser1` | `docs/hardware/QNX_DEPLOYMENT.md` §5 |
-| `sg_tests` and `qnx_features_test.sh` on the Pi | ✓ on a 4 GB Pi 5 (2026-12-06); the 1 GB Pi 5 still to boot | `QNX_DEPLOYMENT.md` |
+| `sg_tests` and `qnx_features_test.sh` on the Pi | ✓ on the car's 4 GB Pi 5 (2026-12-06) | `QNX_DEPLOYMENT.md` |
 | T6a/T6b FIT0450 pinout, encoder level, counts per turn | Speed feedback (3840 counts per turn expected) | `docs/hardware/COMPONENT_TESTING.md` |
 | T7 ToF floor return at ride height | The obstacle governor does not see the floor | T7 |
 | T9 L298N enable pull-downs with the Pico in reset | Wheels stay still during reset (RP2350-E9) | T9 |
@@ -270,7 +270,7 @@ Submission requirements:
 
 | Risk | Likelihood | Mitigation |
 |---|---|---|
-| QNX bring-up on the 1 GB Pi 5 (UART, Wi-Fi) differs from the notes | Medium | Fallback above; USB CDC for the Pico; Ethernet tether |
+| QNX bring-up on the Pi 5 (UART, Wi-Fi) differs from the notes | Closed 2026-12-06: QNX, `/dev/ser1`, Wi-Fi and NTP work on the car's 4 GB Pi | Fallback above; USB CDC for the Pico; Ethernet tether |
 | Digi-Key box late (motors, E-stop, ToF) | Medium | Pi, UART, RWU, line and DS18B20 work all run before it (§3); decision point Dec 9 if D would be after Dec 10 |
 | Line sensors weak on the floor | Medium | Poster-board track; per-channel calibration flags |
 | Film-freeze signature weaker on hardware | Medium | Characterise on the RWU first (`docs/CALIBRATION.md` §5) |
