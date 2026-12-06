@@ -1,0 +1,222 @@
+{
+  "fifo20_load": {
+    "cycles": 5999,
+    "deadline_misses": 0,
+    "wake_latency_us": {
+      "n": 5999,
+      "p50": 6.537,
+      "p95": 8.815,
+      "p99": 10.296,
+      "max": 16.5
+    },
+    "period_jitter_us": {
+      "n": 5998,
+      "p50": 0.686,
+      "p95": 2.963,
+      "p99": 4.704,
+      "max": 10.296
+    },
+    "exec_us": {
+      "n": 5999,
+      "p50": 6.556,
+      "p95": 7.482,
+      "p99": 7.796,
+      "max": 12.741
+    },
+    "tx_us": {
+      "n": 5999,
+      "p50": 12.833,
+      "p95": 13.574,
+      "p99": 13.963,
+      "max": 18.926
+    },
+    "env": {
+      "name": "fifo20_load",
+      "policy": "fifo",
+      "prio": "20",
+      "load": "yes",
+      "control_cpu": "any",
+      "load_cpus": "any",
+      "seconds": "120",
+      "device": "/dev/ttyp0",
+      "uname": "QNX qnxpi 8.0.0 2026/06/05-16:21:14EDT RaspberryPi5 aarch64le",
+      "date": "2026-09-02T00:16:13Z"
+    }
+  },
+  "fifo40_idle": {
+    "cycles": 6000,
+    "deadline_misses": 0,
+    "wake_latency_us": {
+      "n": 6000,
+      "p50": 5.907,
+      "p95": 7.796,
+      "p99": 9.111,
+      "max": 31.815
+    },
+    "period_jitter_us": {
+      "n": 5999,
+      "p50": 0.63,
+      "p95": 2.519,
+      "p99": 3.592,
+      "max": 26.352
+    },
+    "exec_us": {
+      "n": 6000,
+      "p50": 6.463,
+      "p95": 7.389,
+      "p99": 7.685,
+      "max": 52.204
+    },
+    "tx_us": {
+      "n": 6000,
+      "p50": 12.093,
+      "p95": 13.352,
+      "p99": 13.907,
+      "max": 58.388
+    },
+    "env": {
+      "name": "fifo40_idle",
+      "policy": "fifo",
+      "prio": "40",
+      "load": "no",
+      "control_cpu": "any",
+      "load_cpus": "any",
+      "seconds": "120",
+      "device": "/dev/ttyp0",
+      "uname": "QNX qnxpi 8.0.0 2026/06/05-16:21:14EDT RaspberryPi5 aarch64le",
+      "date": "2026-09-02T00:08:05Z"
+    }
+  },
+  "fifo40_load": {
+    "cycles": 6000,
+    "deadline_misses": 0,
+    "wake_latency_us": {
+      "n": 6000,
+      "p50": 5.704,
+      "p95": 7.481,
+      "p99": 8.648,
+      "max": 10.074
+    },
+    "period_jitter_us": {
+      "n": 5999,
+      "p50": 0.482,
+      "p95": 2.259,
+      "p99": 3.278,
+      "max": 4.852
+    },
+    "exec_us": {
+      "n": 6000,
+      "p50": 6.704,
+      "p95": 7.556,
+      "p99": 7.852,
+      "max": 12.26
+    },
+    "tx_us": {
+      "n": 6000,
+      "p50": 13.019,
+      "p95": 13.889,
+      "p99": 14.296,
+      "max": 19.223
+    },
+    "env": {
+      "name": "fifo40_load",
+      "policy": "fifo",
+      "prio": "40",
+      "load": "yes",
+      "control_cpu": "any",
+      "load_cpus": "any",
+      "seconds": "120",
+      "device": "/dev/ttyp0",
+      "uname": "QNX qnxpi 8.0.0 2026/06/05-16:21:14EDT RaspberryPi5 aarch64le",
+      "date": "2026-09-02T00:10:07Z"
+    }
+  },
+  "other_idle": {
+    "cycles": 6000,
+    "deadline_misses": 0,
+    "wake_latency_us": {
+      "n": 6000,
+      "p50": 6.204,
+      "p95": 8.093,
+      "p99": 9.241,
+      "max": 16.296
+    },
+    "period_jitter_us": {
+      "n": 5999,
+      "p50": 0.63,
+      "p95": 2.408,
+      "p99": 3.741,
+      "max": 10.518
+    },
+    "exec_us": {
+      "n": 6000,
+      "p50": 6.297,
+      "p95": 7.314,
+      "p99": 7.611,
+      "max": 11.185
+    },
+    "tx_us": {
+      "n": 6000,
+      "p50": 12.13,
+      "p95": 13.37,
+      "p99": 13.963,
+      "max": 20.111
+    },
+    "env": {
+      "name": "other_idle",
+      "policy": "other",
+      "prio": "10",
+      "load": "no",
+      "control_cpu": "any",
+      "load_cpus": "any",
+      "seconds": "120",
+      "device": "/dev/ttyp0",
+      "uname": "QNX qnxpi 8.0.0 2026/06/05-16:21:14EDT RaspberryPi5 aarch64le",
+      "date": "2026-09-02T00:12:09Z"
+    }
+  },
+  "other_load": {
+    "cycles": 5999,
+    "deadline_misses": 0,
+    "wake_latency_us": {
+      "n": 5999,
+      "p50": 912.593,
+      "p95": 914.63,
+      "p99": 916.259,
+      "max": 949.889
+    },
+    "period_jitter_us": {
+      "n": 5998,
+      "p50": 1.167,
+      "p95": 3.444,
+      "p99": 5.074,
+      "max": 25.722
+    },
+    "exec_us": {
+      "n": 5999,
+      "p50": 6.629,
+      "p95": 7.5,
+      "p99": 7.796,
+      "max": 34.389
+    },
+    "tx_us": {
+      "n": 5999,
+      "p50": 13.148,
+      "p95": 13.685,
+      "p99": 14.204,
+      "max": 45.37
+    },
+    "env": {
+      "name": "other_load",
+      "policy": "other",
+      "prio": "10",
+      "load": "yes",
+      "control_cpu": "any",
+      "load_cpus": "any",
+      "seconds": "120",
+      "device": "/dev/ttyp0",
+      "uname": "QNX qnxpi 8.0.0 2026/06/05-16:21:14EDT RaspberryPi5 aarch64le",
+      "date": "2026-09-02T00:14:11Z"
+    }
+  }
+}
