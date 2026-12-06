@@ -12,6 +12,10 @@ fault-tolerant layers sit underneath (`docs/VEHICLE.md`).
 
 ![Console, live view: the car in the freezing-drizzle scenario (simulation)](docs/img/console-live-dark.png)
 
+![Console, diagnostics view against sg-controld on QNX 8.0 in the x86_64 VM: control-loop timing, the QNX process table under sg-supervisor (sg-devd after a kill -9 restart), link and channel counters](docs/img/console-diagnostics-qnx.png)
+
+*Above: simulation. Below: the real QNX runtime in the x86_64 QNX VM with the simulated car, 2026-12-06 (VM timing, not Pi timing).*
+
 ## How it works
 
 ```

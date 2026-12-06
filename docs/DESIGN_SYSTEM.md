@@ -96,6 +96,7 @@ Checked 2026-12-06 with Playwright screenshots (`docs/img/console-*.png`,
 | Waiting for a runtime | bridge only | `console-waiting.png` |
 | Phone width (390 px) | | `console-live-phone.png` |
 | Diagnostics, events, benchmarks views | | `console-diagnostics.png`, `console-events.png`, `console-benchmarks.png` |
+| Diagnostics against QNX (VM, not the simulator) | `start_stormguard.sh --sim` in the x86_64 QNX 8.0 VM, main 509f8fc, after a `kill -9` of sg-devd; headless Chrome, 1600 × 1000 at 2×, 2026-12-06 | `console-diagnostics-qnx.png` |
 
 Not re-checked after this pass: replay (read-only controls) and "bridge
 unreachable" (same banner path as controller disconnected, different text).
