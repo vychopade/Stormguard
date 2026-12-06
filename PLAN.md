@@ -105,11 +105,11 @@ footage and evidence on its own.
 | M1 | Parts ordered | 12-04 | Digi-Key, PiShop, Amazon.ca orders | ✓ |
 | M2 | Vehicle software in simulation | 12-04 | Protocol v3, line follower, obstacle governor, RWU path, vehicle scenarios | ✓ |
 | M2b | QNX features and hardening in the VM | 12-04 | Feature test 12/12, `sg_tests` 101/101 (VM) | ✓ |
-| M3 | QNX on the Pi | **Pi day (12-05/06), by 12-08** | `sg_tests` passes on the Pi; `start_stormguard.sh --sim` runs (PI-SIMCAR) | open |
+| M3 | QNX on the Pi | **Pi day (12-05/06), by 12-08** | `sg_tests` passes on the Pi; `start_stormguard.sh --sim` runs (PI-SIMCAR) | ✓ 2026-12-06 on a borrowed **4 GB** Pi 5 (QSTI 20260902): `sg_tests` 104/104, feature test 17/17, `--sim` with the console's process panel over Wi-Fi (`benchmarks/results/*pi*20261206*`). The project's own 1 GB Pi not yet booted |
 | M4 | Car on the test stand | D (Digi-Key day, ≤ 12-10) | AC-1 … AC-6; T12–T14 logged | open |
 | M5 | Car on the track | D+1 | AC-7 … AC-9 | open |
 | M6 | Roadside unit and weather adaptation live | 12-07 (RWU), D+2 (on the car) | AC-10, AC-11; DS18B20 lag measured | open |
-| M7 | Timing on the Pi | 12-06 (PI-SIMCAR, BENCH 1), D (BENCH 2) | AC-12 (PI-SIMCAR, then BENCH, twice) | open |
+| M7 | Timing on the Pi | 12-06 (PI-SIMCAR, BENCH 1), D (BENCH 2) | AC-12 (PI-SIMCAR, then BENCH, twice) | PI-SIMCAR twice ✓ 2026-12-06 (0 misses, 5 and 7 configurations, 4 GB Pi); BENCH open |
 | M8 | Code freeze; docs final | 12-12 | All PENDING numbers filled or cut; `CLAUDE.md` removed | open |
 | M9 | Video recorded and edited | 12-12 → 12-13 | Under 3:00 (`demo/storyboard.md`) | open |
 | M10 | Devpost submitted | **12-13** | Form complete; Dec 14–15 slack | open |
@@ -175,8 +175,8 @@ What the hardening pass changed (2026-12-04), with its tests:
 
 | Test | What it proves | Guide |
 |---|---|---|
-| QNX serial console on Pi pins 8/10 | The UART is free for the Pico link | `docs/hardware/QNX_DEPLOYMENT.md` §5 |
-| `sg_tests` and `qnx_features_test.sh` on the Pi | QNX runs on the 1 GB Pi 5 | `QNX_DEPLOYMENT.md` |
+| ✓ 2026-12-06: QNX serial console on Pi pins 8/10 | Free: the QSTI console is on the debug connector (`/dev/ser10`); `start_uart_rpi5.sh` brings up `/dev/ser1` | `docs/hardware/QNX_DEPLOYMENT.md` §5 |
+| `sg_tests` and `qnx_features_test.sh` on the Pi | ✓ on a 4 GB Pi 5 (2026-12-06); the 1 GB Pi 5 still to boot | `QNX_DEPLOYMENT.md` |
 | T6a/T6b FIT0450 pinout, encoder level, counts per turn | Speed feedback (3840 counts per turn expected) | `docs/hardware/COMPONENT_TESTING.md` |
 | T7 ToF floor return at ride height | The obstacle governor does not see the floor | T7 |
 | T9 L298N enable pull-downs with the Pico in reset | Wheels stay still during reset (RP2350-E9) | T9 |
@@ -208,7 +208,7 @@ in §5). Nothing counts until it has run.
 | AC-9 | Line lost (lift the car) → stop and latch within the line-search window | Event log | SIM ✓ (`vehicle_faults`), hw open |
 | AC-10 | RWU stale > 5 s → envelope falls to its conservative value, with the reason | Console | SIM ✓ (`vehicle_faults`: degraded, μ ≤ 0.5 within 4 s), hw open |
 | AC-11 | Film-freeze on the chilled tile is detected and the car slows before the reactive baseline would | Recorded run | SIM ✓, hw open |
-| AC-12 | Loop period median / p95 / p99 / max idle and under CPU stress on QNX; no deadline miss at 50 Hz | `docs/BENCHMARKS.md` | VM only, Pi open |
+| AC-12 | Loop period median / p95 / p99 / max idle and under CPU stress on QNX; no deadline miss at 50 Hz | `docs/BENCHMARKS.md` | PI-SIMCAR ✓ twice (2026-12-06, 0 misses; FIFO 40 wake p99 8.9 µs idle, 9.6 µs loaded); BENCH open |
 | AC-13 | Predictive vs reactive: lower overspeed exposure at ≥ 75 % of reactive safe mobility, in sim and in one hardware run | `benchmarks/policy_comparison.md`, `policy_ab` ctest | SIM ✓ (car in freezing drizzle, no IR: 4850.9 → 1.5 rpm·s at 81 %), hw open |
 | AC-14 | All unit, scenario and replay tests pass under gcc, clang and ASan/UBSan | `ctest` | ✓ (2026-12-04) |
 
@@ -239,7 +239,7 @@ QNX technology inventory:
 | Least privilege (`procmgr_ability`, uid 1000) | `qnx/common/privilege.hpp` | VM |
 | `TraceEvent` user events | `controld --trace` | Built, not captured |
 | `CLOCK_THREAD_CPUTIME_ID` / `CLOCK_PROCESS_CPUTIME_ID` | `controld` | VM |
-| `devc-serpl011-rpi5` UART | Pi | Not yet run |
+| `devc-serpl011-rpi5` UART | Pi | Driver up as `/dev/ser1` on pins 8/10 (2026-12-06); no Pico on the wires yet |
 
 Submission requirements:
 

@@ -35,7 +35,36 @@ hypervisor, not the Pi, and do not close AC-12.
 
 ### Raspberry Pi 5
 
-_Not run yet (no Pi under QNX)._
+**PI-SIMCAR, 2026-12-06.** A borrowed Raspberry Pi 5 **4 GB** (4 × Cortex-A76,
+1.5 GHz) with QNX 8.0 QSTI 20260902, binaries from main 37a36b3, car simulated
+by `sg-simlink` on a pty (no Pico, no physical I/O). 120 s per configuration
+(6000 cycles at 50 Hz); load is `sg-load`, 4 threads at FIFO 30. The project's
+own 1 GB Pi 5 has not been measured. No BENCH run yet.
+
+Run 2 (`bench_suite.sh 2`, `benchmarks/results/pi-suite-20261206/`, summary in
+`suite.md`):
+
+| Config | Wake latency p50 / p99 / max (µs) | Period jitter p50 / p99 / max (µs) | Exec p99 (µs) | Deadline misses |
+|---|---:|---:|---:|---:|
+| FIFO 40, idle | 5.9 / 8.9 / 32.4 | 0.6 / 3.3 / 25.5 | 7.9 | 0 |
+| FIFO 40, load | 6.6 / 9.6 / 30.9 | 0.7 / 3.8 / 20.8 | 7.9 | 0 |
+| FIFO 40, load, control on CPU 3, load on 0–2 | 5.8 / 15.1 / 26.5 | 0.9 / 10.3 / 18.1 | 7.4 | 0 |
+| OTHER, idle | 6.3 / 9.7 / 43.4 | 0.6 / 4.0 / 36.3 | 8.1 | 0 |
+| OTHER, load | 19.2 / 70.5 / 929 | 2.7 / 58.3 / 910 | 7.9 | 0 |
+| OTHER, load on other CPUs | 5.5 / 16.6 / 3026 | 1.4 / 17.8 / 3018 | 15.2 | 0 |
+| FIFO 20, load | 6.6 / 10.8 / 36.9 | 0.7 / 5.4 / 28.9 | 7.9 | 0 |
+
+Run 1 (`vm_bench.sh 2`, `benchmarks/results/pi-simcar-1-20261206/`): five
+configurations, 0 deadline misses in each; FIFO 40 wake latency p99 9.1 µs
+idle, 8.6 µs under load; OTHER under load p50 913 µs.
+
+The load threads spin 900 µs and sleep 100 µs (`run_matrix.sh`), so each
+core has a short gap every millisecond; that is why FIFO 20 under the load
+still met every deadline (wake p99 10.8 µs). These finite runs show typical
+and tail latency; they do not prove a worst case. MsgSend round trips
+(`ipc/`): ping p99 4.9 µs, 2008-byte snapshot p99 83 µs, 0 errors in 40 000.
+Faults (`benchmarks/results/pi-faults-20261206/faults.csv`): link loss latched
+in 137 ms, controller crash to first new cycle 35 ms, hang detected in 249 ms.
 
 ### QNX 8.0 x86_64 VM, hardening build, 2026-12-04 (not a Pi)
 

@@ -1,0 +1,14 @@
+supervisor=running
+run_as_uid=1000
+sg-controld pid=29626418 up_s=87.0 restarts=0 hangs=0 heartbeat_age=2ms recovery_ms=none critical=1 last_exit=none
+sg-telemetryd pid=29626420 up_s=87.0 restarts=0 hangs=0 heartbeat_age=none recovery_ms=none critical=0 last_exit=none
+sg-devd pid=29626421 up_s=87.0 restarts=0 hangs=0 heartbeat_age=none recovery_ms=none critical=0 last_exit=none
+
+     pid tid name                         prio STATE          Blocked                     
+29626418   1 ./bin/sg-controld             10r SIGWAITINFO                                
+29626418   2 ./bin/sg-controld             42f REPLY          290827                      
+29626418   3 ./bin/sg-controld             40f RECEIVE        1                           
+29626418   4 ./bin/sg-controld             10r RECEIVE        2                           
+29626418   5 ./bin/sg-controld             10o REPLY          290828                      
+QNX qnxpi 8.0.0 2026/06/05-16:21:14EDT RaspberryPi5 aarch64le
+Sun Dec  6 21:38:27 UTC 2026
