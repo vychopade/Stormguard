@@ -1,36 +1,65 @@
 // Benchmarks are produced offline by scripts/bench/ on the QNX target and
-// committed under benchmarks/results/. Nothing has been measured yet, so this
-// view says so instead of showing example numbers.
+// committed under benchmarks/results/. This view shows the latest committed
+// Pi run (src/data/pi-benchmarks.json, generated from its summary.json) with
+// its label and conditions, next to the live timing of the connected runtime.
 import type { Telemetry } from '../types';
 import { fmtUs } from '../util';
+import pi from '../data/pi-benchmarks.json';
+
+const us = (v: number) => `${v.toFixed(1)}`;
 
 export function Benchmarks({ tm }: { tm: Telemetry | null }) {
   const T = tm?.timing;
+  const misses = pi.rows.reduce((n, r) => n + r.misses, 0);
   return (
     <div class="page">
       <div class="page-grid single">
         <section class="section">
           <h2 class="section-title">
             <span>Scheduling comparison</span>
-            <span class="aside">no results recorded</span>
+            <span class="aside">
+              {pi.label} · {pi.date}
+            </span>
           </h2>
           <p class="body-text">
-            No benchmark results exist yet. They can only be produced on the Raspberry Pi running QNX 8.0, because the comparison is about the QNX
-            scheduler: the control loop runs with <span class="mono">SCHED_FIFO</span> at priority 40 and then with{' '}
-            <span class="mono">SCHED_OTHER</span>, each with and without <span class="mono">sg-load</span> competing at priority 30.
+            The control loop at <span class="mono">SCHED_FIFO</span> 40, at <span class="mono">SCHED_OTHER</span> and at FIFO 20, idle and with{' '}
+            <span class="mono">sg-load</span> competing. {pi.rows.length} configurations, {pi.seconds_per_config} s each at 50 Hz:{' '}
+            {misses === 0 ? 'no deadline misses in any of them.' : `${misses} deadline misses in total.`}
           </p>
-          <ol class="body-text steps">
-            <li>
-              Build for the target: <code>scripts/build_qnx.sh</code>
-            </li>
-            <li>
-              Copy the binaries and <code>scripts/bench/run_matrix.sh</code> to the Pi and run it
-            </li>
-            <li>
-              Copy <code>results/</code> back to <code>benchmarks/results/</code> and run <code>scripts/bench/report.py benchmarks/results</code>
-            </li>
-          </ol>
-          <p class="note">Each run records 60 000 cycles (20 minutes at 50 Hz) and reports median, p95, p99 and max jitter and execution time.</p>
+          <table class="grid" style={{ marginTop: '8px' }}>
+            <thead>
+              <tr>
+                <th>Configuration</th>
+                <th class="r">Cycles</th>
+                <th class="r">Wake latency p50 / p99 / max (µs)</th>
+                <th class="r">Period jitter p50 / p99 / max (µs)</th>
+                <th class="r">Exec p99 (µs)</th>
+                <th class="r">Deadline misses</th>
+              </tr>
+            </thead>
+            <tbody>
+              {pi.rows.map((r) => (
+                <tr key={r.id}>
+                  <td>{r.label}</td>
+                  <td class="r">{r.cycles}</td>
+                  <td class="r">
+                    {us(r.wake_us.p50)} / {us(r.wake_us.p99)} / {us(r.wake_us.max)}
+                  </td>
+                  <td class="r">
+                    {us(r.jitter_us.p50)} / {us(r.jitter_us.p99)} / {us(r.jitter_us.max)}
+                  </td>
+                  <td class="r">{us(r.exec_p99_us)}</td>
+                  <td class="r">{r.misses}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p class="note">
+            {pi.board}. Car {pi.car}. Load {pi.load}. Message passing: ping p99 {pi.ipc.ping_p99_us.idle} µs idle,{' '}
+            {pi.ipc.ping_p99_us.load} µs under load; snapshot p99 {pi.ipc.snapshot_p99_us.idle} / {pi.ipc.snapshot_p99_us.load} µs;{' '}
+            {pi.ipc.errors} errors. Finite runs: typical and tail latency, not a proven worst case. Raw data:{' '}
+            <code>{pi.folder}</code>.
+          </p>
         </section>
         <section class="section">
           <h2 class="section-title">

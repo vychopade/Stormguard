@@ -1,0 +1,143 @@
+{
+  "_source": "Generated from benchmarks/results/pi-suite-20261206/sched/summary.json (scripts/bench/report.py). Refresh this file when a newer Pi run is committed.",
+  "label": "PI-SIMCAR",
+  "date": "2026-12-06",
+  "board": "Raspberry Pi 5, 4 GB (borrowed), QNX 8.0 quick start image 20260902",
+  "car": "simulated by sg-simlink on a pty; no Pico, no physical I/O",
+  "seconds_per_config": 120,
+  "load": "sg-load: 4 threads at FIFO 30, 900 us busy / 100 us idle",
+  "folder": "benchmarks/results/pi-suite-20261206",
+  "rows": [
+    {
+      "id": "fifo40_idle",
+      "label": "FIFO 40, idle",
+      "cycles": 6000,
+      "misses": 0,
+      "wake_us": {
+        "p50": 5.9,
+        "p99": 8.9,
+        "max": 32.4
+      },
+      "jitter_us": {
+        "p50": 0.6,
+        "p99": 3.3,
+        "max": 25.5
+      },
+      "exec_p99_us": 7.9
+    },
+    {
+      "id": "fifo40_load",
+      "label": "FIFO 40, under load",
+      "cycles": 6000,
+      "misses": 0,
+      "wake_us": {
+        "p50": 6.6,
+        "p99": 9.6,
+        "max": 30.9
+      },
+      "jitter_us": {
+        "p50": 0.7,
+        "p99": 3.8,
+        "max": 20.8
+      },
+      "exec_p99_us": 7.9
+    },
+    {
+      "id": "fifo40_load_pinned",
+      "label": "FIFO 40, under load, control on CPU 3",
+      "cycles": 6000,
+      "misses": 0,
+      "wake_us": {
+        "p50": 5.8,
+        "p99": 15.1,
+        "max": 26.5
+      },
+      "jitter_us": {
+        "p50": 0.9,
+        "p99": 10.3,
+        "max": 18.1
+      },
+      "exec_p99_us": 7.4
+    },
+    {
+      "id": "other_idle",
+      "label": "OTHER, idle",
+      "cycles": 5999,
+      "misses": 0,
+      "wake_us": {
+        "p50": 6.3,
+        "p99": 9.7,
+        "max": 43.4
+      },
+      "jitter_us": {
+        "p50": 0.6,
+        "p99": 4.0,
+        "max": 36.3
+      },
+      "exec_p99_us": 8.1
+    },
+    {
+      "id": "other_load",
+      "label": "OTHER, under load",
+      "cycles": 6000,
+      "misses": 0,
+      "wake_us": {
+        "p50": 19.2,
+        "p99": 70.5,
+        "max": 928.8
+      },
+      "jitter_us": {
+        "p50": 2.7,
+        "p99": 58.3,
+        "max": 910.5
+      },
+      "exec_p99_us": 7.9
+    },
+    {
+      "id": "other_load_isolated",
+      "label": "OTHER, under load, load on CPUs 0-2",
+      "cycles": 5999,
+      "misses": 0,
+      "wake_us": {
+        "p50": 5.5,
+        "p99": 16.6,
+        "max": 3025.9
+      },
+      "jitter_us": {
+        "p50": 1.4,
+        "p99": 17.8,
+        "max": 3017.7
+      },
+      "exec_p99_us": 15.2
+    },
+    {
+      "id": "fifo20_load",
+      "label": "FIFO 20, under load",
+      "cycles": 6000,
+      "misses": 0,
+      "wake_us": {
+        "p50": 6.6,
+        "p99": 10.8,
+        "max": 36.9
+      },
+      "jitter_us": {
+        "p50": 0.7,
+        "p99": 5.4,
+        "max": 28.9
+      },
+      "exec_p99_us": 7.9
+    }
+  ],
+  "ipc": {
+    "round_trips_each": 20000,
+    "errors": 0,
+    "ping_p99_us": {
+      "idle": 4.85,
+      "load": 4.96
+    },
+    "snapshot_p99_us": {
+      "idle": 82.89,
+      "load": 84.5
+    }
+  }
+}

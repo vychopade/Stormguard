@@ -182,6 +182,17 @@ image starts only `/dev/ser10` (debug connector, where `login` runs) and no
 (`PermitRootLogin no` in `/etc/ssh/sshd_config.d/98-qnx_qsti.conf`); `/etc` is
 writable (`/system` → `/usr`). `/bin/sh` is ksh: run `sh -n` on new scripts there.
 
+**Wi-Fi and clock (2026-12-06):** the image copies `/boot/wpa_supplicant.conf`
+over `/data/var/etc/settings/wpa_supplicant.conf` at boot, so a network set
+only in the settings file is forgotten after a reboot (seen on this Pi).
+`scripts/qnx/wifi_setup.sh` (as root) asks for the network and password and
+writes both. The Pi 5 has no clock battery and the image only syncs time when
+the clock reads before 2001; a dhcpcd hook added on the Pi,
+`/system/etc/dhcpcd/dhcpcd-hooks/30-stormguard-ntp`, runs `ntpdate` whenever
+DHCP binds (checked after a reboot). The image also starts `vncserv` with the
+default password `qnxuser`: change it (`vncserv -password=…` as root) or stop
+it on shared networks.
+
 ## 6. Cross-compile StormGuard on Windows
 
 The QNX build ran on this PC on 2026-12-04 (`PLAN.md` §5). Use the CMake

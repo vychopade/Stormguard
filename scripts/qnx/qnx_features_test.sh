@@ -70,8 +70,11 @@ if [ -x "$BIN/sg-ctl" ]; then
   show "$BIN/sg-ctl cmd '{\"cmd\":\"reset_timing\"}'"
   "$BIN/sg-ctl" cmd '{"cmd":"reset_timing"}' > /dev/null 2>&1 && pass "root may send commands" || fail "root command refused"
   if command -v on > /dev/null; then
-    show "on -u 2000:2000 $BIN/sg-ctl cmd '{\"cmd\":\"reset_timing\"}'"
-    on -u 2000:2000 "$BIN/sg-ctl" cmd '{"cmd":"reset_timing"}' > /tmp/ctl2000.txt 2>&1
+    # uid 2000 must reach the program: on the Pi QSTI the deploy folder is in
+    # qnxuser's mode-710 home, so use a world-executable copy in /tmp.
+    CTL2000=/tmp/sg-ctl-uid2000; cp "$BIN/sg-ctl" "$CTL2000" && chmod 755 "$CTL2000"
+    show "on -u 2000:2000 $CTL2000 cmd '{\"cmd\":\"reset_timing\"}'"
+    on -u 2000:2000 "$CTL2000" cmd '{"cmd":"reset_timing"}' > /tmp/ctl2000.txt 2>&1
     grep -q 'refused' /tmp/ctl2000.txt && pass "uid 2000 may not send commands" \
       || { cat /tmp/ctl2000.txt; fail "uid 2000 command not refused"; }
     on -u 2000:2000 cat /dev/stormguard/state > /dev/null 2>&1 && pass "uid 2000 may still read /dev/stormguard/state" \
