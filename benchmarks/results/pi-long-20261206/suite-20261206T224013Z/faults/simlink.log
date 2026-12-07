@@ -1,0 +1,2 @@
+/dev/ttyp0
+sg-simlink: 94.7 s simulated, 274860 bytes to controller, 73040 from it, 906 RWU frames, 0 late wakeups (>2 ms)

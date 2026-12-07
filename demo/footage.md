@@ -26,7 +26,7 @@ Started 2026-12-06. Parts expected 2026-12-07.
 | 7 | Hand lifts car off track, LINE LOST, stopped and disarmed | AC-9 | After tests | |
 | 8 | Terminal: `slay -s STOP sg-controld`, supervisor restarts it, `restarts=1` | AC-3 | Supervisor part **can film now** with `start_stormguard.sh --sim` (label SIMULATION); the wheels-stop part after parts | |
 | 9 | Hand presses E-stop while wheels turn, E-STOP latched | AC-2 | After tests | |
-| 10 | Console Benchmarks view with the Pi table; A/B table | AC-12 (PI-SIMCAR done), AC-13 | Pi table **can film now** after tonight's long run; A/B after tests | |
+| 10 | Console Benchmarks view with the Pi table; A/B table | AC-12 (PI-SIMCAR done), AC-13 | Pi table (20-minute run) **can film now**; A/B after tests | |
 | 11 | Car parked, wide, repository URL | car built | After parts | |
 
 ## Can film today (no parts needed)
@@ -43,9 +43,12 @@ Started 2026-12-06. Parts expected 2026-12-07.
 4. **Console Benchmarks page** (seg 10): screen recording of the
    Benchmarks view after it is updated with tonight's 20-minute results.
 
-Don't run 2 or 3 while the long timing run is going (until about 01:40 UTC
-on 2026-12-07): only one StormGuard can run at a time and it would disturb
-the measurements.
+The long timing run is finished (2026-12-07), so 2, 3 and 4 can be filmed.
+The console now labels the simulated car **QNX · SIMULATED CAR** in the top
+bar (reference screenshots: `benchmarks/results/pi-simcar-console-20261207/`).
+StormGuard is already running with `--sim` on the Pi; for shot 2 just run
+the `cat`/`pidin` commands, or `sh start_stormguard.sh --stop` and start it
+again on camera.
 
 ## Rules for every shot (from `demo/checklist.md`)
 

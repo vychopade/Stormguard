@@ -1,0 +1,6 @@
+stale_weather_inject 10948.608
+comm_loss_inject 10957.713
+telemetry_kill 10980.890
+devd_kill 10983.962
+controld_stop 10986.006
+controld_kill 11022.090

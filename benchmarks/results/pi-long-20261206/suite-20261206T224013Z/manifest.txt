@@ -1,0 +1,11 @@
+date=2026-12-06T22:40:13Z
+uname=QNX qnxpi 8.0.0 2026/06/05-16:21:14EDT RaspberryPi5 aarch64le
+minutes_per_run=20
+sg_cpu=3
+sg_load_cpus=0,1,2
+CPU:AARCH64 Release:8.0.0  FreeMem:3485MB/4032MB BootTime:Dec 06 21:58:24 UTC 2026
+Processes: 50, Threads: 300
+Processor1: 1095749809 Cortex-A76 1500MHz FPU 
+Processor2: 1095749809 Cortex-A76 1500MHz FPU 
+Processor3: 1095749809 Cortex-A76 1500MHz FPU 
+Processor4: 1095749809 Cortex-A76 1500MHz FPU 

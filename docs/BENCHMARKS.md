@@ -1,10 +1,10 @@
 # Benchmarks
 
-**No Raspberry Pi results yet.** Every number in this project's
-documentation that describes QNX timing comes from this page, and this page
-only contains measured runs. The only runs so far are in a **QNX virtual
-machine** (below): they exercise the real QNX code paths but measure a
-hypervisor, not the Pi, and do not close AC-12.
+Every number in this project's documentation that describes QNX timing
+comes from this page, and this page only contains measured runs. Raspberry
+Pi 5 runs so far are **PI-SIMCAR** (the car's Pi under QNX 8.0, car simulated
+on a pty); the QNX VM runs further down measure a hypervisor, not the Pi.
+No BENCH run (real Pico on the UART) yet.
 
 ## Method
 
@@ -35,7 +35,41 @@ hypervisor, not the Pi, and do not close AC-12.
 
 ### Raspberry Pi 5
 
-**PI-SIMCAR, 2026-12-06.** The car's Raspberry Pi 5 **4 GB** (4 × Cortex-A76,
+**Run 3, 20 minutes per configuration (PI-SIMCAR, 2026-12-06 22:40 to
+2026-12-07 01:02 UTC).** Same Pi, image, load and binaries as runs 1 and 2 (scripts from main 6bb5885);
+`SG_CPU=3 SG_LOAD_CPUS=0,1,2 sh bench_suite.sh 20`
+(`benchmarks/results/pi-long-20261206/suite-20261206T224013Z/`, summary in
+`suite.md`; `trace.kev` is not committed). 60 000 cycles per configuration:
+
+| Config | Wake latency p50 / p99 / max (µs) | Period jitter p50 / p99 / max (µs) | Exec p99 (µs) | Deadline misses |
+|---|---:|---:|---:|---:|
+| FIFO 40, idle | 9.6 / 12.1 / 59.4 | 0.9 / 4.4 / 40.2 | 7.8 | 0 |
+| FIFO 40, load | 10.1 / 12.8 / 34.1 | 1.0 / 4.9 / 20.5 | 7.9 | 0 |
+| FIFO 40, load, control on CPU 3, load on 0–2 | 12.5 / 36.3 / 65.0 | 6.4 / 27.0 / 44.2 | 7.5 | 0 |
+| OTHER, idle | 10.8 / 14.0 / 56.7 | 1.0 / 5.4 / 43.6 | 7.8 | 0 |
+| OTHER, load | 919 / 923 / 966 | 1.3 / 7.0 / 34.8 | 8.2 | 0 |
+| OTHER, load on other CPUs | 17.1 / 35.2 / 1763 | 4.4 / 22.9 / 1751 | 14.2 | 0 |
+| FIFO 20, load | 9.7 / 13.0 / 51.5 | 1.0 / 4.8 / 39.0 | 7.9 | 0 |
+
+0 deadline misses in 420 000 cycles. Under load, SCHED_OTHER waits for the
+load threads' 100 µs gap every millisecond (wake p50 919 µs); FIFO 40 and
+FIFO 20 do not. Pinning the control thread to CPU 3 gave a higher p99 than
+letting it run on any core, as in run 2; the cause has not been looked at.
+MsgSend (`ipc/`, 20 000 each): ping p99 4.65 µs idle, 4.61 µs under load;
+2008-byte snapshot p99 67.9 / 70.1 µs; 0 errors. Faults (`faults/faults.csv`):
+link loss latched in 147 ms (timeout 150 ms), stale weather detected in
+1.9 s with the cap lowered (110 → 83 rpm), controller crash to first new
+cycle 50 ms, hang detected in 261 ms (limit 250 ms) and first new cycle at
+314 ms, telemetry restart 17 ms, devd restart 5 ms; restarted controllers
+came up stopped and disarmed. CPU saturation (20 s): 0 misses, wake p99 12 µs.
+
+**Not completed:** a 5-minute-per-configuration stress run with the load
+never pausing (`SG_LOAD_IDLE_US=0`) started right after; the Pi stopped
+answering on the network during its first configuration (FIFO 40, *no*
+load), wrote no CSV, and needed a power cycle. Cause unknown; it was not in
+the load part of the run. Not retried yet.
+
+**Runs 1 and 2, 2 minutes per configuration (PI-SIMCAR, 2026-12-06).** The car's Raspberry Pi 5 **4 GB** (4 × Cortex-A76,
 1.5 GHz) with QNX 8.0 QSTI 20260902, binaries from main 37a36b3, car simulated
 by `sg-simlink` on a pty (no Pico, no physical I/O). 120 s per configuration
 (6000 cycles at 50 Hz); load is `sg-load`, 4 threads at FIFO 30. No BENCH run yet.

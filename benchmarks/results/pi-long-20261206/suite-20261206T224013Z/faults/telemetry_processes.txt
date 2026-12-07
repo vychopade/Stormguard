@@ -1,0 +1,5 @@
+supervisor=running
+run_as_uid=1000
+sg-controld pid=13266995 up_s=50.4 restarts=0 hangs=0 heartbeat_age=18ms recovery_ms=none critical=1 last_exit=none
+sg-telemetryd pid=14573620 up_s=3.0 restarts=1 hangs=0 heartbeat_age=none recovery_ms=0 critical=0 last_exit=signal 9 (SIGKILL)
+sg-devd pid=13266997 up_s=50.4 restarts=0 hangs=0 heartbeat_age=none recovery_ms=none critical=0 last_exit=none

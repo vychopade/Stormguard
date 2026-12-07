@@ -1,0 +1,6 @@
+date=2026-12-07T01:02:24Z
+uname=QNX qnxpi 8.0.0 2026/06/05-16:21:14EDT RaspberryPi5 aarch64le
+seconds=10 (load from 5 s)
+-rw-r--r--  1 root root 48877173 2026-12-07 01:02 ./results/suite-20261206T224013Z/trace/trace.kev
+traceprinter not on this image: open trace.kev in System Profiler
+cycles_in_csv=600

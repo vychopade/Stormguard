@@ -1,0 +1,39 @@
+sg-supervisor: abilities kept: spawn, wait, signal, public_channel; all others denied and locked (uid unchanged)
+sg-supervisor: [10933.487] sg-controld started, pid 13266995
+sg-supervisor: [10933.487] sg-telemetryd started, pid 13266996
+sg-supervisor: [10933.488] sg-devd started, pid 13266997
+sg-devd: running as uid 1000 gid 1000; abilities kept: none; all others denied and locked
+sg-devd: serving /dev/stormguard/{state,envelope,channels,timing,processes,events,demand_rpm,reset_timing}
+sg-telemetryd: running as uid 1000 gid 1000; abilities kept: none; all others denied and locked
+sg-controld: /dev/ttyp0 @115200, control fifo/40 every 20 ms, rx fifo/42, cpu any
+sg-controld: running as uid 1000 gid 1000; abilities kept: public_channel, connection; all others denied and locked
+sg-controld: vehicle profile, RWU frames on tcp :7601
+sg-telemetryd: connected to stormguard/control
+sg-supervisor: [10980.907] sg-telemetryd (pid 13266996) ended: signal 9 (SIGKILL); restart in 0 ms
+sg-supervisor: [10980.907] sg-telemetryd started, pid 14573620
+sg-supervisor: [10980.907] sg-telemetryd recovered in 0 ms (respawned)
+sg-telemetryd: running as uid 1000 gid 1000; abilities kept: none; all others denied and locked
+sg-telemetryd: connected to stormguard/control
+sg-supervisor: [10983.967] sg-devd (pid 13266997) ended: signal 9 (SIGKILL); restart in 0 ms
+sg-supervisor: [10983.967] sg-devd started, pid 14827573
+sg-supervisor: [10983.967] sg-devd recovered in 0 ms (respawned)
+sg-devd: running as uid 1000 gid 1000; abilities kept: none; all others denied and locked
+sg-devd: serving /dev/stormguard/{state,envelope,channels,timing,processes,events,demand_rpm,reset_timing}
+sg-supervisor: [10986.267] sg-controld (pid 13266995) hung: no heartbeat for 267 ms; killing
+sg-telemetryd: controller gone (No such process)
+sg-supervisor: [10986.287] sg-controld (pid 13266995) ended: hung: no heartbeat for 267 ms; restart in 0 ms
+sg-supervisor: [10986.287] sg-controld started, pid 14966835
+sg-controld: /dev/ttyp0 @115200, control fifo/40 every 20 ms, rx fifo/42, cpu any
+sg-controld: running as uid 1000 gid 1000; abilities kept: public_channel, connection; all others denied and locked
+sg-controld: vehicle profile, RWU frames on tcp :7601
+sg-supervisor: [10986.320] sg-controld recovered in 53 ms (first control cycle)
+sg-telemetryd: connected to stormguard/control
+sg-supervisor: [11022.107] sg-controld (pid 14966835) ended: signal 9 (SIGKILL); restart in 0 ms
+sg-supervisor: [11022.107] sg-controld started, pid 15462451
+sg-controld: /dev/ttyp0 @115200, control fifo/40 every 20 ms, rx fifo/42, cpu any
+sg-controld: running as uid 1000 gid 1000; abilities kept: public_channel, connection; all others denied and locked
+sg-controld: vehicle profile, RWU frames on tcp :7601
+sg-telemetryd: controller gone (Bad file descriptor)
+sg-telemetryd: connected to stormguard/control
+sg-supervisor: [11022.140] sg-controld recovered in 33 ms (first control cycle)
+sg-supervisor: [11025.151] stopping

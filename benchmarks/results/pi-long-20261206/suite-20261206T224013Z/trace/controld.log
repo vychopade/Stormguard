@@ -1,0 +1,3 @@
+sg-controld: /dev/ttyp0 @115200, control fifo/40 every 20 ms, rx fifo/42, cpu any
+sg-controld: abilities kept: public_channel, trace; all others denied and locked (uid unchanged)
+sg-controld: wrote 600 cycles to ./results/suite-20261206T224013Z/trace/cycles.csv (0 stale timer pulses dropped)

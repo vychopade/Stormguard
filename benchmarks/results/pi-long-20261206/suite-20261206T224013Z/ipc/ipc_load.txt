@@ -1,0 +1,4 @@
+sg-ipcbench: 20000 round trips each, client fifo 35, CLOCK_MONOTONIC resolution 1000000 ns, 0 errors
+snapshot reply size 2008 bytes
+ping      n=20000  min 2.19  mean 2.52  p50 2.54  p95 3.13  p99 4.61  max 15.85  (us)
+snapshot  n=20000  min 56.57  mean 57.53  p50 57.05  p95 61.87  p99 70.11  max 83.07  (us)

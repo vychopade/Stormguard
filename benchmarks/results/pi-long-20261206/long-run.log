@@ -1,0 +1,195 @@
+start Sun Dec  6 22:40:13 UTC 2026
+== 1/4 scheduling matrix (20 min per configuration)
+== fifo40_idle: policy=fifo prio=40 load=no cpu=any load_cpus=any for 1200s
+sg-controld: /dev/ttyp0 @115200, control fifo/40 every 20 ms, rx fifo/42, cpu any
+sg-controld: abilities kept: public_channel; all others denied and locked (uid unchanged)
+sg-controld: wrote 60000 cycles to ./results/suite-20261206T224013Z/sched/fifo40_idle.csv (0 stale timer pulses dropped)
+== fifo40_load: policy=fifo prio=40 load=yes cpu=any load_cpus=any for 1200s
+sg-load: 4 threads, policy 1 prio 30, 1205 s
+sg-controld: /dev/ttyp0 @115200, control fifo/40 every 20 ms, rx fifo/42, cpu any
+sg-controld: abilities kept: public_channel; all others denied and locked (uid unchanged)
+sg-controld: wrote 60000 cycles to ./results/suite-20261206T224013Z/sched/fifo40_load.csv (0 stale timer pulses dropped)
+== other_idle: policy=other prio=10 load=no cpu=any load_cpus=any for 1200s
+sg-controld: /dev/ttyp0 @115200, control other/10 every 20 ms, rx fifo/42, cpu any
+sg-controld: abilities kept: public_channel; all others denied and locked (uid unchanged)
+sg-controld: wrote 60000 cycles to ./results/suite-20261206T224013Z/sched/other_idle.csv (0 stale timer pulses dropped)
+== other_load: policy=other prio=10 load=yes cpu=any load_cpus=any for 1200s
+sg-load: 4 threads, policy 1 prio 30, 1205 s
+sg-controld: /dev/ttyp0 @115200, control other/10 every 20 ms, rx fifo/42, cpu any
+sg-controld: abilities kept: public_channel; all others denied and locked (uid unchanged)
+sg-controld: wrote 60000 cycles to ./results/suite-20261206T224013Z/sched/other_load.csv (0 stale timer pulses dropped)
+== fifo20_load: policy=fifo prio=20 load=yes cpu=any load_cpus=any for 1200s
+sg-load: 4 threads, policy 1 prio 30, 1205 s
+sg-controld: /dev/ttyp0 @115200, control fifo/20 every 20 ms, rx fifo/42, cpu any
+sg-controld: abilities kept: public_channel; all others denied and locked (uid unchanged)
+sg-controld: wrote 60000 cycles to ./results/suite-20261206T224013Z/sched/fifo20_load.csv (0 stale timer pulses dropped)
+== fifo40_load_pinned: policy=fifo prio=40 load=yes cpu=3 load_cpus=0,1,2 for 1200s
+sg-load: 4 threads, policy 1 prio 30, 1205 s
+sg-controld: /dev/ttyp0 @115200, control fifo/40 every 20 ms, rx fifo/42, cpu 3
+sg-controld: abilities kept: public_channel; all others denied and locked (uid unchanged)
+sg-controld: wrote 60000 cycles to ./results/suite-20261206T224013Z/sched/fifo40_load_pinned.csv (0 stale timer pulses dropped)
+== other_load_isolated: policy=other prio=10 load=yes cpu=3 load_cpus=0,1,2 for 1200s
+sg-load: 4 threads, policy 1 prio 30, 1205 s
+sg-controld: /dev/ttyp0 @115200, control other/10 every 20 ms, rx fifo/42, cpu 3
+sg-controld: abilities kept: public_channel; all others denied and locked (uid unchanged)
+sg-controld: wrote 60000 cycles to ./results/suite-20261206T224013Z/sched/other_load_isolated.csv (0 stale timer pulses dropped)
+done: fifo20_load.csv
+fifo20_load.env
+fifo40_idle.csv
+fifo40_idle.env
+fifo40_load.csv
+fifo40_load.env
+fifo40_load_pinned.csv
+fifo40_load_pinned.env
+other_idle.csv
+other_idle.env
+other_load.csv
+other_load.env
+other_load_isolated.csv
+other_load_isolated.env
+simlink.err
+simlink.out
+sg-simlink: 8417.0 s simulated, 25199904 bytes to controller, 6719888 from it, 0 RWU frames, 0 late wakeups (>2 ms)
+== 2/4 message-passing latency
+sg-ipcbench: 20000 round trips each, client fifo 20, CLOCK_MONOTONIC resolution 1000000 ns, 0 errors
+snapshot reply size 2008 bytes
+ping      n=20000  min 2.28  mean 2.65  p50 2.57  p95 3.17  p99 4.65  max 16.31  (us)
+snapshot  n=20000  min 56.59  mean 57.47  p50 57.04  p95 60.52  p99 67.91  max 80.15  (us)
+sg-ipcbench: 20000 round trips each, client fifo 35, CLOCK_MONOTONIC resolution 1000000 ns, 0 errors
+snapshot reply size 2008 bytes
+ping      n=20000  min 2.19  mean 2.52  p50 2.54  p95 3.13  p99 4.61  max 15.85  (us)
+snapshot  n=20000  min 56.57  mean 57.53  p50 57.05  p95 61.87  p99 70.11  max 83.07  (us)
+== 3/4 fault injection
+[10938.496] baseline: 10 s
+[10948.598] stale_weather: RWU frames ignored for 5 s
+[10955.693] comm_loss: arm, AUTO, then the link ignored for 1 s
+[10960.786] cpu_saturation: 4 x FIFO 30 busy threads for 20 s
+[10980.870] telemetry_crash: kill -9 sg-telemetryd
+[10983.952] devd_crash: kill -9 sg-devd
+[10985.995] controld_hang: SIGSTOP sg-controld
+[10990.071] controld_crash: waiting 32 s for the restart back-off to reset
+[11022.080] controld_crash: kill -9 sg-controld
+
+test,metric,value,unit,note
+baseline,cycles,501,count,"10 s, 50 Hz expected ~500"
+baseline,deadline_misses,0,count,""
+baseline,skipped_slots,0,count,""
+baseline,wake_latency_p50,9,us,""
+baseline,wake_latency_p99,11,us,""
+baseline,wake_latency_max,19,us,""
+baseline,exec_p99,12,us,"one control cycle"
+baseline,cpu_p99,18,us,"thread CPU time per cycle"
+baseline,process_cpu_pct,0.4,pct,"all sg-controld threads"
+stale_weather,detect_ms,1912,ms,"inject -> 'weather data lost' (threshold 2 s after the last frame)"
+stale_weather,restored_after_drop_ms,32,ms,"end of the 5 s drop -> 'weather data received'"
+stale_weather,cap_rpm_before,109.9,rpm,""
+stale_weather,cap_rpm_during,83.0,rpm,"must not be higher than before"
+stale_weather,envelope_not_relaxed,1,bool,"cap during <= cap before"
+stale_weather,uncertainty_penalty_during,0.49,ratio,""
+stale_weather,control_continued,1,bool,"link alive, loop running while weather is stale"
+comm_loss,was_driving,1,bool,"AUTO and armed before the fault (comm_arm.txt if 0)"
+comm_loss,detect_ms,147,ms,"inject -> 'Sensor link lost' (link timeout 150 ms)"
+comm_loss,safe_stop_ms,147,ms,"inject -> mode safe_stop"
+comm_loss,latch_ms,147,ms,"inject -> stopped and disarmed (latched)"
+comm_loss,link_restored_ms,1027,ms,"inject -> link restored (drop lasts 1000 ms)"
+comm_loss,stays_stopped,1,bool,"latched: STOPPED and disarmed after the link came back"
+cpu_saturation,cycles,1001,count,"20 s under load"
+cpu_saturation,deadline_misses,0,count,"control FIFO 40 above the load"
+cpu_saturation,skipped_slots,0,count,""
+cpu_saturation,wake_latency_p50,9,us,""
+cpu_saturation,wake_latency_p99,12,us,""
+cpu_saturation,wake_latency_max,15,us,""
+cpu_saturation,exec_p99,92,us,""
+telemetry_crash,detect_ms,17,ms,"kill -> supervisor reaps it (20 ms tick)"
+telemetry_crash,restart_ms,17,ms,"kill -> new process spawned"
+telemetry_crash,control_pid_unchanged,1,bool,"sg-controld kept running"
+telemetry_crash,control_deadline_misses,0,count,"control loop during the 3 s around the crash"
+telemetry_crash,control_wake_latency_max,16,us,""
+devd_crash,restart_ms,5,ms,"kill -> new resource manager spawned"
+devd_crash,dev_back,1,bool,"/dev/stormguard/state readable again"
+controld_hang,detect_ms,261,ms,"SIGSTOP -> supervisor sees no heartbeat (limit 250 ms)"
+controld_hang,restart_ms,281,ms,"SIGSTOP -> new sg-controld spawned"
+controld_hang,first_cycle_ms,314,ms,"SIGSTOP -> first control cycle of the new process"
+controld_hang,recovery_ms,53,ms,"detected -> first control cycle (supervisor)"
+controld_hang,safe_state_after,1,bool,"new controller STOPPED and disarmed"
+controld_crash,detect_ms,17,ms,"kill -> supervisor reaps it (20 ms tick)"
+controld_crash,restart_ms,17,ms,"kill -> new sg-controld spawned"
+controld_crash,first_cycle_ms,50,ms,"kill -> first control cycle of the new process"
+controld_crash,recovery_ms,33,ms,"detected -> first control cycle (supervisor)"
+controld_crash,safe_state_after,1,bool,"new controller STOPPED and disarmed"
+
+results: ./results/suite-20261206T224013Z/faults (faults.csv, faults.json, raw logs). Label them VM or PI before quoting.
+== 4/4 kernel trace
+date=2026-12-07T01:02:24Z
+uname=QNX qnxpi 8.0.0 2026/06/05-16:21:14EDT RaspberryPi5 aarch64le
+seconds=10 (load from 5 s)
+-rw-r--r--  1 root root 48877173 2026-12-07 01:02 ./results/suite-20261206T224013Z/trace/trace.kev
+traceprinter not on this image: open trace.kev in System Profiler
+cycles_in_csv=600
+results: ./results/suite-20261206T224013Z/trace
+
+suite done: ./results/suite-20261206T224013Z
+./results/suite-20261206T224013Z:
+faults
+ipc
+manifest.txt
+sched
+trace
+
+./results/suite-20261206T224013Z/faults:
+baseline_state.txt
+baseline_timing.txt
+comm_arm.txt
+comm_state_after.txt
+comm_state_before.txt
+cpu_timing.txt
+crash_processes.txt
+crash_state_after.txt
+events.log
+faults.csv
+faults.json
+hang_processes.txt
+hang_state_after.txt
+load.log
+marks.txt
+simlink.log
+supervisor.log
+system.txt
+telemetry_processes.txt
+telemetry_timing.txt
+weather_envelope_after.txt
+weather_envelope_before.txt
+weather_envelope_during.txt
+weather_state_during.txt
+
+./results/suite-20261206T224013Z/ipc:
+controld.log
+ipc_idle.csv
+ipc_idle.txt
+ipc_load.csv
+ipc_load.txt
+simlink.log
+
+./results/suite-20261206T224013Z/sched:
+fifo20_load.csv
+fifo20_load.env
+fifo40_idle.csv
+fifo40_idle.env
+fifo40_load.csv
+fifo40_load.env
+fifo40_load_pinned.csv
+fifo40_load_pinned.env
+other_idle.csv
+other_idle.env
+other_load.csv
+other_load.env
+other_load_isolated.csv
+other_load_isolated.env
+simlink.err
+simlink.out
+system.txt
+
+suite done Mon Dec  7 01:02:24 UTC 2026
+== fifo40_idle: policy=fifo prio=40 load=no cpu=any load_cpus=any for 300s
+sg-controld: /dev/ttyp0 @115200, control fifo/40 every 20 ms, rx fifo/42, cpu any
+sg-controld: abilities kept: public_channel; all others denied and locked (uid unchanged)

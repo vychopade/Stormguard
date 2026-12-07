@@ -24,7 +24,7 @@ actually run. Every number carries a label from
 |---|---|---|---|
 | Safety core and simulation | Estimator, hazard engine, envelope, supervisor, guidance, operating modes, controllers, MCU safety, protocol v3; 106 unit test cases, 12 scenarios, exact replay, fuzzing; clean under gcc, clang, ASan/UBSan | — | Lateral limit and DS18B20 lag are estimates until measured |
 | Predictive vs reactive | A/B harness on ground truth; car in freezing drizzle, roadside unit as built (no IR): overspeed 4850.9 → 1.5 rpm·s at 81 % of reactive safe mobility (SIM) | — | One run on the chilled tile (AC-13) |
-| QNX | Builds with SDP 8.0 (aarch64le, x86_64, `-Werror`); **on the car's 4 GB Pi 5 (2026-12-06)**: `sg_tests` 104/104, feature test 17/17, UART0 on pins 8/10, `--sim` with the console's process panel over Wi-Fi, AC-12 PI-SIMCAR twice with 0 misses, fault suite; VM runs 2026-12-04/05/06 (2026-12-06 on main 509f8fc: 104/104, 17/17, launcher and process panel; timer re-arm seen working) | — | BENCH timing with the real Pico on the UART |
+| QNX | Builds with SDP 8.0 (aarch64le, x86_64, `-Werror`); **on the car's 4 GB Pi 5 (2026-12-06)**: `sg_tests` 104/104, feature test 17/17, UART0 on pins 8/10, `--sim` with the console's process panel over Wi-Fi, AC-12 PI-SIMCAR three times with 0 misses (run 3: 20 min per configuration, 420 000 cycles), fault suite; main 1fe93ba `sg_tests` 106/106 and `--sim` labelled QNX · SIMULATED CAR on the Pi (2026-12-07); VM runs 2026-12-04/05/06 (2026-12-06 on main 509f8fc: 104/104, 17/17, launcher and process panel; timer re-arm seen working) | — | BENCH timing with the real Pico on the UART |
 | Console and bridge | Live, diagnostics, events, benchmarks; driving strip; QNX process table; one-command demo `scripts/demo.sh` | Refresh `docs/img/` with the driving strip | Bridge with a real RWU over USB |
 | Firmware | `car` (L298N) and `rwu` build | — | Never flashed; every pin, polarity and watchdog |
 | Hardware | All parts ordered 2026-12-04; step-by-step guides in `docs/hardware/` | — | Build, wire, test T0–T17, AC-1 … AC-11 |
@@ -109,7 +109,7 @@ footage and evidence on its own.
 | M4 | Car on the test stand | D (Digi-Key day, ≤ 12-10) | AC-1 … AC-6; T12–T14 logged | open |
 | M5 | Car on the track | D+1 | AC-7 … AC-9 | open |
 | M6 | Roadside unit and weather adaptation live | 12-07 (RWU), D+2 (on the car) | AC-10, AC-11; DS18B20 lag measured | open |
-| M7 | Timing on the Pi | 12-06 (PI-SIMCAR, BENCH 1), D (BENCH 2) | AC-12 (PI-SIMCAR, then BENCH, twice) | PI-SIMCAR twice ✓ 2026-12-06 (0 misses, 5 and 7 configurations, 4 GB Pi); BENCH open |
+| M7 | Timing on the Pi | 12-06 (PI-SIMCAR, BENCH 1), D (BENCH 2) | AC-12 (PI-SIMCAR, then BENCH, twice) | PI-SIMCAR ✓ three runs 2026-12-06 (0 misses; 2 min × 5, 2 min × 7, 20 min × 7 configurations, 4 GB Pi); no-pause stress run not completed (Pi stopped answering); BENCH open |
 | M8 | Code freeze; docs final | 12-12 | All PENDING numbers filled or cut; `CLAUDE.md` removed | open |
 | M9 | Video recorded and edited | 12-12 → 12-13 | Under 3:00 (`demo/storyboard.md`) | open |
 | M10 | Devpost submitted | **12-13** | Form complete; Dec 14–15 slack | open |
@@ -208,7 +208,7 @@ in §5). Nothing counts until it has run.
 | AC-9 | Line lost (lift the car) → stop and latch within the line-search window | Event log | SIM ✓ (`vehicle_faults`), hw open |
 | AC-10 | RWU stale > 5 s → envelope falls to its conservative value, with the reason | Console | SIM ✓ (`vehicle_faults`: degraded, μ ≤ 0.5 within 4 s), hw open |
 | AC-11 | Film-freeze on the chilled tile is detected and the car slows before the reactive baseline would | Recorded run | SIM ✓, hw open |
-| AC-12 | Loop period median / p95 / p99 / max idle and under CPU stress on QNX; no deadline miss at 50 Hz | `docs/BENCHMARKS.md` | PI-SIMCAR ✓ twice (2026-12-06, 0 misses; FIFO 40 wake p99 8.9 µs idle, 9.6 µs loaded); BENCH open |
+| AC-12 | Loop period median / p95 / p99 / max idle and under CPU stress on QNX; no deadline miss at 50 Hz | `docs/BENCHMARKS.md` | PI-SIMCAR ✓ three runs (2026-12-06, 0 misses; 20-minute run: FIFO 40 wake p99 12.1 µs idle, 12.8 µs loaded, 60 000 cycles each); BENCH open |
 | AC-13 | Predictive vs reactive: lower overspeed exposure at ≥ 75 % of reactive safe mobility, in sim and in one hardware run | `benchmarks/policy_comparison.md`, `policy_ab` ctest | SIM ✓ (car in freezing drizzle, no IR: 4850.9 → 1.5 rpm·s at 81 %), hw open |
 | AC-14 | All unit, scenario and replay tests pass under gcc, clang and ASan/UBSan | `ctest` | ✓ (2026-12-04) |
 
