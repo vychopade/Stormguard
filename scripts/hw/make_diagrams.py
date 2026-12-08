@@ -201,18 +201,18 @@ def car_top() -> str:
     # ---- upper plate
     P = panel(790, "Upper plate (1/4 in), on ~40 mm pillars")
     # breadboard
-    p1, p2 = P(-60, 235), P(-5, 70)
+    p1, p2 = P(-65, 235), P(-10, 70)
     s.rect(p1[0], p1[1], p2[0] - p1[0], p2[1] - p1[1], fill="#fbfbfb", stroke=INK, sw=1.5)
     s.lines((p1[0] + p2[0]) / 2, p1[1] + 130, ["830-point", "breadboard"], 10, "middle", "bold")
     # Pico at the rear end of the breadboard (51 x 21 mm)
-    q1, q2 = P(-43, 122), P(-22, 72)
+    q1, q2 = P(-48, 122), P(-27, 72)
     s.rect(q1[0], q1[1], q2[0] - q1[0], q2[1] - q1[1], fill="#3b8f4d", stroke=INK, sw=1.5, rx=2)
     s.lines((q1[0] + q2[0]) / 2, q1[1] + 40, ["Pico 2", "#1"], 9, "middle", "bold", "#ffffff")
     # lamps at the front end
     for i, c in enumerate(("#2ea44f", "#e0a100", "#d22d2d")):
-        lx, ly = P(-50 + i * 15, 222)
+        lx, ly = P(-55 + i * 15, 222)
         s.circle(lx, ly, 7, c, INK, 1)
-    lx, ly = P(-5, 222)
+    lx, ly = P(-10, 222)
     s.text(lx + 4, ly - 14, "lamps", 9, "start", fill=MUTED)
     # ToF
     p1, p2 = P(-10, 250), P(10, 237)
@@ -224,7 +224,7 @@ def car_top() -> str:
     s.rect(p1[0], p1[1], p2[0] - p1[0], p2[1] - p1[1], fill="#ffe0e8", stroke=INK, sw=1.5)
     s.lines((p1[0] + p2[0]) / 2, p1[1] + 80, ["Raspberry Pi 5", "in its case", "(header toward", "the breadboard)"], 10, "middle", "bold")
     # E-stop box
-    p1, p2 = P(0, 80), P(60, 10)
+    p1, p2 = P(-5, 100), P(75, 20)
     s.rect(p1[0], p1[1], p2[0] - p1[0], p2[1] - p1[1], fill="#ffe94d", stroke=INK, sw=1.5)
     bx, by = (p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2
     s.circle(bx, by, 20 * S, "#d22d2d", INK, 1.5)
@@ -323,11 +323,11 @@ def car_side() -> str:
         r = P(160, ut + 30)
         s.text(r[0], r[1] + 18, "Pi 5", 9, "middle", "bold")
         # E-stop box + button
-        e1 = P(10, ut + 60)
-        e2 = P(80, ut)
+        e1 = P(20, ut + 60)
+        e2 = P(100, ut)
         s.rect(e1[0], e1[1], e2[0] - e1[0], e2[1] - e1[1], fill="#ffe94d", stroke=INK, sw=1.2, rx=2)
-        b1 = P(25, ut + 75)
-        b2 = P(65, ut + 60)
+        b1 = P(40, ut + 75)
+        b2 = P(80, ut + 60)
         s.rect(b1[0], b1[1], b2[0] - b1[0], b2[1] - b1[1], fill="#d22d2d", stroke=INK, sw=1.2, rx=8)
         s.text((e1[0] + e2[0]) / 2, (e1[1] + e2[1]) / 2 + 4, "E-stop", 10, "middle", "bold")
         # ToF
@@ -722,9 +722,105 @@ def wiring_rwu() -> str:
     return s.save("wiring-rwu.svg")
 
 
+# ---------------------------------------------------------------- plates
+def plates_drilling() -> str:
+    """Step 1 of the build: what to mark and drill on each plate."""
+    S = 2.0
+    s = Svg(1060, 860, "StormGuard plates, marking and drilling",
+            "Both 250 x 150 mm plates seen from the top, nose up, with the centre line, axle line, "
+            "pillar holes and cable holes dimensioned in millimetres.")
+    header(s, "Step 1: mark and drill the plates (top view, nose up, 2 px = 1 mm)",
+           "Starting positions from BUILD_GUIDE.md §4–§5. Dry-lay your parts first and move a hole that lands under a part.")
+    RED = "#c03030"
+
+    def dim_h(x1, x2, y, label):
+        s.line(x1, y, x2, y, RED, 1)
+        for x in (x1, x2):
+            s.line(x, y - 5, x, y + 5, RED, 1)
+        s.text((x1 + x2) / 2, y - 6, label, 10, "middle", "bold", RED)
+
+    def dim_v(x, y1, y2, label, side="end"):
+        s.line(x, y1, x, y2, RED, 1)
+        for y in (y1, y2):
+            s.line(x - 5, y, x + 5, y, RED, 1)
+        dx = -6 if side == "end" else 6
+        s.text(x + dx, (y1 + y2) / 2 + 4, label, 10, side, "bold", RED)
+
+    def plate(ox, title, cable, extras):
+        oy = 640  # rear edge
+        def P(x, y):
+            return ox + x * S, oy - y * S
+        s.text(ox, 100, title, 15, "middle", "bold")
+        x0, y0 = P(-75, 250)
+        s.rect(x0, y0, 150 * S, 250 * S, fill="#f3e7d3", stroke="#8a6a3e", sw=2, rx=3)
+        s.line(ox, y0 + 4, ox, oy - 4, "#8a6a3e", 1.2, "6 5")
+        s.text(ox + 6, oy - 340, "centre line", 10, "start", fill=MUTED)
+        s.text(ox, y0 - 8, "NOSE ▲", 11, "middle", "bold", MUTED)
+        s.text(ox, oy + 18, "REAR", 11, "middle", "bold", MUTED)
+        for px, py in [(-65, 10), (65, 10), (-65, 240), (65, 240)]:
+            cx, cy = P(px, py)
+            s.circle(cx, cy, 4, "#ffffff", INK, 1.8)
+        a, b = P(-65, 240), P(65, 240)
+        s.text(b[0] - 8, b[1] + 22, "pillar hole", 10, "end", fill=INK)
+        s.text(b[0] - 8, b[1] + 35, "1/8 in", 10, "end", "bold")
+        # 10 mm insets on one corner
+        r1, r2 = P(65, 240), P(75, 240)
+        dim_h(r1[0], r2[0], r1[1] - 14, "10")
+        t1, t2 = P(65, 250), P(65, 240)
+        dim_v(t1[0] + 22, t1[1], t2[1], "10", "start")
+        # plate size
+        l1, l2 = P(-75, 0), P(75, 0)
+        dim_h(l1[0], l2[0], oy + 40, "150 mm")
+        h1, h2 = P(-75, 0), P(-75, 250)
+        dim_v(h1[0] - 26, h2[1], h1[1], "250 mm")
+        # cable hole
+        cx, cy = P(*cable)
+        s.circle(cx, cy, 10, "#ffffff", INK, 1.8)
+        s.text(cx + 14, cy - 2, "cable hole", 10, "start", "bold")
+        s.text(cx + 14, cy + 11, "10 mm", 10, "start")
+        c0 = P(0, cable[1])
+        s.line(cx, cy, c0[0], c0[1], RED, 1, "3 3")
+        s.text((cx + c0[0]) / 2, cy + 22, f"{-cable[0]} mm left", 10, "middle", "bold", RED)
+        b0 = P(cable[0], 0)
+        dim_v(cx - 24, cy, b0[1], f"{cable[1]} mm", "end")
+        extras(P)
+
+    def lower_extras(P):
+        a1, a2 = P(-75, 30), P(75, 30)
+        s.line(a1[0] - 30, a1[1], a2[0] + 30, a2[1], RED, 1.5, "6 4")
+        s.text(a2[0] + 34, a2[1] + 4, "axle line", 10, "start", "bold", RED)
+        r0 = P(75, 0)
+        dim_v(r0[0] + 18, a2[1], r0[1], "30 mm", "start")
+        for x in (-24, 0, 24):
+            hx, hy = P(x, 240)
+            s.circle(hx, hy, 3.5, "#ffffff", "#8a8f96", 1.2, "2 2")
+        hx, hy = P(0, 240)
+        s.text(hx, hy + 18, "sensor holes: step 4 (later)", 9, "middle", fill=MUTED)
+        cx, cy = P(0, 205)
+        s.circle(cx, cy, 38, "none", "#8a8f96", 1.2, "5 4")
+        s.text(cx, cy + 4, "caster: step 3", 9, "middle", fill=MUTED)
+        s.text(P(0, 120)[0], P(0, 120)[1], "write NOSE, REAR and \u201cthis side up\u201d", 10, "middle", fill=MUTED)
+
+    def upper_extras(P):
+        x1, y1 = P(-5, 100)
+        x2, y2 = P(75, 20)
+        s.rect(x1, y1, x2 - x1, y2 - y1, fill="none", stroke="#8a8f96", sw=1.2, dash="5 4")
+        s.text((x1 + x2) / 2, (y1 + y2) / 2 + 4, "E-stop box: step 4", 9, "middle", fill=MUTED)
+        s.text(P(0, 150)[0], P(0, 150)[1], "drill clamped to the lower plate", 10, "middle", fill=MUTED)
+
+    plate(270, "Lower plate", (-40, 155), lower_extras)
+    plate(790, "Upper plate", (-40, 40), upper_extras)
+    s.lines(24, 760, [
+        "Order: 1) cut both plates 250 × 150 mm; 2) draw the centre line and, on the lower plate, the axle line 30 mm from the rear;",
+        "3) clamp the plates together, edges flush, and drill the four 1/8 in pillar holes through both; 4) drill each plate's 10 mm cable hole.",
+        "Grey dashed outlines are drilled in later steps. Generated by scripts/hw/make_diagrams.py.",
+    ], 11, fill=MUTED)
+    return s.save("plates-drilling.svg")
+
+
 def main() -> int:
     os.makedirs(OUT, exist_ok=True)
-    for fn in (car_top, car_side, wiring_car_logic, wiring_power, wiring_rwu):
+    for fn in (plates_drilling, car_top, car_side, wiring_car_logic, wiring_power, wiring_rwu):
         print(os.path.relpath(fn(), os.getcwd()))
     return 0
 

@@ -292,10 +292,10 @@ Coordinates are millimetres from the **rear edge** (y) and from the
 | Part | Position | Notes |
 |---|---|---|
 | ToF (VL53L1X) | front edge, centre, looking forward | Nothing in front of it, not even a wire; 🔍 floor check T7 |
-| Breadboard 830 (with the CAR Pico) | left side, lengthwise, y 70–235, x −60…−5 | Pico at the rear end of the board, USB facing the Pi |
+| Breadboard 830 (with the CAR Pico) | left side, lengthwise, y 70–235, x −65…−10 | Pico at the rear end of the board, USB facing the Pi |
 | Lamps (on the breadboard) | front end of the breadboard | Visible from the front and the camera |
 | Pi 5 in its case, lid off | right side, y 110–205, x +5…+70 | GPIO header toward the breadboard; foam tape + tape (no screws) |
-| E-stop box | rear, y 10–80, x 0…+60 | Screwed down; reachable from behind and both sides |
+| E-stop box (80 × 80 mm) | rear right, y 20–100, x −5…+75 | Clear of the rear pillars; screwed down; reachable from behind and both sides |
 | Cable hole | Ø 10 mm at (−40, 40) | E-stop wires and sense wires down |
 
 ---
