@@ -75,6 +75,14 @@ capacitors, resistor kit). Pi and QNX work moves to the front; everything
 that makes the car move waits for Digi-Key. "D" below is the day the
 Digi-Key box arrives.
 
+**Update 2026-12-07:** Amazon.ca and Digi-Key both arrived on Dec 7
+(D = Dec 7) and the local chassis parts were bought; the **PiShop box
+(both Picos, BME280, DS18B20, YL-69) now arrives Wed Dec 9**. So: **Tue
+Dec 8** chassis, motor power path and the T10a motor spin check with no
+Pico (`docs/hardware/BUILD_CHECKLIST.md` stage 2); **Wed Dec 9** flash
+both Picos, T2, T4, T9, T10 and the rest of the D row. Rows below that
+need a Pico move to Dec 9 or later.
+
 | Day | Hardware (owner) | Software | Exit |
 |---|---|---|---|
 | **Sat Dec 5** | Buy the local list; cut and drill the plates; stand blocks; tape the track on poster board (`BUILD_CHECKLIST.md` Stage 2). If the Pi kit comes today, start the Pi row now | Long idle VM run to confirm the timer re-arm fix (§6.1) | Plates, stand and track ready |
@@ -275,7 +283,7 @@ Submission requirements:
 | Line sensors weak on the floor | Medium | Poster-board track; per-channel calibration flags |
 | Film-freeze signature weaker on hardware | Medium | Characterise on the RWU first (`docs/CALIBRATION.md` §5) |
 | A/B only in simulation | Medium | One run on the chilled tile (AC-13) |
-| Caster height mismatch | Low | M3 standoff shims (`docs/hardware/BUILD_GUIDE.md` §5.3) |
+| Caster height mismatch (38 mm caster ~1 cm short, 2026-12-07) | Low | Nose a few mm low is fine; ≤ 3 mm washer shim on the M4 × 16 screws (`docs/hardware/BUILD_GUIDE.md` §5.3) |
 | No sub-zero weather on test day | Low (Edmonton) | Freezer-chilled tile |
 
 Known limits (stated wherever results are shown): μ is assumed per
@@ -300,7 +308,9 @@ fuse holder, 1N4148, 100 µF caps, SparkFun resistor kit. PiShop: Pi 5 1 GB
 kit, 2 × Pico 2, BME280, DS18B20, YL-69, Active Cooler. Amazon.ca: TCRT5000
 ×10, TT motors + 65 mm wheels + L298N, AA holders, ELEGOO kit, 3 A
 slow-blow fuses, M3 standoffs. Local: chassis plates, caster, wire, Wagos,
-NiMH cells, power bank, tile, poster board. No IR sensor (final decision).
+NiMH cells, power bank, tile, poster board (chassis hardware, wire and
+Wagos bought 2026-12-07, `docs/hardware/BUILD_GUIDE.md` §2.3). No IR
+sensor (final decision).
 
 **Simulation model:** the revision-4 car (66 mm wheels, 150 mm track, line
 sensors 24 mm apart and 150 mm ahead of the axle, ToF 170 mm ahead, FIT0450

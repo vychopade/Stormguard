@@ -272,8 +272,8 @@ the Pico is held in reset; if either reads above 0.8 V, replace that
 
 | # | L298N terminal | To | Signal | Wire | Purpose |
 |---|---|---|---|---|---|
-| M7 | +12V (VS) | VBAT_SW Wago | 6–8.4 V | Red, 20–22 AWG | Motor supply (after fuse and E-stop) |
-| M8 | GND | GND_M (a) Wago | 0 V | Black, 20–22 AWG | Motor return |
+| M7 | +12V (VS) | VBAT_SW Wago | 6–8.4 V | Red, 18 AWG | Motor supply (after fuse and E-stop) |
+| M8 | GND | GND_M (a) Wago | 0 V | Black, 18 AWG | Motor return |
 | M9 | 5V | **nothing** | — | — | Regulator output; leave empty |
 | M10 | OUT1 | Left motor + (FIT0450 pin 1) | PWM'd battery | Motor cable | Left motor |
 | M11 | OUT2 | Left motor − (pin 2) | | Motor cable | |
@@ -314,6 +314,19 @@ wires *as well* would undo that.
 > ⚠️ Wago 221 levers take 0.2–4 mm² (24–12 AWG) wire. Capacitor and diode
 > legs are near the lower limit: after closing the lever, **tug each leg**.
 > If one slips, fold the leg back on itself to double its thickness.
+
+**Wire (as bought 2026-12-07): 18 AWG stranded** for everything in this
+section and §4.2. Strip **11 mm** for a Wago (the strip gauge is on its
+side) and twist the strands tight before pushing them in; for a screw
+terminal strip ~7 mm and twist. If the wire is all one colour, wrap red
+tape on every **+** end and black tape on every **−** end.
+
+18 AWG is too thick for the breadboard. The three thin links that go up
+to the breadboard (red → PC817 1 kΩ from VBAT_SW, black → PC817 pin 2 and
+black → GND rail from GND_M (b)) are **M-M jumpers**: one male pin
+clamped in the Wago, tug-tested, the other pin in the breadboard. They
+carry only a few milliamps (the 1 kΩ sense current) or no current (the
+ground reference).
 
 ## 6. Grounding (one star point)
 

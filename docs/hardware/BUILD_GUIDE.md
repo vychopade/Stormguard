@@ -1,7 +1,8 @@
 # StormGuard hardware build guide
 
 The complete guide to building the revision-4 car and the Roadside Weather
-Unit from the parts ordered on 2026-12-04, written for someone who has not
+Unit from the parts ordered on 2026-12-04 and the local parts bought on
+2026-12-07, written for someone who has not
 built an embedded system before. Start here; the other documents in this
 folder go deeper:
 
@@ -24,7 +25,7 @@ These guides replace the older `hardware/BUILD_GUIDE.md`,
 `hardware/ASSEMBLY.md` and `hardware/WIRING.md` (merged here on
 2026-12-05). Status and schedule: [`PLAN.md`](../../PLAN.md).
 
-> **Status (2026-12-04): nothing has been built.** All dimensions are
+> **Status (2026-12-07): nothing has been built yet.** All dimensions are
 > design estimates. Every place where you must look at, measure or try
 > something on the real part is marked **🔍**.
 
@@ -142,7 +143,7 @@ safely or for the demo's weather story.
 | Adafruit **3967** VL53L1X ToF | 1 | Forward range (obstacles) | 3.3 V here (3–5 V) | I²C (0x29) | STEMMA QT → Adafruit 4209 cable | no | yes | Digi-Key |
 | Adafruit **4209** STEMMA QT to male header cable, 150 mm | 2 | ToF and BME280 to breadboards | — | — | — | no | yes | Digi-Key |
 | Omron **A22E-M-01** 40 mm push-lock E-stop, 1 NC | 1 | Hardware motor-power cut | battery voltage | NC contact | screw terminals; red hook-up wire | no | yes | Digi-Key |
-| Omron **A22NZ-A-B01Y** one-hole control box (80 × 80 × 60 mm) | 1 | Holds the E-stop on the deck | — | — | M3 screws to the plate | no | yes | Digi-Key |
+| Omron **A22NZ-A-B01Y** one-hole control box (80 × 80 × 60 mm) | 1 | Holds the E-stop on the deck | — | — | M4 × 16 or nylon M3 screws to the plate | no | yes | Digi-Key |
 | Sharp **PC817X2NSZ9F** optocoupler | 1 (+1) | E-stop / motor-power sense, isolated | LED 6–7 mA; output 3.3 V | digital | breadboard | no | yes | Digi-Key |
 | 1N4148 diode (DO-35, 1N4148-TAP) | 1 (+1) | Reverse protection for the PC817 LED | — | — | breadboard | no | yes | Digi-Key |
 | Vishay **P6KE12A** TVS diode | 1 (+1) | Clamps motor-side voltage spikes | 10.2 V stand-off | — | legs into Wagos | no | yes | Digi-Key |
@@ -157,9 +158,9 @@ safely or for the demo's weather story.
 | ELEGOO EL-CK-003 kit: **830-point breadboard**, M-M jumpers | 1 | Car logic wiring | — | — | — | no | yes | Amazon |
 | Female-to-male jumpers ~20 cm | **≥ 21** (🔍 count) | Pi header (3), L298N header (6), line sensors (9), YL-69 (3) | — | — | — | no | yes | university + ELEGOO |
 | Male-to-male jumpers | ~30 | Breadboard links, encoder cables (if their ends are female) | — | — | — | no | yes | ELEGOO |
-| Wago **221-415** (5-way) | 2 | VBAT_SW and GND_M (a) | — | — | lever | no | yes | local |
-| Wago **221-413** (3-way) | 4 | W1, W2, W3, GND_M (b) | — | — | lever | no | yes | local |
-| Hook-up wire 20–22 AWG stranded, red and black, ~1 m each | 1 each | Battery, E-stop, Wago, L298N power, sense and ground links | — | — | stripped 11 mm for Wagos | no | yes | local |
+| Wago 221 **5-port** (221-415 type) | 2 | VBAT_SW and GND_M (a) | — | — | lever | no | yes | Home Depot |
+| Wago 221 **3-port** (221-413 type) | 4 | W1, W2, W3, GND_M (b) | — | — | lever | no | yes | Home Depot |
+| Hook-up wire **18 AWG stranded**, ~2 m | 1 | Battery, fuse, E-stop, Wago and L298N power wiring (the two links up to the breadboard are M-M jumpers, `WIRING_GUIDE.md` §5) | — | — | stripped 11 mm for Wagos | no | yes | Home Depot |
 | micro-USB **data** cables | 2 | Car Pico ↔ Pi; RWU Pico ↔ laptop (and flashing) | 5 V | USB | — | no | yes | local |
 
 ### 2.2 Roadside Weather Unit
@@ -174,21 +175,26 @@ safely or for the demo's weather story.
 | Matte ceramic tile ~30 × 30 cm | 1 | The "road" surface | — | — | — | no | yes | local |
 | Thermal paste (small) | 1 | DS18B20 tip to tile contact | — | — | — | no | yes | local |
 
-### 2.3 Mechanical and consumables
+### 2.3 Mechanical and consumables (as bought, 2026-12-07)
 
-| Item | Qty | Purpose | From |
+| Item (as bought) | Qty used | Purpose | From |
 |---|---:|---|---|
-| Plywood plates 250 × 150 mm, **6 mm** (lower) and 3–6 mm (upper) | 2 | Two-deck chassis | local |
-| 1.5 inch swivel caster + screws | 1 | Front support | local |
-| Steel corner braces (L brackets), small | 4 | Motor mounts | local |
-| M3 × 30 mm screws + nuts | 4 | Through the motor gearbox holes | local |
-| M3 × 10 mm screws, nuts, washers | ~16 | Braces, caster, E-stop box, pillars | local |
-| Pawfly M3 nylon standoff kit | 1 | Pillars (40–50 mm stacks), line-sensor hangers, L298N feet | Amazon |
-| Double-sided foam tape, zip ties (small) | 1 each | Pi case, breadboard, cells, cable management | local |
-| 25 mm **matte black gaffer** tape | 1 roll | Track line | local |
-| White poster board | 2–4 sheets | Track surface | local |
-| Cardboard box ≥ 20 cm tall (see T7) | 1 | Obstacle | local |
-| Wood blocks or book stacks for the stand | 2 | Test stand (height in §8) | local |
+| **1/4 in (6.35 mm) plywood**, cut to two plates ~250 × 150 mm | 2 | Lower and upper deck (home-made chassis) | Home Depot |
+| **38 mm (1.5 in) swivel caster** | 1 | Front support, centre of the nose | Home Depot |
+| **Everbilt 1.5 in corner braces** (4-pack) | 4 | Motor mounts (two per motor) | Home Depot |
+| **#4-40 × 1 in pan machine screws, Robertson #0** + **#4-40 nuts** | 4 + 4 | Through the motor gearbox holes (the store had no M3); one washer under the head only | Home Depot |
+| **M4 × 16 hex cap screws** + M4 nuts + M4 washers | 12 | Braces to the lower plate (8, 🔍 depends on the brace holes) and the caster (4) | Home Depot |
+| **Vibit 640-piece M3 nylon standoff kit** (M-F standoffs, nylon screws and nuts) | 1 | Deck pillars (two 20 mm M-F per corner ≈ 40 mm), L298N feet (6 mm), line-sensor hangers, E-stop box screws (12 mm) | Amazon |
+| **18 AWG stranded hook-up wire** | ~2 m | Battery, fuse, E-stop, Wago and L298N power wiring | Home Depot |
+| **Wago 221 lever connectors, 5-port and 3-port** (10-packs) | 2 × 5-port, 4 × 3-port (+1 spare 3-port for the spin check) | Motor power path (`WIRING_GUIDE.md` §5) | Home Depot |
+| Double-sided foam tape, small zip ties | 1 each | Pi case, breadboard, cells, cable management | local (🔍 if not bought yet) |
+| 25 mm **matte black gaffer** tape | 1 roll | Track line | local (🔍) |
+| White poster board | 2–4 sheets | Track surface | local (🔍) |
+| Cardboard box ≥ 20 cm tall (see T7) | 1 | Obstacle | local (🔍) |
+| Wood blocks or book stacks for the stand | 2 | Test stand (height in §8) | scrap |
+
+Not used any more: M3 × 30 / M3 × 10 metal screws (replaced by #4-40
+and M4 above) and the Pawfly kit (the standoffs are the Vibit kit).
 
 ### 2.4 Missing or easy-to-forget items
 
@@ -217,9 +223,11 @@ Confirm counts before you start: **F-M jumpers ≥ 21**, M-M ≥ 30, 330 Ω ×3,
 |---|---|---|
 | Multimeter (DC V, continuity, Ω) | Every power step, pinout checks, encoder levels | **yes** |
 | Small flat screwdriver (2.5–3 mm) | L298N and E-stop screw terminals | yes |
-| Phillips #1 screwdriver | M3 screws | yes |
-| Wire stripper + flush cutter | Hook-up wire, cable ends | yes |
-| Drill + 3 mm and 4 mm bits (+ 8–10 mm for cable holes, or a round file) | Plates | yes |
+| **Robertson #0** (square) screwdriver | The #4-40 motor screws | yes |
+| **7 mm wrench** (or small adjustable / socket) | M4 nuts and the M4 hex cap heads | yes |
+| Needle-nose pliers | Holding #4-40 and nylon nuts | yes |
+| Wire stripper + flush cutter | 18 AWG wire, cable ends | yes |
+| Drill + bits: **1/8 in (3.2 mm)**, **4.5 mm (or 3/16 in)**, **10 mm (or 3/8 in)** | 1/8: M3 nylon screws, #4-40; 4.5: M4; 10: cable holes and the shallow recesses in §5.7 | yes |
 | Ruler / square, pencil, clamps | Marking, drilling both plates together | yes |
 | Safety glasses | Drilling, cutting | yes |
 | Sandpaper | Plate edges | nice |
@@ -230,33 +238,29 @@ Confirm counts before you start: **F-M jumpers ≥ 21**, M-M ≥ 30, 330 Ω ×3,
 
 ---
 
-## 3. Platform: wood or 3D-printed?
+## 3. Platform: plywood
 
-**Use plywood.** Reasons, in order of importance for you:
+**Plywood (bought: 1/4 in, 6.35 mm).** Reasons, in order of importance:
 
-1. **No printer and no CAD needed**, and you are building tomorrow.
-   A hardware store cuts 250 × 150 mm plates in minutes.
+1. **No printer and no CAD needed.** Two 250 × 150 mm plates are cut in
+   minutes.
 2. **Electrically safe:** wood does not conduct, so a loose wire touching
    the deck cannot short anything (an aluminium deck could).
 3. **Easy to change:** a misplaced hole is fixed by drilling another one.
-   Acrylic cracks when drilled near an edge; a 3D print needs a reprint.
-4. **Stiff and heavy enough:** 6 mm plywood under the motors keeps the
-   axle straight; the weight sits low.
-
-A 3D-printed deck would only be better for repeated identical builds or
-custom motor clips. Not worth it here.
+4. **Stiff enough:** 1/4 in plywood under the motors keeps the axle
+   straight; the weight sits low.
 
 **Dimensions (from the actual parts, estimates until measured):**
 
 | Constraint | Size | Result |
 |---|---|---|
-| Two FIT0450 end to end under the plate (encoders inward) | ~2 × 70 mm (estimate) | plate ≥ 140 mm wide |
+| FIT0450 under the plate, shaft across the car, motor body pointing forward | ~70 mm long, ~20 mm thick (estimate, 🔍) | motors occupy roughly y 20–100 at the plate's side edges |
 | Upper deck: breadboard 165 × 55, Pi in case ~95 × 65, E-stop box 80 × 80 (seller dimensions; others estimates) | ~250 cm² + cable room | 250 × 150 mm |
 | Lower deck: 2 holders ~60 × 47, power bank ~140 × 70, L298N ~43 × 43, Wagos + fuse ~70 × 40 | ~230 cm² | 250 × 150 mm |
-| Line-sensor look-ahead: ≥ 150 mm ahead of the axle (simulator value) | axle 40 mm from the rear | sensors at ~240 mm from the rear = 200 mm ahead |
+| Line-sensor look-ahead: ≥ 150 mm ahead of the axle (simulator value) | axle 30 mm from the rear | sensor eyes at ~250 mm from the rear = ~220 mm ahead |
 
-**Chosen: two plates, 250 mm long × 150 mm wide**; lower plate 6 mm
-plywood, upper plate 3–6 mm; pillars 40–50 mm.
+**Chosen: two 1/4 in plywood plates, 250 mm long × 150 mm wide, joined by
+four ~40 mm nylon pillars.**
 
 See the diagrams: [`img/car-top.svg`](img/car-top.svg) (top-down, both
 decks) and [`img/car-side.svg`](img/car-side.svg) (side view with heights).
@@ -268,19 +272,20 @@ decks) and [`img/car-side.svg`](img/car-side.svg) (side view with heights).
 Coordinates are millimetres from the **rear edge** (y) and from the
 **centre line** (x, negative = left, seen from behind).
 
-### Lower plate (6 mm)
+### Lower plate (1/4 in plywood)
 
 | Part | Position | Notes |
 |---|---|---|
-| Motor axle line | y = 40 | Both FIT0450 hang **under** the plate on this line |
+| Motor axle line | y = 30 | Both FIT0450 hang **under** the plate, shaft on this line, motor body pointing forward (to about y ≈ 100, 🔍) |
+| Motor braces | under, at the side edges, y ≈ 15–60 | Two per motor, one each side of the gearbox (§5.2) |
 | Battery holders (2 × 3 × AA) | on top, y 15–75, x −68…−5 and +5…+68 | Over the drive wheels: weight on the driven wheels improves grip |
 | Power bank | on top, y 80–150, across the width | Strapped with zip ties through two pairs of holes |
-| Caster | under, centre line, y ≈ 165 | Swivel sweep stays clear of the sensors (🔍 check the sweep radius) |
-| L298N (heatsink up) | on top, y 160–205, x −65…−20 | On 6 mm standoffs or foam tape |
-| Wagos, fuse holder, C1, D1 | on top, y 160–230, x +15…+70 | Away from the caster bolts |
-| Line sensors (3) | under the nose, sensor centres at y ≈ 240, x = −24, 0, +24 | Hang on standoff stacks, sensor ~5 mm above the floor |
+| Caster | under, centre line, mounting plate's front edge ~20 mm from the nose (centre y ≈ 205, 🔍 depends on the plate size) | Its swivel circle must clear the line sensors by ≥ 5 mm (§5.3) |
+| L298N (heatsink up) | on top, y 160–205, x −65…−20 | On four 6 mm nylon standoffs, clear of the caster screw heads |
+| Wagos, fuse holder, C1, D1 | on top, y 160–230, x +25…+70 | Foam tape; keep clear of the caster screw heads |
+| Line sensors (3) | hangers through the plate at y ≈ 240, x = −24, 0, +24; sensor eyes at the nose (y ≈ 245–255) | Sensor face 4–6 mm above the floor (3–8 mm works) |
 | Pillar holes | (±65, 10), (±65, 240) | Drill both plates together |
-| Cable hole | Ø 8–10 mm at (−40, 155) | Power wires up to the E-stop and the breadboard |
+| Cable hole | Ø 10 mm at (−40, 155) | Power wires up to the E-stop and the breadboard |
 
 ### Upper plate
 
@@ -289,117 +294,202 @@ Coordinates are millimetres from the **rear edge** (y) and from the
 | ToF (VL53L1X) | front edge, centre, looking forward | Nothing in front of it, not even a wire; 🔍 floor check T7 |
 | Breadboard 830 (with the CAR Pico) | left side, lengthwise, y 70–235, x −60…−5 | Pico at the rear end of the board, USB facing the Pi |
 | Lamps (on the breadboard) | front end of the breadboard | Visible from the front and the camera |
-| Pi 5 in its case, lid off | right side, y 110–205, x +5…+70 | GPIO header toward the breadboard; foam tape + one zip tie |
+| Pi 5 in its case, lid off | right side, y 110–205, x +5…+70 | GPIO header toward the breadboard; foam tape + tape (no screws) |
 | E-stop box | rear, y 10–80, x 0…+60 | Screwed down; reachable from behind and both sides |
-| Cable hole | Ø 8–10 mm at (−40, 40) | E-stop wires and sense wires down |
+| Cable hole | Ø 10 mm at (−40, 40) | E-stop wires and sense wires down |
 
 ---
 
 ## 5. Building the chassis (step by step)
 
 > Do §5–§7 with **no electronics powered**. Cells stay in their packet.
+> Everything in §5 can be done before the PiShop box (Pi, Picos,
+> sensors) arrives; the order for those days is in
+> [`BUILD_CHECKLIST.md`](BUILD_CHECKLIST.md), stage 2.
+
+**Which screw goes where** (all bought 2026-12-07):
+
+| Joint | Fastener | Hole in the plywood |
+|---|---|---|
+| Motor ↔ braces | #4-40 × 1 in pan screw (Robertson #0), washer under the head only, #4-40 nut | none (through the gearbox) |
+| Brace ↔ lower plate | M4 × 16 hex cap, washer each side, M4 nut (7 mm wrench) | 4.5 mm |
+| Caster ↔ lower plate | M4 × 16 hex cap, washer, M4 nut | 4.5 mm |
+| Pillars, L298N feet, sensor hangers | Vibit M3 nylon standoffs, 12 mm nylon screws, nylon nuts | 1/8 in (3.2 mm) |
+| E-stop box ↔ upper plate | spare M4 × 16 + nut, or 12 mm nylon M3 screws + nylon nuts (🔍 box hole size) | 4.5 mm or 1/8 in |
+
+**Thread length matters.** 1/4 in plywood is 6.35 mm thick. An M4 × 16
+through plywood + a ~2 mm bracket or caster plate leaves about 4–5 mm for
+the washer and nut, which is just enough. Do not stack extra plywood under
+an M4 × 16: the nut will not reach the thread. A nut is only safe when
+the screw end comes at least flush with the nut's outer face.
 
 ### 5.1 Plates
 
 1. Get two plates 250 × 150 mm. On the lower plate draw the **centre
    line** lengthwise and write **NOSE** at one end and **REAR** at the
-   other.
-2. Draw the **axle line** across the plate 40 mm from the rear edge.
+   other. Mark which face is the top.
+2. Draw the **axle line** across the plate **30 mm** from the rear edge.
 3. Clamp both plates together, edges aligned. Drill the four **pillar
-   holes** (3 mm) at 10 mm from the side edges and 10 mm from the
-   front/rear edges, through both plates. Mark both plates "this side up".
-4. Drill the two **cable holes** (8–10 mm, or drill 3 mm and file) at the
-   positions in §4.
+   holes** (1/8 in) at 10 mm from the side edges and 10 mm from the
+   front/rear edges, through both plates. Mark both plates "this side up"
+   and which end is the nose.
+4. Drill the two **cable holes** (10 mm, or several 1/8 in holes filed
+   together) at the positions in §4: lower plate (−40, 155), upper plate
+   (−40, 40).
 5. Sand any splinters. ✅ **Check:** the plates line up hole for hole.
 
 ### 5.2 Motors (lower plate)
 
-1. **🔍 First check the FIT0450 pinout** with the meter (`WIRING_GUIDE.md`
-   §3.4): the two motor pins read a few ohms; write the order on masking
-   tape on the motor.
-2. Each motor's two mounting holes run **parallel to the shaft**, so it
-   bolts against an upright face: the vertical leg of a corner brace. For
-   each motor take two braces; push an **M3 × 30** screw through brace →
-   motor hole → second brace (or nut). Snug, not crushed (the gearbox is
-   plastic).
-3. Hold the motor + braces **under** the plate on the axle line, shaft
-   pointing **outward**, encoder board pointing **inward**, as close to the
-   side edge as the wheel allows. Mark the braces' flat-leg holes, drill
-   3 mm, fix with **M3 × 10** screws, washers and nuts.
-4. Same on the other side. Lay a ruler across both shafts: they must be on
-   **one straight line**, square to the centre line.
-5. Push a **65 mm wheel** onto each shaft (**🔍** it must not wobble or slip
+The FIT0450 has a TT-style gearbox: two mounting holes run straight
+through the gearbox, **parallel to the output shaft**. So each motor
+bolts flat against the upright leg of a corner brace, and the brace's
+other leg screws to the underside of the plate.
+
+1. **🔍 Pinout first.** With the meter on Ω, find the two motor pins on
+   the FIT0450 cable (a few ohms between them; `WIRING_GUIDE.md` §3.4).
+   Write the order on masking tape on the motor.
+2. **🔍 Test-fit one motor.** Hold a brace's upright leg against each face
+   of the gearbox (one brace on the inner face, one on the outer face, as
+   in a 2-wheel robot kit). Check three things:
+   * a brace hole lines up with each gearbox hole. If a brace has only one
+     usable hole, mark the second through the gearbox hole and drill it
+     with the 1/8 in bit (steel: clamp the brace, slow speed, a drop of
+     oil, safety glasses);
+   * the outer brace does not cover the output shaft or touch the wheel
+     hub (if it does, use only the inner brace for that motor);
+   * the screw is long enough: push a #4-40 × 1 in screw (washer under the
+     head) through brace → gearbox → brace and thread the nut on. The
+     screw end must come at least flush with the nut. If it does not, use
+     **one brace** (inner face) per motor and put the washer under the
+     screw head on the outer gearbox face.
+3. Assemble both motors: two screws per motor, nuts on the inner side.
+   Tighten with the Robertson #0 until snug, then stop: **the gearbox is
+   plastic** and cracks if crushed. The motor must not rock on the brace.
+4. Hold motor + braces **under** the lower plate: output shaft on the
+   axle line (y = 30) pointing **outward**, motor body pointing toward
+   the nose, the gearbox's outer face at the plate's side edge so the
+   wheel sits just outside the plate. Mark the brace holes on the plate.
+5. Drill **4.5 mm** at the marks. Fix each brace with an **M4 × 16**,
+   washer under the head (top of the plate), washer + M4 nut under the
+   brace. Tighten with the 7 mm wrench. Heads go **on top**, so nothing
+   sticks down near the wheels.
+6. Same on the other side, mirrored. Lay a ruler across both shafts:
+   they must be on **one straight line**, square to the centre line.
+7. Push a **65 mm wheel** onto each shaft (**🔍** it must not wobble or slip
    when you hold the wheel and twist the motor body; if it does not fit,
    stop and ask).
-6. ✅ **Check:** push each wheel sideways and up: the motor does not move.
+8. ✅ **Check:** push each wheel sideways and up: the motor does not move.
+   Spin each wheel by hand: it turns freely and nothing rubs.
 
 ### 5.3 Caster and ride height
 
-1. Screw the caster under the centre line at y ≈ 165 (M3 × 10 through its
-   plate holes; drill to suit, usually 4 mm).
-2. Stand the car on a flat table. If the nose is **low**, add nylon spacers
-   between caster and plate until the plate is **level or slightly
-   nose-down** (a phone level app helps). If it is **high**, a smaller
-   caster or thinner spacers.
-3. **Measure the ride height H**: floor to the underside of the lower
-   plate, at the axle. Write it down (expected ~50–65 mm, estimate). You
-   need it for the stand (§8) and the sensor hangers.
-4. ✅ **Check:** all three wheels touch the table; the caster swivels a full
+The 38 mm caster is **about 1 cm shorter** than the wheels' axle height
+(var's estimate, 2026-12-07; step 6 measures it), so the nose sits low without a shim. A
+**slightly** low nose is fine and even helps: the line sensors then sit
+close to the floor.
+
+1. Turn the plate over. Place the caster on the centre line with the
+   front edge of its mounting plate **~20 mm from the nose**. Mark its
+   holes, drill **4.5 mm**.
+2. **🔍 Sweep check before screwing:** turn the caster a full circle. Its
+   wheel must stay **≥ 5 mm behind** the line-sensor hanger line
+   (y ≈ 240). If it reaches further, move the caster back until it clears
+   (the car is just as stable with the caster 3–4 cm further back).
+3. Shim, if you shim at all, only by **≤ 3 mm** with these screws: two or
+   three M4 washers on each screw between caster plate and plywood. A
+   1/4 in plywood shim is too thick for an M4 × 16 (§5 "Thread length").
+4. Screw the caster on: M4 × 16 from the top, washer, caster plate (and
+   shim washers), washer, nut.
+5. Stand the car on a flat table. **Expected: front a few mm low** (up to
+   ~8 mm). Check that the rear wheels still carry the car (press on the
+   nose: the wheels must not lift).
+6. **Measure the ride height H**: floor to the underside of the lower
+   plate, at the axle. Write it down (expected ~50–65 mm, estimate). Also
+   measure the height of the plate's underside at the nose. You need
+   both for the sensor hangers (§5.4) and the stand (§8).
+7. ✅ **Check:** all three wheels touch the table; the caster swivels a full
    turn without hitting anything.
 
 ### 5.4 Line sensors
 
-1. Drill three 3 mm holes across the nose at x = −24, 0, +24 mm, about
-   10 mm from the front edge (adjust so each board's mounting hole lines
-   up).
-2. Hang each TCRT5000 board under the plate on a stack of M3 standoffs,
-   sensor (the black two-eyed part) facing the floor and pointing slightly
-   forward of the plate edge. Stack height ≈ H − 5 mm, so the sensor face
-   sits about **5 mm above the floor**.
-3. Keep the boards' pins accessible and pointing up or back so the jumpers
-   do not drag on the floor.
-4. ✅ **Check:** sensor faces 4–6 mm above the floor (a stack of coins is
-   a good gauge), all three level.
+(The TCRT5000 boards came with the Amazon order, so this can be done now.)
+
+1. Drill three 1/8 in holes across the nose at x = −24, 0, +24 mm,
+   y ≈ 240 (adjust so each board's mounting hole lines up and the sensor
+   eyes point to the floor at the nose).
+2. Each hanger: a 12 mm nylon screw from the **top** of the plate into
+   the female end of a standoff stack; the stack's male end goes through
+   the board's hole and takes a nylon nut. Sensor (the black two-eyed
+   part) faces the floor.
+3. Choose the stack from the kit's lengths so the sensor face sits
+   **4–6 mm above the floor** with the car standing on its wheels and
+   caster (3–8 mm still works). A stack of coins is a good gauge.
+4. Keep the boards' pins pointing up or back so the jumpers do not drag
+   on the floor.
+5. ✅ **Check:** all three sensor faces at the same height (± 1 mm), and
+   the caster still swivels freely past them.
 
 ### 5.5 Lower-deck parts
 
-1. Battery holders: foam tape + a zip tie each, at the rear (§4), leads
-   toward the centre.
+1. Battery holders: two strips of foam tape + a zip tie each, at the rear
+   (§4), leads toward the centre. Place the foam strips beside the brace
+   screw heads (or move a holder forward until it sits flat).
 2. Power bank: across the middle, two zip ties through drilled holes, USB-C
-   port toward the cable hole.
+   port toward the cable hole. (Not needed until driving; leave it off
+   until then if you have not bought it yet.)
 3. L298N: **pull off the ENA and ENB jumper caps now** (bag them), leave the
-   5 V regulator jumper on. Mount heatsink up on short standoffs or foam
-   tape (§4), screw terminals facing the Wago area.
-4. Leave the Wago area empty for now (wiring in `WIRING_GUIDE.md` §5).
+   5 V regulator jumper on. Mount it heatsink up on **four 6 mm M-F
+   standoffs**: 12 mm nylon screw from under the plate into each
+   standoff's female end, male end up through the board's corner hole,
+   nylon nut on top. Screw terminals face the Wago area.
+4. Wagos, fuse holder, C1, D1: foam tape in the Wago area (§4), wired in
+   `WIRING_GUIDE.md` §5.
 
 ### 5.6 E-stop
 
 1. Fit the button into the yellow box's hole and tighten its ring nut
    from inside.
-2. Cut two pieces of **red** hook-up wire ~30 cm long, strip 7 mm at the
-   contact end and 11 mm at the far end. Screw one into each of the
-   contact's two terminals. Pull them out through the box's cable entry
-   and zip-tie them **inside** the box (strain relief).
+2. Cut two pieces of **18 AWG** wire ~30 cm long (red, or mark them with
+   red tape), strip 7 mm at the contact end and 11 mm at the far end.
+   Twist each stripped end tight. Screw one into each of the contact's
+   two terminals. Pull them out through the box's cable entry and
+   zip-tie them **inside** the box (strain relief).
 3. **Meter (continuity):** button released → the two wires beep; pressed →
    no beep. Leave it pressed.
-4. Screw the box to the **upper** plate (§4) with M3 screws and nuts
-   through its base holes. **Never tape alone.**
+4. Screw the box to the **upper** plate (§4) through its base holes: a
+   spare M4 × 16 + nut each if the holes take M4, otherwise 12 mm nylon
+   M3 screws + nylon nuts (🔍 hole size). **Never tape alone:** the button
+   is hit hard.
 
 ### 5.7 Upper deck and pillars
 
-1. Build four pillars from Pawfly M-F standoffs to **40–50 mm** (they must
-   clear the power bank and the L298N heatsink by ≥ 5 mm).
-2. Screw the pillars to the lower plate. Feed the E-stop and power wires
-   through the cable holes. Screw the upper plate on.
-3. Breadboard: foam tape on its back, position from §4. Check first that
-   its rails are continuous (`WIRING_GUIDE.md` §2).
-4. Pi in its case (lid off, Active Cooler fitted: peel the pads, push its
+1. Pillars: at each corner, **two 20 mm M-F standoffs** screwed together
+   (≈ 40 mm). Fix each pillar to the lower plate with a 12 mm nylon screw
+   from **below** into the bottom standoff's female end.
+2. Top end: the male thread is ~6 mm, shorter than the 6.35 mm plywood,
+   so a nut on top would not catch it. Either
+   * put an **F-F standoff** on top if the kit has them and screw down
+     through the upper plate with a 12 mm nylon screw, **or**
+   * from the top of the upper plate, drill each pillar hole out to
+     **10 mm, about 3 mm deep** (a shallow recess), so the nylon nut sits
+     in the recess and grips the thread.
+3. **Clearance:** with the upper plate on, the L298N heatsink and the
+   power bank must clear it by ≥ 5 mm. If not, add a 6 mm or 10 mm
+   standoff to every pillar.
+4. Feed the E-stop and power wires through the cable holes. Fix the upper
+   plate.
+5. Breadboard: foam tape on its back, position from §4. Check first that
+   its rails are continuous (`WIRING_GUIDE.md` §2). (Its parts come with
+   the PiShop box; the board itself can go on now.)
+6. Pi in its case, lid off, Active Cooler fitted (peel the pads, push its
    two pins through the board holes, plug its lead into the fan header).
-   Foam tape + one zip tie. If the kit's case has its **own fan**, use that
-   and skip the Active Cooler; the two do not fit together.
-5. ToF on the front edge: foam tape on a small wooden block or folded card
-   so it looks straight ahead, nothing in its view.
-6. ✅ **Check:** pick the car up and shake it gently: nothing moves. Roll it
+   Foam tape + tape over the case; no screws. If the kit's case has its
+   **own fan**, use that and skip the Active Cooler; the two do not fit
+   together.
+7. ToF on the front edge: foam tape on a small wooden block or folded
+   card so it looks straight ahead, nothing in its view. The nose sits a
+   little low (§5.3), so tilt the ToF **up** by the same few degrees.
+8. ✅ **Check:** pick the car up and shake it gently: nothing moves. Roll it
    by hand: it rolls straight.
 
 ---
@@ -461,18 +551,26 @@ and fault injection happens here (`COMPONENT_TESTING.md` T0–T17).
 1. **Block height.** Ride height H from §5.3 + **at least 15 mm**. Example:
    H = 58 mm → blocks ≥ 73 mm. A 2×4 offcut **standing on edge** (89 mm) or
    a stack of books works; two 5 cm blocks may **not** be enough.
-2. **Where.** One block across the plate just ahead of the motors
-   (y ≈ 85–125), one under the front (y ≈ 200–225, behind the sensor row).
-   Not under the motors (they hang lower than the plate).
+2. **Where.** Only under bare plywood, never under a motor, brace or the
+   caster. The motors hang under the plate from the rear to about
+   y ≈ 100 at both side edges, so:
+   * **rear block:** a short offcut (≤ 100 mm long, so it fits between the
+     two gearboxes) across the car under the rear edge, half of it
+     sticking out behind the car;
+   * **front block:** across the plate at y ≈ 110–150, just ahead of the
+     motors and behind the caster. Turn the caster so its wheel trails
+     toward the nose, away from the block.
+   🔍 Check on your car that neither block touches a motor, an encoder or
+   the caster.
 3. **Clearance check.** Spin each wheel by hand: ≥ 10 mm of air under the
    tyre. The caster may hang free. Line sensors must not touch the blocks.
 4. **Secure it.** The car must not walk off the blocks if a wheel grabs: a
    loop of masking tape from the plate to each block, or a heavy book
    against the side.
 5. **Reachable E-stop.** Place the car so the E-stop is closest to you.
-6. **Connections on the stand.** Pi on the power bank (or the kit supply),
-   car Pico on the Pi's USB (or on the laptop for T14), RWU on the laptop.
-   Cells in only for the tests that need motor power.
+6. **Connections on the stand.** Pi on its 27 W supply (or the power
+   bank), car Pico on the Pi's USB (or on the laptop for T14), RWU on the
+   laptop. Cells in only for the tests that need motor power.
 
 ## 9. Fully mobile configuration
 

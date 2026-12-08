@@ -36,7 +36,7 @@ against.
    │   200 ms command watchdog + 250 ms RP2350 hardware watchdog  │
    │ L298N enable pull-downs: Pico reset or unpowered → off       │
    │ 2 × DFRobot FIT0450 TT gearmotors with quadrature encoders   │
-   │ on a two-deck acrylic chassis, caster at the nose            │
+   │ on a two-deck plywood chassis, caster at the nose            │
    │ Latching E-stop in series with the 6×AA NiMH motor battery   │
    └──────────────────────────────────────────────────────────────┘
 ```

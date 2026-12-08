@@ -50,6 +50,21 @@ StormGuard is already running with `--sim` on the Pi; for shot 2 just run
 the `cat`/`pidin` commands, or `sh start_stormguard.sh --stop` and start it
 again on camera.
 
+## Build clips (Tue 2026-12-08, before the PiShop box)
+
+Short phone clips while building (`docs/hardware/BUILD_CHECKLIST.md`
+stage 2). They feed seg 2b and seg 11 and make the "real hardware" point
+without narration. Landscape, steady (phone on books), 5–15 s each.
+
+| Clip | When | File |
+|---|---|---|
+| Parts laid out on the table (motors, L298N, E-stop, plywood) | before cutting | |
+| Drilling the plates / bolting a motor to its braces | §5.1–5.2 | |
+| Underside: motors, caster, line-sensor hangers | after §5.4 | |
+| Wagos, fuse and E-stop wiring close-up | after the power path | |
+| **First wheel spin on the stand, then the E-stop press stopping it** | T10a | |
+| Both decks assembled, car on the stand | end of day | |
+
 ## Rules for every shot (from `demo/checklist.md`)
 
 * Any simulated or VM footage is labelled on screen and in the voice-over.

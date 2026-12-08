@@ -55,17 +55,22 @@ single-wheel bench and IR-sensor builds, kept only for history).
 
 No IR thermometer is fitted; the firmware probes for one and runs without it.
 
-## 3. Power, mechanics and consumables (local, not yet bought)
+## 3. Power, mechanics and consumables (local)
 
-☐ 6 × AA NiMH ≥ 2000 mAh + charger (not alkaline) · ☐ 5 V 3 A USB-C bank
-≥ 10 000 mAh + 3 A cable (label must say 5V⎓3A) · ☐ 2 micro-USB **data**
-cables · ☐ Wago 2 × 221-415 + 4 × 221-413 · ☐ 20–22 AWG stranded wire,
-red and black, ~1 m each · ☐ two 250 × 150 mm plates (lower 6 mm) ·
-☐ 1.5 in swivel caster + screws · ☐ 4 steel L brackets, 4 × M3 × 30 +
-nuts, ~16 M3 × 10 + nuts + washers (Pawfly kit: pillars and hangers) ·
-☐ foam tape, zip ties, electrical tape, masking tape + marker ·
-☐ 25 mm matte black gaffer tape, white poster board · ☐ stand blocks
-(ride height + ≥ 15 mm) · ☐ cardboard box ≥ 20 cm · ☐ multimeter.
+**Bought 2026-12-07 (Home Depot):** ☑ 1/4 in plywood (two 250 × 150 mm
+plates) · ☑ 38 mm swivel caster · ☑ 4 Everbilt 1.5 in corner braces ·
+☑ #4-40 × 1 in Robertson pan screws + nuts (motors) · ☑ 12 × M4 × 16 hex
+cap + nuts + washers (braces, caster) · ☑ 18 AWG stranded wire · ☑ Wago
+221 5-port (2 used) and 3-port (4 used + 1 for T10a) · ☑ Vibit M3 nylon
+standoff kit (Amazon): pillars, L298N feet, sensor hangers.
+How each is used: `BUILD_GUIDE.md` §2.3, §5.
+
+**Still to buy:** ☐ 6 × AA NiMH ≥ 2000 mAh + charger (not alkaline for
+driving) · ☐ 5 V 3 A USB-C bank ≥ 10 000 mAh + 3 A cable (label must say
+5V⎓3A) · ☐ 2 micro-USB **data** cables · ☐ foam tape, zip ties,
+electrical tape, masking tape + marker · ☐ 25 mm matte black gaffer tape,
+white poster board · ☐ stand blocks (ride height + ≥ 15 mm) ·
+☐ cardboard box ≥ 20 cm · ☐ multimeter.
 
 ## 4. What is verified and what is assumed
 
@@ -83,7 +88,8 @@ nuts, ~16 M3 × 10 + nuts + washers (Pawfly kit: pillars and hangers) ·
 
 ## 5. Remaining physical integration blockers, in order
 
-1. Buy the local items (§3).
+1. Build the chassis and motor power path with the parts in hand
+   (`BUILD_CHECKLIST.md` stage 2); buy the rest of §3.
 2. 🔍 Kit contents, wheel fit on the FIT0450 shaft, FIT0450 pinout and
    encoder level (T6a) **before** connecting the encoders to the Pico.
 3. 🔍 QNX first boot on the 1 GB Pi 5 and the serial-console check on

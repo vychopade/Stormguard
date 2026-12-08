@@ -2,20 +2,20 @@
 
 One list from today to a car that has passed its safety gate. Tick items
 in order; each points to the guide with the details. Three stages, split
-by what you have in your hands. Written 2026-12-04; **nothing is ticked
-yet**. The parts list itself (quantities, connections, arrival
+by what you have in your hands. Written 2026-12-04, stages re-cut for the parts in hand on 2026-12-07;
+**nothing is ticked yet**. The parts list itself (quantities, connections, arrival
 checks) is [`HARDWARE_CHECKLIST.md`](HARDWARE_CHECKLIST.md).
 
 * **Stage 1:** no hardware needed (laptop and QNX VM only).
-* **Stage 2:** parts you already have or will have tomorrow: the Amazon.ca
-  order (SazkJere L298N + wheels set, TCRT5000 boards, AA holders, ELEGOO
-  kit, fuses, standoffs), the university breadboard and jumpers, and the
-  local hardware-store items.
-* **Stage 3:** needs the remaining parts: **PiShop** (Pi 5, two Pico 2,
-  BME280, DS18B20, YL-69, cooler; the Pi kit has its own cooler, 27 W
-  supply and microSD) and **Digi-Key** (FIT0450 motors,
-  VL53L1X, STEMMA cables, E-stop + box, PC817, TVS, diodes, capacitor,
-  fuse holder, resistor kit), expected Dec 5–9.
+* **Stage 2:** everything in hand on 2026-12-07: the Amazon.ca order
+  (L298N + wheels set, TCRT5000 boards, AA holders, ELEGOO kit, fuses),
+  the **Digi-Key** order (FIT0450 motors, VL53L1X, E-stop + box, fuse
+  holder, PC817, TVS, diodes, capacitor, resistor kit), the Vibit standoff
+  kit, the university breadboard and jumpers, and the Home Depot parts.
+  Chassis, motor power path and a first motor spin on the stand.
+* **Stage 3:** needs the **PiShop** box (Pi 5 kit, two Pico 2, BME280,
+  DS18B20, YL-69, cooler), due Wed 2026-12-09. (QNX already runs on a
+  Pi 5, see `PLAN.md`.)
 
 Legend: 🔍 = a physical check nobody has done yet; 🛑 = safety gate, do
 not continue until it passes.
@@ -56,76 +56,111 @@ not continue until it passes.
 
 ---
 
-## Stage 2: with parts on hand (Amazon, university, local)
+## Stage 2: chassis, power and motor spin (parts on hand, before PiShop)
 
-### Shopping (local, cheap)
+Everything here uses parts already in hand on 2026-12-07: the Amazon.ca
+and Digi-Key orders, the university breadboard and jumpers, and the Home
+Depot parts (`BUILD_GUIDE.md` §2.3). **You do not need to wait for the
+PiShop box** (Pi kit, Picos, BME280, DS18B20, YL-69, due Wed 2026-12-09)
+to do any of it. Planned for Tue 2026-12-08.
 
-- [ ] Buy the local items in `BUILD_GUIDE.md` §2.3 and §2.4: plywood plates,
-      caster, L brackets, M3 screws/nuts/washers, hook-up wire, **Wagos
-      (2 × 221-415, 4 × 221-413)**, 6 AA NiMH + charger, 5 V 3 A power bank
-      + USB-C cable, 2 micro-USB **data** cables, thermal paste, foam tape,
-      zip ties, gaffer tape, poster board, tile, wood blocks, box, electrical
-      tape, masking tape. Ask before buying anything not on that list.
-- [ ] Confirm the tools in `BUILD_GUIDE.md` §2.5 (multimeter is a must).
+### Still to buy (cheap, when convenient)
+
+- [ ] Not bought on 2026-12-07 and not needed until stage 3 or driving:
+      6 AA **NiMH** + charger (for the spin check below, six fresh **alkaline**
+      AAs are acceptable instead, T10a only), 5 V
+      3 A power bank + USB-C cable, 2 micro-USB **data** cables, thermal
+      paste, foam tape, zip ties, gaffer tape, poster board, tile, stand
+      blocks, box, electrical tape, masking tape. Ask before buying
+      anything not on that list.
+- [ ] Optional: 4 × **M4 × 25** screws, only if you want a thick shim to
+      level the nose (`BUILD_GUIDE.md` §5.3; a slightly low nose is fine).
+- [ ] Confirm the tools in `BUILD_GUIDE.md` §2.5: multimeter, Robertson
+      #0, 7 mm wrench, drill with 1/8 in, 4.5 mm and 10 mm bits.
 
 ### Unpack and check what arrived
 
 - [ ] SazkJere set: L298N module, 65 mm wheels. 🔍 Remove the **ENA/ENB
       jumper caps** on the L298N now and keep them in a bag
       (`WIRING_GUIDE.md` §4.1); leave the **5 V regulator jumper on**.
+- [ ] FIT0450 × 2: 🔍 motor and encoder cable ends (`WIRING_GUIDE.md`
+      §3.4), 🔍 wheel push-fit on the D shaft.
+- [ ] Digi-Key small parts: E-stop + yellow box, fuse holder, P6KE12A,
+      100 µF capacitor, PC817, 1N4148, resistor kit, VL53L1X + cables.
 - [ ] TCRT5000 boards: 🔍 pins fitted, labels AO/DO/GND/VCC (order varies,
       write it down).
-- [ ] Count jumpers: **F-M ≥ 21**, M-M ≥ 30 (`BUILD_GUIDE.md` §2.4).
+- [ ] Count jumpers: **F-M ≥ 21** (+3 for the spin check), M-M ≥ 30
+      (`BUILD_GUIDE.md` §2.4).
 - [ ] Fuses: T3A time-lag, 5 × 20 mm.
-- [ ] AA holders: two 3 × AA holders; 🔍 check each lead's polarity with
-      the meter once cells are in.
+- [ ] Vibit kit: which standoff lengths are there, and are there **F-F**
+      standoffs (decides the top of the pillars, `BUILD_GUIDE.md` §5.7)?
 
-### Chassis (`BUILD_GUIDE.md` §3–§6)
+### Chassis (`BUILD_GUIDE.md` §5)
 
-- [ ] Cut / get the two 250 × 150 mm plates; mark the layout from
-      `BUILD_GUIDE.md` §4 and `img/car-top.svg`.
-- [ ] Drill both plates clamped together for the pillar holes; drill the
-      caster, cable-pass and E-stop-box holes (`BUILD_GUIDE.md` §5.1).
-- [ ] Motor mounts: 🔍 use one SazkJere **TT motor as a template** for the
-      L-bracket and M3 × 30 holes; the FIT0450 has a TT-style gearbox, but
-      check its holes against the template when it arrives before final
-      drilling of anything that differs (`BUILD_GUIDE.md` §5.2).
-- [ ] Fit the caster and measure ride height with a 65 mm wheel held in
-      place (`BUILD_GUIDE.md` §5.3); write it down.
-- [ ] Line-sensor hangers from nylon standoffs, sensor faces 4–6 mm above the
-      floor, 24 mm apart (`BUILD_GUIDE.md` §5.4).
-- [ ] Mount the L298N on standoffs (lower plate) and the breadboard (foam
-      tape, upper plate).
-- [ ] Assemble the pillars; dry-fit both decks.
+- [ ] Cut the two 250 × 150 mm plates from the 1/4 in plywood; mark the
+      centre line, NOSE/REAR and the axle line **30 mm** from the rear
+      (§5.1, `img/car-top.svg`).
+- [ ] Drill both plates clamped together for the four pillar holes
+      (1/8 in); drill the two 10 mm cable holes (§5.1).
+- [ ] Motors (§5.2): 🔍 pinout with the meter; 🔍 test-fit a motor
+      between two corner braces with the #4-40 × 1 in screws (holes line
+      up, shaft clear, screw reaches through the nut); fix the braces under
+      the lower plate with M4 × 16 + nuts; wheels on; shafts in line.
+- [ ] Caster (§5.3): front edge of its plate ~20 mm from the nose,
+      🔍 swivel circle clears the sensor line by ≥ 5 mm; M4 × 16; no
+      plywood shim (washers only, ≤ 3 mm). Front a few mm low is fine.
+      **Measure and write down ride height H** and the nose height.
+- [ ] Line-sensor hangers (§5.4): standoff stacks at y ≈ 240, sensor faces
+      4–6 mm above the floor (3–8 mm works), all three level.
+- [ ] L298N on four 6 mm standoffs; battery holders on foam tape (§5.5).
+- [ ] E-stop into its box, two 18 AWG wires, continuity check, box
+      screwed to the upper plate (§5.6).
+- [ ] Pillars: two 20 mm M-F per corner; F-F or 10 mm recess at the top;
+      ≥ 5 mm clearance over the L298N heatsink (§5.7). Dry-fit both decks.
+- [ ] 📹 Film short clips of the build (`demo/footage.md`, "Build clips").
 
-### Power path, part 1 (no E-stop yet, no motors)
+### Power path (`WIRING_GUIDE.md` §5, §4.2)
 
-- [ ] Charge the 6 NiMH cells.
-- [ ] Join the two 3 × AA holders in series (`WIRING_GUIDE.md` §5, W1);
-      measure **7.2–8.5 V** with fresh cells. 🔍 ≈ 4 V means one holder is
-      reversed.
-- [ ] Mount the cell holders, Wagos and the cable route; label every wire
-      end with masking tape. **Do not connect the battery to the L298N yet:**
-      the fuse holder and E-stop are in the Digi-Key order.
+- [ ] Charge the 6 NiMH cells (or have 6 fresh alkaline AAs for T10a only).
+- [ ] T0 continuity checks on the power path, no cells
+      (`COMPONENT_TESTING.md` T0).
+- [ ] Join the two 3 × AA holders in series (W1); measure **7.2–8.5 V**
+      with fresh NiMH (8.5–9.7 V with alkaline). 🔍 About half that means
+      one holder is reversed. Cell out again.
+- [ ] Wire W2 → fuse holder (T3A) → W3 → E-stop (NC, **in series**) →
+      VBAT_SW; C1 and D1 (**band to VBAT_SW**) across VBAT_SW and GND_M (a);
+      GND_M (a) → GND_M (b). All 18 AWG, 11 mm strip, every lever tug-tested.
+- [ ] L298N +12V from VBAT_SW, GND from GND_M (a) (M7, M8). 5V terminal
+      empty. Label every wire end with masking tape.
+- [ ] With cells in and E-stop pressed: VBAT_SW 0 V. Released: VBAT_SW =
+      battery voltage and the L298N LED on; its 5V terminal ≥ 4.75 V.
+      Press the E-stop again. (The full T10 runs again with the Pico.)
 
-### Test stand and track
+### Test stand, first motor spin
 
-- [ ] Build the stand: blocks at least **ride height + 15 mm**
-      (`BUILD_GUIDE.md` §8); check the wheels spin free with the car on it.
+- [ ] Build the stand: blocks at least **ride height + 15 mm**, only under
+      bare plywood (`BUILD_GUIDE.md` §8); wheels spin free.
+- [ ] Motor cables into OUT1/OUT2 (left) and OUT3/OUT4 (right).
+- [ ] **T10a early spin check** (`COMPONENT_TESTING.md`): each wheel spins
+      both ways, the E-stop stops it every time. Then remove the temporary
+      jumpers and **both EN caps**. 📹 Film the first spin and an E-stop
+      press.
+- [ ] Log T0 and T10a in `benchmarks/results/hw-tests-<date>.csv`.
+
+### Track
+
 - [ ] Lay the track: poster board, 25 mm matte gaffer line, curves no
       tighter than `BUILD_GUIDE.md` §9 says.
 - [ ] Obstacle box ≥ 20 cm tall with a matte face.
 
 ---
 
-## Stage 3: when the PiShop and Digi-Key parts arrive
+## Stage 3: when the PiShop box arrives (Wed 2026-12-09)
 
 ### Arrival checks
 
 - [ ] Pi kit: 🔍 microSD present and its size; power supply; case.
 - [ ] Picos: headers fitted.
-- [ ] FIT0450: 🔍 motor and encoder cable ends (`WIRING_GUIDE.md` §3.4),
-      🔍 wheel push-fit on the D shaft, 🔍 mounting holes vs the template.
 - [ ] Encoder output type (open collector or push-pull) is 🔍 unknown:
       T6a measures it before the dividers are trusted.
 
@@ -153,9 +188,9 @@ not continue until it passes.
 - [ ] Car logic: rails (§2), lamps (§3.1), ToF (§3.2), line sensors (§3.3),
       encoder dividers (§3.4), PC817 sense (§3.5), L298N control pins with
       the 10 kΩ EN pull-downs (§4.1).
-- [ ] Motor power path with fuse, E-stop (NC, **in series**), TVS and
-      capacitor (§5), one-star grounding (§6), L298N power (§4.2). Motor
-      cables **out** of OUT1–OUT4 for now.
+- [ ] Motor power path (§5, built in stage 2): add the PC817 sense jumper
+      and the GND_M (b) → breadboard GND link (P4, one-star grounding §6).
+      **Motor cables out** of OUT1–OUT4 until T11.
 - [ ] UART link Pi ↔ car Pico (§1, U1–U4) only after the UART check.
 - [ ] Cross-check every pin against `WIRING_GUIDE.md` §8.
 

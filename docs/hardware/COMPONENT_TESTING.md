@@ -27,7 +27,7 @@ Common references: wiring rows (U1, P1, E1 …) are in
 
 | Phase | Tests | Needs |
 |---|---|---|
-| A. Laptop only | T1 roadside unit, T2 car Pico + lamps, T6a encoder levels, T9 pull-downs, T10 motor power path | Picos, breadboards, sensors, Wagos, cells (no Pi needed) |
+| A. Laptop only | T1 roadside unit, T2 car Pico + lamps, T6a encoder levels, T9 pull-downs, T10 motor power path (T10a early spin check needs no Pico) | Picos, breadboards, sensors, Wagos, cells (no Pi needed) |
 | B. Pi + QNX | T3 Pi under QNX, T4 UART link, T5 line sensors, T6b encoder counts, T7 ToF, T8 E-stop sense | Pi booting QNX |
 | C. Motion on the stand | T11 motors, T12 E-stop, T13 command watchdog, T14 hardware watchdog, T15 stall cut, T16 link loss | Everything, wheels in the air |
 | D. Network weather | T17 roadside unit → car | RWU + car + laptop on one network |
@@ -279,6 +279,60 @@ tyre, mm) and track (tyre centre to centre, mm). Add `--wheel-mm D
 * **Failure causes:** series join wrong (≈ 4 V), fuse holder open, E-stop
   wired across instead of in series (VBAT_SW live while pressed: **stop and
   rewire**).
+
+---
+
+## T10a. Early motor spin check, before the Picos (optional, stand only)
+
+For the days before the PiShop box: proves the battery, fuse, E-stop,
+L298N and both motors work, with no Pico, Pi or software. It does **not**
+replace T10–T12 (they run again with the Pico), and it is not the E-stop
+gate T12.
+
+> ⚠️ Nothing limits the motors in this test: no software, no stall cut,
+> no watchdog. The **E-stop is the only off switch**. Car on the stand
+> (`BUILD_GUIDE.md` §8), wheels in the air, hand near the button, each
+> run **≤ 10 s**, never hold a wheel.
+
+* **Components:** power path complete with fuse, E-stop, C1, D1
+  (`WIRING_GUIDE.md` §5), L298N +12V/GND connected (M7, M8), motor cables
+  in OUT1/OUT2 (left) and OUT3/OUT4 (right), car on the stand, E-stop
+  **pressed**. The header has nothing on it yet.
+* **Temporary wiring (left motor):**
+  1. Put the **ENA** jumper cap back on (it ties ENA to the L298N's own
+     5 V: bridge A always enabled).
+  2. One F-M jumper from **IN1** to a spare Wago 3-port, and one F-M
+     jumper from the free **5 V header pin beside ENB** (the pin the ENB
+     cap would connect to; 🔍 check the board's silkscreen says 5V there)
+     into the same Wago: IN1 = high.
+  3. One F-M jumper from **IN2** to a free port of **GND_M (b)**: IN2 =
+     low.
+* **Cells:** NiMH as usual. If they are not bought yet, six fresh
+  **alkaline** AAs are acceptable for this test only: about 9–9.7 V,
+  still below the P6KE12A's 10.2 V stand-off and the L298N's limit. After
+  the L298N's ~2 V drop (estimate) the motor sees about 7–8 V, at or a
+  little above its 7.5 V rating, so keep each run to ~5 s. Use NiMH for everything after
+  T10a (`POWER_GUIDE.md` §7).
+* **Do:** cells in. Measure W2 to GND_M: 7.0–8.5 V (NiMH) or 8.5–9.7 V
+  (alkaline). Release the E-stop:
+  the L298N power LED lights and the **left** wheel spins. Count to five,
+  **press the E-stop**: the wheel stops at once. Swap the IN1/IN2
+  jumpers: it spins the other way. Press the E-stop.
+* **Right motor:** E-stop pressed. Move the cap from ENA to **ENB**, the
+  5 V jumper to the free 5 V pin beside **ENA**, and the IN jumpers to
+  IN3 (high) / IN4 (low). Same steps.
+* **Afterwards:** E-stop pressed, one cell out, **remove all temporary
+  jumpers and both jumper caps** (back in the bag; `WIRING_GUIDE.md`
+  §4.1). Leave the 5 V regulator jumper on.
+* **Pass:** each wheel spins both ways while released and stops every
+  time the button is pressed; the L298N is no more than warm; the fuse is
+  intact. Write down which way each wheel turned with IN1/IN3 high, but
+  **do not swap motor wires** because of it: forward direction is set in
+  software (`kMotorFlip`, T11).
+* **Failure causes:** nothing spins: fuse, E-stop wired across instead of
+  in series, holder polarity (≈ 4 V), cap not on EN. Spins with the
+  E-stop pressed: **stop, take a cell out, rewire the E-stop in series**.
+  One side only: that motor's cable or OUT terminals.
 
 ---
 

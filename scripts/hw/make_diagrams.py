@@ -147,12 +147,12 @@ def car_top() -> str:
         return P
 
     # ---- lower plate
-    P = panel(250, "Lower plate (6 mm plywood)")
+    P = panel(250, "Lower plate (1/4 in plywood)")
     # wheels and motors under the plate (dashed)
     for side in (-1, 1):
-        wx, wy = P(side * 90, 40)
+        wx, wy = P(side * 90, 30)
         s.rect(wx - 13 * S, wy - 32.5 * S, 26 * S, 65 * S, fill="#2b2f36", stroke=INK, sw=1.5, rx=6)
-    lx, ly = P(-90, 40)
+    lx, ly = P(-90, 30)
     s.text(lx, ly + 32.5 * S + 16, "65 mm wheel", 10, "middle")
     # batteries on top
     for x1, x2, lab in [(-68, -5, "3×AA holder A"), (5, 68, "3×AA holder B")]:
@@ -161,21 +161,21 @@ def car_top() -> str:
         s.rect(p1[0], p1[1], p2[0] - p1[0], p2[1] - p1[1], fill="#d9ecff", stroke=INK, sw=1.5)
         s.text((p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2 + 4, lab, 10, "middle", "bold")
     for side in (-1, 1):
-        mx1, my1 = P(side * 76, 51)
-        mx2, my2 = P(side * 12, 29)
+        mx1, my1 = P(side * 76, 100)
+        mx2, my2 = P(side * 54, 20)
         s.rect(min(mx1, mx2), my1, abs(mx2 - mx1), my2 - my1, fill="none", stroke="#b07800", sw=1.8, dash="5 4")
-    a1 = P(-75, 40)
-    a2 = P(75, 40)
+    a1 = P(-75, 30)
+    a2 = P(75, 30)
     s.line(a1[0] - 40, a1[1], a2[0] + 40, a2[1], "#c03030", 1, "3 3")
     s.text(a2[0] + 60, a2[1] - 6, "axle line", 10, "start", fill="#c03030")
-    s.text(a2[0] + 60, a2[1] + 8, "y = 40", 10, "start", fill="#c03030")
+    s.text(a2[0] + 60, a2[1] + 8, "y = 30", 10, "start", fill="#c03030")
     rx_, ry_ = P(0, 0)
-    s.text(rx_, ry_ + 34, "FIT0450 motors (dashed, under the cells) hang under the plate on the axle line", 10, "middle", fill="#8a5a00")
+    s.text(rx_, ry_ + 34, "FIT0450 motors (dashed) hang under the plate on corner braces, bodies pointing forward", 10, "middle", fill="#8a5a00")
     p1, p2 = P(-65, 150), P(65, 80)
     s.rect(p1[0], p1[1], p2[0] - p1[0], p2[1] - p1[1], fill="#e3e8ee", stroke=INK, sw=1.5)
     s.text((p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2 + 4, "USB-C power bank (zip ties)", 11, "middle", "bold")
     # caster (under)
-    ccx, ccy = P(0, 165)
+    ccx, ccy = P(0, 205)
     s.circle(ccx, ccy, 19 * S, "none", INK, 1.5, "5 4")
     s.text(ccx, ccy + 4, "caster", 10, "middle")
     s.text(ccx, ccy + 16, "(under)", 9, "middle", fill=MUTED)
@@ -184,7 +184,7 @@ def car_top() -> str:
     s.rect(p1[0], p1[1], p2[0] - p1[0], p2[1] - p1[1], fill="#ffd2d2", stroke=INK, sw=1.5)
     s.lines((p1[0] + p2[0]) / 2, p1[1] + 34, ["L298N", "heatsink up"], 10, "middle", "bold")
     # Wago area
-    p1, p2 = P(15, 230), P(70, 160)
+    p1, p2 = P(25, 230), P(70, 160)
     s.rect(p1[0], p1[1], p2[0] - p1[0], p2[1] - p1[1], fill="#e7f6e7", stroke=INK, sw=1.5)
     s.lines((p1[0] + p2[0]) / 2, p1[1] + 40, ["Wagos", "fuse holder", "C1, D1 (TVS)"], 10, "middle", "bold")
     # line sensors under the nose
@@ -192,14 +192,14 @@ def car_top() -> str:
         p1 = P(x - 7, 252)
         s.rect(p1[0], p1[1], 14 * S, 16 * S, fill="#c9f0f0", stroke=INK, sw=1.2, dash="4 3", opacity=0.8)
     lsx, lsy = P(75, 245)
-    s.lines(lsx + 10, lsy, ["3 × TCRT5000 under", "the nose, x = −24, 0,", "+24; face ~5 mm", "above the floor"], 10)
+    s.lines(lsx + 10, lsy, ["3 × TCRT5000 under", "the nose, x = −24, 0,", "+24; face 4–6 mm", "above the floor"], 10)
     # cable hole
     hx, hy = P(-40, 155)
     s.circle(hx, hy, 9, "#ffffff", INK, 1.5)
     s.text(hx - 12, hy + 4, "cable hole", 9, "end")
 
     # ---- upper plate
-    P = panel(790, "Upper plate (3–6 mm), on 40–50 mm pillars")
+    P = panel(790, "Upper plate (1/4 in), on ~40 mm pillars")
     # breadboard
     p1, p2 = P(-60, 235), P(-5, 70)
     s.rect(p1[0], p1[1], p2[0] - p1[0], p2[1] - p1[1], fill="#fbfbfb", stroke=INK, sw=1.5)
@@ -266,25 +266,25 @@ def car_side() -> str:
         lift = 0
         if stand:
             lift = 15 + 5  # wheels in the air by at least 10 mm plus margin
-            for y1, y2 in ((85, 125), (200, 225)):
+            for y1, y2 in ((-15, 23), (110, 150)):
                 b1 = P(y1, H + lift)
                 b2 = P(y2, 0)
                 s.rect(b1[0], b1[1], b2[0] - b1[0], b2[1] - b1[1], fill="#c8a46a", stroke="#7a5a2a", sw=1.5, rx=2)
-            b1 = P(225, H + lift)
+            b1 = P(150, H + lift)
             s.text(b1[0] + 30, b1[1] + 70, "blocks", 10, "start", "bold")
             s.text(b1[0] + 30, b1[1] + 84, "≥ H + 15 mm", 10, "start", "bold")
         z0 = H + lift  # underside of the lower plate
         # wheel and motor
-        wcx, wcy = P(40, 32.5 + lift)
+        wcx, wcy = P(30, 32.5 + lift)
         s.circle(wcx, wcy, 32.5 * S, "#2b2f36", INK, 1.5)
         s.circle(wcx, wcy, 8, "#9aa3ad", INK, 1)
-        m1 = P(18, z0)
-        m2 = P(62, 32.5 + lift - 11)
+        m1 = P(20, z0)
+        m2 = P(100, 32.5 + lift - 11)
         s.rect(m1[0], m1[1], m2[0] - m1[0], m2[1] - m1[1], fill="#ffe28a", stroke=INK, sw=1, opacity=0.6)
         # caster
-        c1 = P(165, z0)
-        s.line(c1[0], c1[1], c1[0], P(165, 9 + lift)[1], INK, 3)
-        cc = P(165, 9 + lift)
+        c1 = P(205, z0)
+        s.line(c1[0], c1[1], c1[0], P(205, 9 + lift)[1], INK, 3)
+        cc = P(205, 9 + lift)
         s.circle(cc[0], cc[1], 9 * S, "#6b7280", INK, 1.5)
         # line sensors
         for dy in (0,):
@@ -305,7 +305,7 @@ def car_side() -> str:
             s.rect(r1[0], r1[1], r2[0] - r1[0], r2[1] - r1[1], fill=fill, stroke=INK, sw=1.2, rx=2)
             s.text((r1[0] + r2[0]) / 2, r2[1] - 6, lab, 9, "middle", "bold")
         # pillars
-        pil = 45
+        pil = 40
         for y in (10, 240):
             q1 = P(y - 2.5, top + pil)
             q2 = P(y + 2.5, top)
@@ -348,29 +348,29 @@ def car_side() -> str:
     s.line(d[0], d[1], d2[0], d2[1], "#c03030", 1.2)
     s.text(d[0] + 5, (d[1] + d2[1]) / 2 + 4, "H ≈ 50–65 mm", 10, "start", "bold", "#c03030")
     s.text(d[0] + 5, (d[1] + d2[1]) / 2 + 17, "(measure)", 9, "start", fill="#c03030")
-    w = P(40, 0)
-    s.text(w[0], w[1] + 26, "axle y = 40", 10, "middle")
-    c = P(165, 0)
-    s.text(c[0], c[1] + 26, "caster y ≈ 165", 10, "middle")
+    w = P(30, 0)
+    s.text(w[0], w[1] + 26, "axle y = 30", 10, "middle")
+    c = P(205, 0)
+    s.text(c[0] + 8, c[1] + 26, "caster y ≈ 205", 10, "end")
     l = P(240, 0)
     s.text(l[0], l[1] + 26, "sensors 4–6 mm", 10, "middle")
     s.text(l[0], l[1] + 39, "above the floor", 10, "middle")
     pz = P(255, top)
     pz2 = P(255, top + 45)
     pz = P(-5, top)
-    pz2 = P(-5, top + 45)
+    pz2 = P(-5, top + 40)
     s.line(pz[0] - 4, pz[1], pz2[0] - 4, pz2[1], MUTED, 1)
-    s.text(pz[0] - 10, (pz[1] + pz2[1]) / 2 + 4, "pillars 40–50 mm", 10, "end", fill=MUTED)
+    s.text(pz[0] - 10, (pz[1] + pz2[1]) / 2 + 4, "pillars ≈ 40 mm", 10, "end", fill=MUTED)
     s.text(P(0, 0)[0] - 20, P(0, 0)[1] + 26, "REAR", 10, "middle", "bold", MUTED)
     s.text(P(250, 0)[0] + 10, P(250, 0)[1] - 6, "NOSE ►", 10, "start", "bold", MUTED)
 
     # right: on the stand
     P2, z02, _, _ = car(200, 1080, 58, "On the test stand (wheels in the air)", stand=True)
-    w = P2(40, 0)
-    s.line(w[0], w[1], w[0], P2(40, 20)[1], "#c03030", 1.2)
+    w = P2(30, 0)
+    s.line(w[0], w[1], w[0], P2(30, 20)[1], "#c03030", 1.2)
     s.text(w[0] - 70, w[1] - 30, "≥ 10 mm air", 10, "end", "bold", "#c03030")
     s.text(w[0] - 70, w[1] - 16, "under the tyre", 10, "end", "bold", "#c03030")
-    s.text(24, 1130, "Upper deck: E-stop box, breadboard with the car Pico (the low strip), Pi 5, ToF. Blocks at y ≈ 85–125 and 200–225, not under the motors.", 11, "start", fill=MUTED)
+    s.text(24, 1130, "Upper deck: E-stop box, breadboard with the car Pico (the low strip), Pi 5, ToF. Blocks under the rear edge and at y ≈ 110–150, never under a motor or the caster.", 11, "start", fill=MUTED)
     s.text(24, 1160, "Generated by scripts/hw/make_diagrams.py. Heights of the parts are estimates for the drawing only.", 11, fill=MUTED)
     return s.save("car-side.svg")
 

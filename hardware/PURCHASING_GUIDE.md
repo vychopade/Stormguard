@@ -27,7 +27,7 @@ the BME280 and YL-69), **no purchased chassis** (two home-made plates,
 |---|---|
 | **Digi-Key** | FIT0450 ×2, Adafruit 3967 (VL53L1X), Adafruit 4209 ×2 (one for the ToF, one for the BME280), Omron A22E-M-01, Omron **A22NZ-A-B01Y** one-hole yellow box, PC817 ×2, P6KE12A ×2, fuse holder 01500274Z(XU) ×1, Panasonic EEU-FR1V101 100 µF 35 V ×2, 1N4148-TAP ×2, SparkFun 10969 resistor kit (330 Ω, 1 kΩ, 3.3 kΩ, 4.7 kΩ, 10 kΩ used; it has **no 15 kΩ**, so the encoder dividers are 3.3 k/4.7 k) |
 | **PiShop** | Pico 2 with header ×2, Adafruit BME280, waterproof DS18B20 (+4.7 kΩ), YL-69, Raspberry Pi 5 **1 GB** starter kit, Raspberry Pi Active Cooler |
-| **Amazon.ca** | DUTTY TCRT5000 10-pack (VCC/GND/DO/AO, 3.3–5 V); SazkJere set: 4 TT motors (spares), 4 × 65 mm wheels (two go on the FIT0450), 1 L298N (the car driver); QTEATAK AA holder 8-pack (two 3 × AA holders in series = 6 × AA, no switch: the E-stop is the motor off switch); ELEGOO EL-CK-003 kit (830-point breadboard, jumpers, LEDs); BOJACK T3AL250V 5 × 20 mm 3 A time-lag fuse 20-pack; Pawfly 640-piece M3 nylon standoff kit |
+| **Amazon.ca** | DUTTY TCRT5000 10-pack (VCC/GND/DO/AO, 3.3–5 V); SazkJere set: 4 TT motors (spares), 4 × 65 mm wheels (two go on the FIT0450), 1 L298N (the car driver); QTEATAK AA holder 8-pack (two 3 × AA holders in series = 6 × AA, no switch: the E-stop is the motor off switch); ELEGOO EL-CK-003 kit (830-point breadboard, jumpers, LEDs); BOJACK T3AL250V 5 × 20 mm 3 A time-lag fuse 20-pack; Vibit 640-piece M3 nylon standoff kit |
 | **University** | Second breadboard (roadside unit), female-to-male jumpers |
 
 **Pi 5 starter kit contents** (PiShop product page, read 2026-12-05; check
@@ -40,25 +40,32 @@ overwrites it), USB microSD reader, micro-HDMI cable. So:
   5 V 3 A power bank is only for driving (`POWER_GUIDE.md` §2.3–2.4).
 * No separate microSD card or reader is needed.
 
-**Local (Home Depot / Canadian Tire), not yet bought:**
+**Local, bought at Home Depot on 2026-12-07** (how each is used:
+`docs/hardware/BUILD_GUIDE.md` §2.3 and §5):
 
-* 1.5 inch swivel caster and its screws (height checked against the ride
-  height in `BUILD_GUIDE.md` §5.3)
-* Two plates, 3–6 mm plywood or acrylic, about 250 × 150 mm (lower plate
-  6 mm)
-* 4 small steel corner braces (L brackets), 4 × M3 × 30 mm screws + nuts,
-  about 16 M3 × 10 mm screws, nuts and washers
-* Hook-up wire, 20–22 AWG stranded, about 1 m red and 1 m black
-* Wago 221: 2 × 221-415 (5-way) and 4 × 221-413 (3-way)
-* 6 × AA NiMH (≥ 2000 mAh) + charger. Not alkaline.
+* 1/4 in plywood (two 250 × 150 mm plates)
+* 38 mm (1.5 in) swivel caster
+* Everbilt 1.5 in corner braces, 4-pack (motor mounts)
+* #4-40 × 1 in Robertson #0 pan machine screws + #4-40 nuts (motors; the
+  store had no M3)
+* 12 × M4 × 16 hex cap screws + M4 nuts and washers (braces, caster)
+* 18 AWG stranded hook-up wire
+* Wago 221 lever connectors, 5-port and 3-port 10-packs
+
+**Local, still to buy** (none is needed for the chassis, power wiring or
+the first motor spin, except the cells):
+
+* 6 × AA NiMH (≥ 2000 mAh) + charger. Not alkaline for driving (six fresh
+  alkaline AAs are acceptable for the T10a spin check only).
 * USB-C power bank, 5 V 3 A, ≥ 10 000 mAh, and a 3 A USB-C cable
 * 2 micro-USB **data** cables (car Pico to Pi, RWU Pico to laptop)
 * Thermal paste, foam tape, zip ties, electrical tape, masking tape and a
   marker, 25 mm matte black gaffer tape, white poster board, ~30 × 30 cm
   matte tile, two stand blocks (height = ride height + ≥ 15 mm, a 2×4 on
   edge works), a cardboard box ≥ 20 cm tall
-* Tools if not owned: multimeter (required), drill with 3 and 4 mm bits,
-  small screwdrivers, wire stripper
+* Optional: 4 × M4 × 25 screws, only to level the nose with a thick shim
+* Tools if not owned: multimeter (required), drill with 1/8 in, 4.5 mm and
+  10 mm bits, Robertson #0 driver, 7 mm wrench, wire stripper
 
 ## 1. Engineering checks for the as-ordered parts (on paper)
 
