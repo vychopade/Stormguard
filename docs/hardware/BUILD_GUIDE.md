@@ -307,6 +307,16 @@ Coordinates are millimetres from the **rear edge** (y) and from the
 > sensors) arrives; the order for those days is in
 > [`BUILD_CHECKLIST.md`](BUILD_CHECKLIST.md), stage 2.
 
+**Every position in §4–§5 is a layout choice, not a measurement of your
+parts.** Before cutting or drilling, do a **dry layout**: put the real
+parts on the plywood (or paper cut to the plate size), pencil around them,
+and move any hole that lands under a part. Mark holes through the part
+itself (brace, caster plate, L298N, E-stop box), not from a ruler, and do
+one test joint per screw size. Fixed rules: nothing sits on a pillar spot;
+pillars ≥ 5 mm taller than the tallest lower-deck part; the caster's swivel
+circle clears the sensors by ≥ 5 mm; every screw end at least flush with
+its nut; ≥ 10 mm of air under each tyre on the stand.
+
 **Which screw goes where** (all bought 2026-12-07):
 
 | Joint | Fastener | Hole in the plywood |
