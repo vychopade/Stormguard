@@ -1,7 +1,7 @@
 import type { State } from '../store';
 import { HISTORY_S } from '../store';
 import { Chart } from '../components/Chart';
-import { CarPanel, EnvelopePanel, EventTable, FactorsPanel, ForecastPanel, HazardPanel, LinkPanel, ModePanel, SensorsPanel, SimPanel, TimingPanel, VehiclePanel } from '../components/panels';
+import { CarPanel, EnvelopePanel, EventTable, EvidencePanel, ForecastPanel, HazardPanel, LinkPanel, ModePanel, SensorsPanel, SimPanel, SurfaceReadingsPanel, TimingPanel, VehiclePanel } from '../components/panels';
 import { MODE_STATUS, fmt } from '../util';
 import { DriveStrip } from '../components/DriveStrip';
 import type { Mode } from '../types';
@@ -47,7 +47,8 @@ export function Live({ s, themeKey, frozen }: { s: State; themeKey: string; froz
         <ModePanel tm={tm} />
         <HazardPanel tm={tm} />
         <EnvelopePanel tm={tm} />
-        <FactorsPanel tm={tm} />
+        <EvidencePanel tm={tm} />
+        <SurfaceReadingsPanel tm={tm} />
       </div>
       <div class="col center">
         {tm.drive && <DriveStrip tm={tm} readOnly={readOnly} />}
@@ -69,10 +70,10 @@ export function Live({ s, themeKey, frozen }: { s: State; themeKey: string; froz
                 unit="°C"
                 series={[S.surface, S.ir, S.contact, S.dew]}
                 specs={[
-                  { label: 'fused', color: '--s1', width: 2.5 },
-                  { label: 'ir', color: '--s2', width: 1 },
-                  { label: 'contact', color: '--s3', width: 1 },
-                  { label: 'dew', color: '--s-neutral', dash: true },
+                  { label: 'fused', color: '--s1', width: 2 },
+                  { label: 'ir', color: '--s2', width: 1.25 },
+                  { label: 'contact', color: '--s3', width: 1.25 },
+                  { label: 'dew', color: '--s-neutral', dash: true, width: 1.25 },
                 ]}
                 minSpan={4}
                 refs={[{ value: 0, label: '0 °C', color: '--crit' }]}
@@ -97,7 +98,7 @@ export function Live({ s, themeKey, frozen }: { s: State; themeKey: string; froz
                   specs={[
                     { label: 'left', color: '--s1', digits: 0, width: 1.25 },
                     { label: 'right', color: '--s3', digits: 0, width: 1.25 },
-                    { label: 'setpoint', color: '--s2', digits: 0, width: 2.25 },
+                    { label: 'setpoint', color: '--s2', digits: 0, width: 2 },
                     { label: 'allowed', color: '--s-neutral', digits: 0, width: 1, fill: true },
                   ]}
                   yRange={[0, 130]}
@@ -119,8 +120,8 @@ export function Live({ s, themeKey, frozen }: { s: State; themeKey: string; froz
                   unit="rpm"
                   series={[S.measured, S.setpoint, S.cap]}
                   specs={[
-                    { label: 'measured', color: '--s1', digits: 0 },
-                    { label: 'setpoint', color: '--s2', digits: 0, width: 2.25 },
+                    { label: 'measured', color: '--s1', digits: 0, width: 1.25 },
+                    { label: 'setpoint', color: '--s2', digits: 0, width: 2 },
                     { label: 'cap', color: '--s-neutral', digits: 0, width: 1, fill: true },
                   ]}
                   yRange={[0, 160]}
@@ -143,7 +144,7 @@ export function Live({ s, themeKey, frozen }: { s: State; themeKey: string; froz
                   series={[S.wetRaw, S.wetness]}
                   specs={[
                     { label: 'raw', color: '--s-neutral', dash: true, digits: 2, width: 1 },
-                    { label: 'filtered', color: '--s1', digits: 2 },
+                    { label: 'filtered', color: '--s1', digits: 2, width: 2 },
                   ]}
                   yRange={[0, 1]}
                   refs={[
@@ -152,8 +153,8 @@ export function Live({ s, themeKey, frozen }: { s: State; themeKey: string; froz
                   ]}
                 />
               </ChartPanel>
-              <ChartPanel size="sm" title="Risk" unit="" note="strip shows mode" legend={[{ label: 'Risk', color: '--s1', value: fmt(last(S.risk), 0) }]}>
-                <Chart {...common} unit="" series={[S.risk]} specs={[{ label: 'risk', color: '--s1', digits: 0, fill: true }]} yRange={[0, 100]} modeBand={{ t: S.t, mode: S.mode, colorOf: modeColor }} />
+              <ChartPanel size="sm" title="Risk" unit="" note="band below shows mode" legend={[{ label: 'Risk', color: '--s1', value: fmt(last(S.risk), 0) }]}>
+                <Chart {...common} unit="" series={[S.risk]} specs={[{ label: 'risk', color: '--s1', digits: 0, width: 2 }]} yRange={[0, 100]} modeBand={{ t: S.t, mode: S.mode, colorOf: modeColor }} />
               </ChartPanel>
               {car && (
                 <ChartPanel
@@ -170,8 +171,8 @@ export function Live({ s, themeKey, frozen }: { s: State; themeKey: string; froz
                     unit="m"
                     series={[S.range, S.stopDist]}
                     specs={[
-                      { label: 'range', color: '--s1', digits: 2 },
-                      { label: 'stop distance', color: '--s2', dash: true, digits: 2 },
+                      { label: 'range', color: '--s1', digits: 2, width: 2 },
+                      { label: 'stop distance', color: '--s2', dash: true, digits: 2, width: 1.25 },
                     ]}
                     yRange={[0, 1.5]}
                   />

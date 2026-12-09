@@ -84,18 +84,27 @@ export function Chart(p: Props) {
       for (const r of live.current.refs ?? []) {
         const y = Math.round(u.valToPos(r.value, 'y', true)) + 0.5;
         if (y < top || y > top + height) continue;
+        // Label sits at the right end on the panel colour; the dotted line
+        // stops short of it so the text is never struck through.
+        ctx.font = `${11 * pr}px ${cssVar('--font-sans')}`;
+        const tw = ctx.measureText(r.label).width;
+        const pad = 4 * pr;
+        const lx = left + width - tw - pad;
         ctx.strokeStyle = cssVar(r.color ?? '--text-3');
         ctx.setLineDash([2 * pr, 3 * pr]);
         ctx.lineWidth = pr;
         ctx.beginPath();
         ctx.moveTo(left, y);
-        ctx.lineTo(left + width, y);
+        ctx.lineTo(lx - pad, y);
         ctx.stroke();
         ctx.setLineDash([]);
+        ctx.fillStyle = cssVar('--panel');
+        ctx.fillRect(lx - 2 * pr, y - 7 * pr, tw + 4 * pr, 14 * pr);
         ctx.fillStyle = cssVar('--text-2');
-        ctx.font = `${11 * pr}px ${cssVar('--font-sans')}`;
-        ctx.textAlign = 'right';
-        ctx.fillText(r.label, left + width - 4 * pr, y - 3 * pr);
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(r.label, lx, y);
+        ctx.textBaseline = 'alphabetic';
       }
       const mb = live.current.modeBand;
       if (mb && mb.t.length) {

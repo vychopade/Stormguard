@@ -37,15 +37,33 @@ function Meter({ value, max, status }: { value: number; max: number; status: Sta
 // Supervisor state ladder, least to most restrictive. Degraded sits beside
 // Restricted (same speed cap, different cause), E-stop is the hardware state.
 const LADDER: Mode[] = ['normal', 'caution', 'restricted', 'degraded', 'severe', 'safe_stop', 'estop'];
-function ModeLadder({ active }: { active: Mode }) {
+function ModeLadder({ active, pending }: { active: Mode; pending: Mode | null }) {
   return (
     <ol class="ladder" aria-label="Supervisor modes, least to most restrictive">
-      {LADDER.map((x) => (
-        <li key={x} class={x === active ? `on bg-${MODE_STATUS[x]}` : ''} aria-current={x === active ? 'step' : undefined}>
-          {MODE_LABEL[x]}
-        </li>
-      ))}
+      {LADDER.map((x) => {
+        const on = x === active;
+        const next = !on && x === pending;
+        return (
+          <li key={x} class={`${on ? `on st-${MODE_STATUS[x]}` : ''}${next ? ' pending' : ''}`} aria-current={on ? 'step' : undefined}>
+            <i class={`mk${on ? ` bg-${MODE_STATUS[x]}` : ''}`} />
+            <span>{MODE_LABEL[x]}</span>
+            {on && <em>active</em>}
+            {next && <em>pending</em>}
+          </li>
+        );
+      })}
     </ol>
+  );
+}
+
+/** Number with its unit set apart, so values scan quickly. */
+export function U(v: number | null | undefined, digits: number, unit: string) {
+  if (v == null || !Number.isFinite(v)) return DASH;
+  return (
+    <>
+      {fmt(v, digits)}
+      <span class="u"> {unit}</span>
+    </>
   );
 }
 
@@ -75,29 +93,34 @@ export function ModePanel({ tm }: { tm: Telemetry }) {
   const ms = MODE_STATUS[m.active];
   const pending = m.pending !== m.active;
   return (
-    <Section title="Supervisor mode" aside={`since ${fmtClock(m.since)}`}>
-      <div class={`mode-readout st-${ms === 'ok' ? 'plain' : ms}`}>
-        <StatusIcon status={ms} size={16} />
-        <span>{MODE_LABEL[m.active]}</span>
+    <Section title="Supervisor" aside={`since t ${fmtClock(m.since)}`}>
+      <div class={`state-block lg bd-${ms}`}>
+        <div class={`state-name st-${ms === 'ok' ? 'plain' : ms}`}>
+          <StatusIcon status={ms} size={18} />
+          <span>{MODE_LABEL[m.active]}</span>
+        </div>
+        <div class="state-meta">
+          Set by {reasonText(m.reason)}
+          {pending && <> · moving to {MODE_LABEL[m.pending]}</>}
+          {m.recovery_remaining_s > 0 && <> · recovery hold {m.recovery_remaining_s.toFixed(0)} s</>}
+        </div>
       </div>
-      <dl class="kv compact">
-        <dt>Set by</dt>
-        <dd>{reasonText(m.reason)}</dd>
-        {pending && (
-          <>
-            <dt>Pending</dt>
-            <dd>{MODE_LABEL[m.pending]}</dd>
-          </>
-        )}
-        {m.recovery_remaining_s > 0 && (
-          <>
-            <dt>Recovery hold</dt>
-            <dd class="num">{m.recovery_remaining_s.toFixed(0)} s</dd>
-          </>
-        )}
-      </dl>
-      <ModeLadder active={m.active} />
+      <ModeLadder active={m.active} pending={pending ? m.pending : null} />
     </Section>
+  );
+}
+
+const PROV_SHORT: Record<string, string> = { measured: 'meas', derived: 'deriv', forecast: 'fcst', system: 'sys' };
+
+/** Risk index meter with the display bands (20 / 45 / 70) marked. */
+function RiskMeter({ risk }: { risk: number }) {
+  return (
+    <div class="meter ticks" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={risk} aria-label="Risk index">
+      <i class={`bg-${riskStatus(risk)}`} style={{ width: `${Math.max(0, Math.min(100, risk))}%` }} />
+      {[20, 45, 70].map((x) => (
+        <b key={x} style={{ left: `${x}%` }} />
+      ))}
+    </div>
   );
 }
 
@@ -105,40 +128,80 @@ export function HazardPanel({ tm }: { tm: Telemetry }) {
   const h = tm.hazard;
   const hs = HAZARD_STATUS[h.class];
   return (
-    <Section title="Road surface (inferred)" aside={h.awareness_degraded ? <StatusLabel status="warn">reduced awareness</StatusLabel> : `recommends ${MODE_LABEL[h.recommended].toLowerCase()}`}>
-      <div class={`mode-readout sm st-${hs === 'ok' ? 'plain' : hs}`}>
-        <StatusIcon status={hs} size={14} />
-        <span>{HAZARD_LABEL[h.class]}</span>
+    <Section title="Road surface" aside={h.awareness_degraded ? <StatusLabel status="warn">reduced awareness</StatusLabel> : `inferred · recommends ${MODE_LABEL[h.recommended].toLowerCase()}`}>
+      <div class={`state-block bd-${hs}`}>
+        <div class={`state-name sm st-${hs === 'ok' ? 'plain' : hs}`}>
+          <StatusIcon status={hs} size={15} />
+          <span>{HAZARD_LABEL[h.class]}</span>
+        </div>
+        <p class="explain">{h.explanation ? tidy(h.explanation) : 'Waiting for the first sensor readings.'}</p>
+        {h.icing_predicted && (
+          <p class="callout st-serious">
+            <StatusIcon status="serious" />
+            Surface predicted to reach 0 °C in {fmtDuration(h.time_to_freeze_s)}
+          </p>
+        )}
       </div>
-      <p class="explain">{h.explanation ? tidy(h.explanation) : 'Waiting for the first sensor readings.'}</p>
-      {h.icing_predicted && (
-        <p class="callout st-serious">
-          <StatusIcon status="serious" />
-          Surface predicted to reach 0 °C in {fmtDuration(h.time_to_freeze_s)}
-        </p>
-      )}
       <div class="gauge-row">
         <div>
           <div class="metric-label">Risk index</div>
           <div class="metric-value num">
             {fmt(h.risk, 0)}
-            <small> / 100</small>
+            <span class="u"> / 100</span>
           </div>
-          <Meter value={h.risk} max={100} status={riskStatus(h.risk)} />
+          <RiskMeter risk={h.risk} />
         </div>
         <div>
           <div class="metric-label">Evidence confidence</div>
           <div class="metric-value num">
             {fmt(h.confidence * 100, 0)}
-            <small> %</small>
+            <span class="u"> %</span>
           </div>
           <Meter value={h.confidence} max={1} status={h.confidence < 0.5 ? 'warn' : 'muted'} />
         </div>
       </div>
+    </Section>
+  );
+}
+
+// Why the road surface is classified the way it is: each factor's reading and
+// the points it adds to the risk index.
+export function EvidencePanel({ tm }: { tm: Telemetry }) {
+  const h = tm.hazard;
+  return (
+    <Section title="Why: contributing evidence" aside="points added to risk">
+      {h.factors.length === 0 ? (
+        <p class="note flush">No factor is contributing.</p>
+      ) : (
+        <table class="grid factors">
+          <tbody>
+            {h.factors.map((f) => (
+              <tr key={f.code} class={f.contribution > 0 ? '' : 'zero'}>
+                <td title={`${f.code} · ${f.provenance}`}>
+                  {tidy(f.label)} <span class="prov">{PROV_SHORT[f.provenance] ?? f.provenance}</span>
+                </td>
+                <td class="r num">
+                  {fmt(f.value, Math.abs(f.value) < 10 ? 2 : 0)}
+                  <span class="u"> {unitLabel(f.unit)}</span>
+                </td>
+                <td class="r num pts">{f.contribution > 0 ? `+${f.contribution.toFixed(0)}` : '0'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </Section>
+  );
+}
+
+export function SurfaceReadingsPanel({ tm }: { tm: Telemetry }) {
+  const h = tm.hazard;
+  return (
+    <Section title="Surface readings">
       <dl class="kv">
         <dt>Surface, fused</dt>
         <dd class="num">
-          {fmt(h.surface_c, 1, '°C')}
+          {U(h.surface_c, 1, '°C')}
           {h.surface_disagree && (
             <>
               {' '}
@@ -147,12 +210,12 @@ export function HazardPanel({ tm }: { tm: Telemetry }) {
           )}
         </dd>
         <dt>Dew point</dt>
-        <dd class="num">{fmt(h.dew_point_c, 1, '°C')}</dd>
+        <dd class="num">{U(h.dew_point_c, 1, '°C')}</dd>
         <dt>Surface trend</dt>
-        <dd class="num">{h.trend_c_per_min == null ? DASH : `${fmtSigned(h.trend_c_per_min, 2)} °C/min`}</dd>
+        <dd class="num">{h.trend_c_per_min == null ? DASH : <>{fmtSigned(h.trend_c_per_min, 2)}<span class="u"> °C/min</span></>}</dd>
         <dt>Wetness index</dt>
         <dd class="num">
-          {fmt(h.wetness, 2)} <span class="dim">{h.wet ? 'wet' : 'dry'}</span>
+          {fmt(h.wetness, 2)} <span class="u">{h.wet ? 'wet' : 'dry'}</span>
         </dd>
         <dt title="Inferred from the conductivity collapse at or below 0.5 °C; a plateau near 0 °C is supporting evidence">Film state</dt>
         <dd>
@@ -162,52 +225,12 @@ export function HazardPanel({ tm }: { tm: Telemetry }) {
             </StatusLabel>
           ) : h.wet ? 'liquid' : 'none detected'}
         </dd>
-        <dt>IR emissivity corr.</dt>
-        <dd class="num">{h.ir_correction_c == null ? DASH : `${fmtSigned(h.ir_correction_c, 2)} °C`}</dd>
-        <dt>Contact lag corr.</dt>
-        <dd class="num">{h.lag_comp_c == null ? DASH : `${fmtSigned(h.lag_comp_c, 2)} °C`}</dd>
+        <dt class="grp">Corrections applied</dt>
+        <dt class="t3">IR emissivity</dt>
+        <dd class="num t3">{h.ir_correction_c == null ? DASH : `${fmtSigned(h.ir_correction_c, 2)} °C`}</dd>
+        <dt class="t3">Contact sensor lag</dt>
+        <dd class="num t3">{h.lag_comp_c == null ? DASH : `${fmtSigned(h.lag_comp_c, 2)} °C`}</dd>
       </dl>
-    </Section>
-  );
-}
-
-const PROV_SHORT: Record<string, string> = { measured: 'meas', derived: 'deriv', forecast: 'fcst', system: 'sys' };
-
-export function FactorsPanel({ tm }: { tm: Telemetry }) {
-  const h = tm.hazard;
-  return (
-    <Section title="Risk contributors" aside="additive points">
-      {h.factors.length === 0 ? (
-        <p class="note">No factor is contributing.</p>
-      ) : (
-        <table class="grid factors">
-          <thead>
-            <tr>
-              <th>Factor</th>
-              <th class="r">Value</th>
-              <th class="r">Pts</th>
-            </tr>
-          </thead>
-          <tbody>
-            {h.factors.map((f) => (
-              <tr key={f.code} class={f.contribution > 0 ? '' : 'zero'}>
-                <td title={`${f.code} · ${f.provenance}`}>
-                  {tidy(f.label)} <span class="prov">{PROV_SHORT[f.provenance] ?? f.provenance}</span>
-                </td>
-                <td class="r num">
-                  {fmt(f.value, Math.abs(f.value) < 10 ? 2 : 0)} {unitLabel(f.unit)}
-                </td>
-                <td class="r num pts">
-                  <span class="contrib">
-                    <i style={{ width: `${Math.min(100, (f.contribution / 55) * 100)}%` }} />
-                  </span>
-                  {f.contribution.toFixed(0)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
       <p class="note">Hazards are inferred from temperature, moisture and trend. Nothing here measures friction.</p>
     </Section>
   );
@@ -264,37 +287,45 @@ export function VehiclePanel({ tm, readOnly }: { tm: Telemetry; readOnly: boolea
   };
   const power: Status = v.estop ? 'crit' : v.motor_power ? 'ok' : 'warn';
   return (
-    <Section title="Drive output" aside={`mode cap ${fmt(v.cap_rpm, 0)} rpm`}>
+    <Section title="Drive output" aside="top to bottom: request to motor">
       <div class="ctl-row">
         <label for="demand">{tm.car ? 'Line-following speed' : 'Driver demand'}</label>
         <input id="demand" type="range" min={0} max={150} step={1} value={shown} disabled={readOnly} onInput={(e) => onInput(Number((e.target as HTMLInputElement).value))} />
-        <span class="num r">{shown.toFixed(0)}</span>
+        <span class="num r">
+          {shown.toFixed(0)}
+          <span class="u"> rpm</span>
+        </span>
       </div>
-      <dl class="kv">
-        <dt>Setpoint (after cap, slew)</dt>
-        <dd class="num">{fmt(v.setpoint_rpm, 1, 'rpm')}</dd>
-        <dt>Measured wheel speed</dt>
-        <dd class="num">{fmt(v.measured_rpm, 1, 'rpm')}</dd>
+      <dl class="kv chain">
+        <dt>Requested</dt>
+        <dd class="num">{U(v.demand_rpm, 0, 'rpm')}</dd>
+        <dt>Mode cap</dt>
+        <dd class="num">{U(v.cap_rpm, 0, 'rpm')}</dd>
+        <dt class="em">Setpoint (after cap, slew)</dt>
+        <dd class="num em">{U(v.setpoint_rpm, 1, 'rpm')}</dd>
+        <dt class="em">Measured wheel speed</dt>
+        <dd class="num em">{U(v.measured_rpm, 1, 'rpm')}</dd>
         <dt>PWM commanded / applied</dt>
         <dd class="num">
           {v.pwm_cmd} / {v.pwm_applied}
         </dd>
-        <dt>Motor current (driver CS)</dt>
-        <dd class="num">{v.motor_current_a == null ? 'not measured' : fmt(v.motor_current_a, 2, 'A')}</dd>
-        <dt>Motor driver</dt>
+        <dt class="grp">Motor</dt>
+        <dt>Driver</dt>
         <dd>
           <StatusLabel status={v.driver_fault ? 'crit' : 'ok'}>{v.driver_fault ? 'FAULT asserted' : 'no fault'}</StatusLabel>
         </dd>
-        <dt>Motor enable</dt>
-        <dd>{v.motor_enable ? 'enabled' : 'disabled'}</dd>
-        <dt>Motor supply</dt>
+        <dt>Supply</dt>
         <dd>
           <StatusLabel status={power}>{v.estop ? 'cut by E-stop' : v.motor_power ? 'present' : 'absent'}</StatusLabel>
         </dd>
+        <dt>Enable</dt>
+        <dd>{v.motor_enable ? 'enabled' : 'disabled'}</dd>
         <dt>MCU watchdog</dt>
         <dd>
           <StatusLabel status={v.mcu_failsafe ? 'crit' : 'ok'}>{v.mcu_failsafe ? 'failsafe' : 'armed'}</StatusLabel>
         </dd>
+        <dt class="t3">Current (driver CS)</dt>
+        <dd class="num t3">{v.motor_current_a == null ? 'not measured' : U(v.motor_current_a, 2, 'A')}</dd>
       </dl>
       {readOnly && <p class="note">Replay is read-only.</p>}
     </Section>
@@ -390,10 +421,10 @@ export function ForecastPanel({ tm, gw }: { tm: Telemetry; gw: Gateway | null })
           <>
             <dt>Precip. next 1 h</dt>
             <dd class="num">
-              {fmt((f.precip_prob_1h ?? 0) * 100, 0)}% · {fmt(f.precip_mm_1h, 1, 'mm')}
+              {fmt((f.precip_prob_1h ?? 0) * 100, 0)}% · {U(f.precip_mm_1h, 1, 'mm')}
             </dd>
             <dt>Min temp next 3 h</dt>
-            <dd class="num">{fmt(f.temp_min_3h_c, 1, '°C')}</dd>
+            <dd class="num">{U(f.temp_min_3h_c, 1, '°C')}</dd>
             <dt>Freezing precip.</dt>
             <dd>{f.freezing_precip ? <StatusLabel status="serious">forecast</StatusLabel> : 'not forecast'}</dd>
           </>
@@ -561,7 +592,7 @@ export function EnvelopePanel({ tm }: { tm: Telemetry }) {
             {fmt(e.mu_assumed, 2)} <span class="dim">now {fmt(e.mu_now, 2)}</span>
           </dd>
           <dt>Acceleration limit</dt>
-          <dd class="num">{fmt(e.accel_rpm_s, 0, 'rpm/s')}</dd>
+          <dd class="num">{U(e.accel_rpm_s, 0, 'rpm/s')}</dd>
           <dt>Look-ahead / uncertainty</dt>
           <dd class="num">
             {fmt(e.lookahead_penalty, 2)} / {fmt(e.uncertainty_penalty, 2)}
@@ -617,50 +648,63 @@ export function CarPanel({ tm }: { tm: Telemetry }) {
   const limiter = envLimits ? 'safety envelope' : (LIMITER_LABEL[c.limiter] ?? c.limiter);
   return (
     <Section title="Vehicle" aside={`limited by ${limiter}`}>
-      <LineStrip line={c.line} />
+      <div class="readout-row">
+        <div>
+          <div class="metric-label">Ground speed</div>
+          <div class="metric-value lg num">{U(c.speed_mps, 2, 'm/s')}</div>
+        </div>
+        <div>
+          <div class="metric-label">Wheels left / right</div>
+          <div class="metric-value lg num">
+            {fmt(c.left_rpm, 0)} / {fmt(c.right_rpm, 0)}
+            <span class="u"> rpm</span>
+          </div>
+        </div>
+      </div>
       <dl class="kv">
+        <dt class="grp">Guidance</dt>
+        <dd class="strip-cell">
+          <LineStrip line={c.line} />
+        </dd>
         <dt>Line</dt>
         <dd>
           <StatusLabel status={lineSt}>{lineText}</StatusLabel>
         </dd>
         <dt>Range ahead</dt>
-        <dd class="num">{c.range_m == null ? DASH : c.range_m >= 3.99 ? 'beyond 4 m' : fmt(c.range_m, 2, 'm')}</dd>
+        <dd class="num">{c.range_m == null ? DASH : c.range_m >= 3.99 ? 'beyond 4 m' : U(c.range_m, 2, 'm')}</dd>
         <dt>Stopping distance</dt>
-        <dd class="num">{fmt(c.stop_distance_m, 2, 'm')}</dd>
+        <dd class="num">{U(c.stop_distance_m, 2, 'm')}</dd>
         <dt>Obstacle governor</dt>
         <dd>
           <StatusLabel status={obsSt}>
             {c.range_fallback ? 'range unusable, slow cap' : c.obstacle_hold ? 'holding' : obsLimits ? `cap ${fmt(c.obstacle_cap_rpm, 0)} rpm` : 'path clear'}
           </StatusLabel>
         </dd>
-        <dt>Forward / steer</dt>
+        <dt class="grp">Motion</dt>
+        <dt>Forward / steer demand</dt>
         <dd class="num">
-          {fmt(c.forward_demand_rpm, 0)} / {fmtSigned(c.steer_rpm, 0)} rpm
-        </dd>
-        <dt>Wheels left / right</dt>
-        <dd class="num">
-          {fmt(c.left_rpm, 0)} / {fmt(c.right_rpm, 0)} rpm
+          {fmt(c.forward_demand_rpm, 0)} / {fmtSigned(c.steer_rpm, 0)}
+          <span class="u"> rpm</span>
         </dd>
         <dt>PWM left / right</dt>
         <dd class="num">
           {c.pwm_applied_left} / {c.pwm_applied_right}
         </dd>
-        <dt>Speed · odometer</dt>
-        <dd class="num">
-          {fmt(c.speed_mps, 2, 'm/s')} · {fmt(c.odometer_m, 0, 'm')}
-        </dd>
+        <dt class="t3">Odometer</dt>
+        <dd class="num t3">{U(c.odometer_m, 0, 'm')}</dd>
+        <dt class="grp">Power and links</dt>
         <dt>Motor battery</dt>
         <dd>
           <StatusLabel status={c.motor_no_power ? 'crit' : c.motor_timeout ? 'serious' : 'ok'}>
-            {c.motor_no_power ? 'no power' : c.motor_timeout ? 'driver timed out' : c.vbat_v == null ? 'present' : fmt(c.vbat_v, 2, 'V')}
+            {c.motor_no_power ? 'no power' : c.motor_timeout ? 'driver timed out' : c.vbat_v == null ? 'present' : U(c.vbat_v, 2, 'V')}
           </StatusLabel>
         </dd>
         <dt>Roadside weather unit</dt>
         <dd>
           <StatusLabel status={rwuSt}>{c.rwu.alive ? `alive, ${c.rwu.age_ms ?? DASH} ms` : c.rwu.frames ? 'stale' : 'not heard'}</StatusLabel>
         </dd>
-        <dt>RWU frames · gaps · losses</dt>
-        <dd class="num">
+        <dt class="t3">RWU frames · gaps · losses</dt>
+        <dd class="num t3">
           {c.rwu.frames} · {c.rwu.seq_gaps} · {c.rwu.losses}
         </dd>
       </dl>

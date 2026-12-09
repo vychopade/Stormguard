@@ -102,13 +102,17 @@ function cells(tm: Telemetry | null, s: State, now: number): Cell[] {
   return out;
 }
 
+// Primary cells read first and get more width and a larger value.
+const PRIMARY = new Set(['Supervisor', 'Road surface', 'Drive', 'E-stop']);
+
 export function Annunciator({ s, now }: { s: State; now: number }) {
   return (
     <div class={`annunciator${linkState(s, now) !== 'ok' && s.latest ? ' frozen' : ''}`} role="status" aria-label="System status">
       {cells(s.latest, s, now).map((c) => {
         const alert = c.status !== 'ok' && c.status !== 'muted';
+        const pri = PRIMARY.has(c.label);
         return (
-          <div key={c.label} class={`ann${c.label === 'Telemetry' ? ' telem' : ''}${alert ? ` alert st-${c.status}` : ''}${c.fill ? ` fill bg-${c.status}` : ''}`}>
+          <div key={c.label} class={`ann${pri ? ' pri' : ''}${c.label === 'Telemetry' ? ' telem' : ''}${alert ? ` alert st-${c.status}` : ''}${c.fill ? ` fill bg-${c.status}` : ''}`}>
             <span class="ann-label">{c.label}</span>
             <span class="ann-value">
               {alert && <StatusIcon status={c.status} />}

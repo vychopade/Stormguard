@@ -218,10 +218,14 @@ export function DriveStrip({ tm, readOnly }: { tm: Telemetry; readOnly: boolean 
       <div class="drive-limit">
         <div class="eyebrow">Requested and permitted</div>
         <div class="rp">
-          <span class="num">{Math.round(d.requested_pct)}%</span>
-          <span class="dim">requested</span>
-          <span class="num strong">{Math.round(d.permitted_pct)}%</span>
-          <span class="dim">permitted</span>
+          <div>
+            <span class="rp-k">Requested</span>
+            <span class="num">{Math.round(d.requested_pct)}<span class="u"> %</span></span>
+          </div>
+          <div class="perm">
+            <span class="rp-k">Permitted</span>
+            <span class="num">{Math.round(d.permitted_pct)}<span class="u"> %</span></span>
+          </div>
         </div>
         <div class="rp-bar" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={d.permitted_pct} aria-label="Permitted against requested speed">
           <i class="req" style={{ width: `${Math.min(100, d.requested_pct)}%` }} />
