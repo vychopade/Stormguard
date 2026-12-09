@@ -294,7 +294,7 @@ Coordinates are millimetres from the **rear edge** (y) and from the
 | ToF (VL53L1X) | front edge, centre, looking forward | Nothing in front of it, not even a wire; 🔍 floor check T7 |
 | Breadboard 830 (with the CAR Pico) | left side, lengthwise, y 70–235, x −65…−10 | Pico at the rear end of the board, USB facing the Pi |
 | Lamps (on the breadboard) | front end of the breadboard | Visible from the front and the camera |
-| Pi 5 in its case, lid off | right side, y 110–205, x +5…+70 | GPIO header toward the breadboard; foam tape + tape (no screws) |
+| Pi 5, bare board (85 × 56 mm, no case: var's own 4 GB Pi, 2026-12-09) | right side, y 115–200, x +10…+66 | GPIO header toward the breadboard; Active Cooler on; foam-tape pads under the corners + one zip tie (its holes are M2.5, the M3 standoffs do not fit) |
 | E-stop box (80 × 80 mm) | rear right, y 20–100, x −5…+75 | Clear of the rear pillars; screwed down; reachable from behind and both sides |
 | Cable hole | Ø 10 mm at (−40, 40) | E-stop wires and sense wires down |
 
@@ -491,11 +491,12 @@ close to the floor.
 5. Breadboard: foam tape on its back, position from §4. Check first that
    its rails are continuous (`WIRING_GUIDE.md` §2). (Its parts come with
    the PiShop box; the board itself can go on now.)
-6. Pi in its case, lid off, Active Cooler fitted (peel the pads, push its
-   two pins through the board holes, plug its lead into the fan header).
-   Foam tape + tape over the case; no screws. If the kit's case has its
-   **own fan**, use that and skip the Active Cooler; the two do not fit
-   together.
+6. Pi (bare board, no case; plywood does not conduct): fit the Active
+   Cooler first (peel the pads, push its two pins through the board
+   holes, plug its lead into the FAN header). Four small foam-tape pads
+   under the corners, press it onto the plate, then one zip tie over the
+   board through two 1/8 in holes beside it (clear of the header and
+   ports). No screws: the Pi's holes are M2.5, the kit's standoffs are M3.
 7. ToF on the front edge: foam tape on a small wooden block or folded
    card so it looks straight ahead, nothing in its view. The nose sits a
    little low (§5.3), so tilt the ToF **up** by the same few degrees.
