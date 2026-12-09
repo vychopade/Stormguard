@@ -279,10 +279,10 @@ Coordinates are millimetres from the **rear edge** (y) and from the
 | Motor axle line | y = 30 | Both FIT0450 hang **under** the plate, shaft on this line, motor body pointing forward (to about y ≈ 100, 🔍) |
 | Motor braces | under, at the side edges, y ≈ 15–60 | Two per motor, one each side of the gearbox (§5.2) |
 | Battery holders (2 × 3 × AA) | on top, y 15–75, x −68…−5 and +5…+68 | Over the drive wheels: weight on the driven wheels improves grip |
-| Power bank | on top, y 80–150, across the width | Strapped with zip ties through two pairs of holes |
+| Power bank | on top, y 70–140, across the width (leave ≥ 10 mm to the lower cable hole) | Strapped with zip ties through two pairs of holes |
 | Caster | under, centre line, mounting plate's front edge ~20 mm from the nose (centre y ≈ 205, 🔍 depends on the plate size) | Its swivel circle must clear the line sensors by ≥ 5 mm (§5.3) |
 | L298N (heatsink up) | on top, y 160–205, x −65…−20 | On four 6 mm nylon standoffs, clear of the caster screw heads |
-| Wagos, fuse holder, C1, D1 | on top, y 160–230, x +25…+70 | Foam tape; keep clear of the caster screw heads |
+| Wagos, fuse holder, C1, D1 | on top, y 160–230, x +25…+70 | Foam tape; nothing left of x = +20: the caster bolts come up through the centre strip (mark them from below first) |
 | Line sensors (3) | hangers through the plate at y ≈ 240, x = −24, 0, +24; sensor eyes at the nose (y ≈ 245–255) | Sensor face 4–6 mm above the floor (3–8 mm works) |
 | Pillar holes | (±65, 10), (±65, 240) | Drill both plates together |
 | Cable hole | Ø 10 mm at (−40, 155) | Power wires up to the E-stop and the breadboard |
@@ -292,11 +292,11 @@ Coordinates are millimetres from the **rear edge** (y) and from the
 | Part | Position | Notes |
 |---|---|---|
 | ToF (VL53L1X) | front edge, centre, looking forward | Nothing in front of it, not even a wire; 🔍 floor check T7 |
-| Breadboard 830 (with the CAR Pico) | left side, lengthwise, y 70–235, x −65…−10 | Pico at the rear end of the board, USB facing the Pi |
+| Breadboard 830 (with the CAR Pico) | left side, lengthwise, flush with the left edge, y 40–205, x −75…−20 (as laid out 2026-12-09) | Pico at the rear end of the board, USB facing the Pi |
 | Lamps (on the breadboard) | front end of the breadboard | Visible from the front and the camera |
-| Pi 5, bare board (85 × 56 mm, no case: var's own 4 GB Pi, 2026-12-09) | right side, y 115–200, x +10…+66 | GPIO header toward the breadboard; Active Cooler on; foam-tape pads under the corners + one zip tie (its holes are M2.5, the M3 standoffs do not fit) |
-| E-stop box (80 × 80 mm) | rear right, y 20–100, x −5…+75 | Clear of the rear pillars; screwed down; reachable from behind and both sides |
-| Cable hole | Ø 10 mm at (−40, 40) | E-stop wires and sense wires down |
+| Pi 5, bare board (85 × 56 mm, no case: var's own 4 GB Pi, 2026-12-09) | front right, y 145–230, x +5…+61, ports toward the nose | GPIO header toward the breadboard; Active Cooler on; foam-tape pads under the corners + one zip tie (its holes are M2.5, the M3 standoffs do not fit) |
+| E-stop box (80 × 80 mm) | rear right, flush with the right edge, y 15–95, x −5…+75; ≥ 5 mm to the breadboard, ~10 mm to the Pi | Clear of the rear pillars; screwed down; reachable from behind and both sides |
+| Cable hole | Ø 10 mm at (−40, 25), behind the breadboard's rear end | E-stop wires and sense wires down |
 
 ---
 
@@ -345,7 +345,7 @@ the screw end comes at least flush with the nut's outer face.
    and which end is the nose.
 4. Drill the two **cable holes** (10 mm, or several 1/8 in holes filed
    together) at the positions in §4: lower plate (−40, 155), upper plate
-   (−40, 40).
+   (−40, 25).
 5. Sand any splinters. ✅ **Check:** the plates line up hole for hole.
 
 ### 5.2 Motors (lower plate)

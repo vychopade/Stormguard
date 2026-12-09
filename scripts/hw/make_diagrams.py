@@ -171,7 +171,7 @@ def car_top() -> str:
     s.text(a2[0] + 60, a2[1] + 8, "y = 30", 10, "start", fill="#c03030")
     rx_, ry_ = P(0, 0)
     s.text(rx_, ry_ + 34, "FIT0450 motors (dashed) hang under the plate on corner braces, bodies pointing forward", 10, "middle", fill="#8a5a00")
-    p1, p2 = P(-65, 150), P(65, 80)
+    p1, p2 = P(-65, 140), P(65, 70)
     s.rect(p1[0], p1[1], p2[0] - p1[0], p2[1] - p1[1], fill="#e3e8ee", stroke=INK, sw=1.5)
     s.text((p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2 + 4, "USB-C power bank (zip ties)", 11, "middle", "bold")
     # caster (under)
@@ -201,18 +201,18 @@ def car_top() -> str:
     # ---- upper plate
     P = panel(790, "Upper plate (1/4 in), on ~40 mm pillars")
     # breadboard
-    p1, p2 = P(-65, 235), P(-10, 70)
+    p1, p2 = P(-72, 205), P(-17, 40)
     s.rect(p1[0], p1[1], p2[0] - p1[0], p2[1] - p1[1], fill="#fbfbfb", stroke=INK, sw=1.5)
     s.lines((p1[0] + p2[0]) / 2, p1[1] + 130, ["830-point", "breadboard"], 10, "middle", "bold")
     # Pico at the rear end of the breadboard (51 x 21 mm)
-    q1, q2 = P(-48, 122), P(-27, 72)
+    q1, q2 = P(-55, 92), P(-34, 42)
     s.rect(q1[0], q1[1], q2[0] - q1[0], q2[1] - q1[1], fill="#3b8f4d", stroke=INK, sw=1.5, rx=2)
     s.lines((q1[0] + q2[0]) / 2, q1[1] + 40, ["Pico 2", "#1"], 9, "middle", "bold", "#ffffff")
     # lamps at the front end
     for i, c in enumerate(("#2ea44f", "#e0a100", "#d22d2d")):
-        lx, ly = P(-55 + i * 15, 222)
+        lx, ly = P(-62 + i * 15, 192)
         s.circle(lx, ly, 7, c, INK, 1)
-    lx, ly = P(-10, 222)
+    lx, ly = P(-17, 192)
     s.text(lx + 4, ly - 14, "lamps", 9, "start", fill=MUTED)
     # ToF
     p1, p2 = P(-10, 250), P(10, 237)
@@ -220,22 +220,22 @@ def car_top() -> str:
     tx_, ty_ = P(75, 245)
     s.lines(tx_ + 10, ty_, ["VL53L1X ToF at the", "front edge, looking", "forward, nothing", "in its view"], 10)
     # Pi
-    p1, p2 = P(5, 205), P(70, 110)
+    p1, p2 = P(5, 230), P(61, 145)
     s.rect(p1[0], p1[1], p2[0] - p1[0], p2[1] - p1[1], fill="#ffe0e8", stroke=INK, sw=1.5)
-    s.lines((p1[0] + p2[0]) / 2, p1[1] + 80, ["Raspberry Pi 5", "in its case", "(header toward", "the breadboard)"], 10, "middle", "bold")
+    s.lines((p1[0] + p2[0]) / 2, p1[1] + 80, ["Raspberry Pi 5", "bare board", "(header toward", "the breadboard)"], 10, "middle", "bold")
     # E-stop box
-    p1, p2 = P(-5, 100), P(75, 20)
+    p1, p2 = P(-5, 95), P(75, 15)
     s.rect(p1[0], p1[1], p2[0] - p1[0], p2[1] - p1[1], fill="#ffe94d", stroke=INK, sw=1.5)
     bx, by = (p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2
     s.circle(bx, by, 20 * S, "#d22d2d", INK, 1.5)
     s.text(bx, by + 4, "E-STOP", 11, "middle", "bold", "#ffffff")
     # cable hole
-    hx, hy = P(-40, 40)
+    hx, hy = P(-40, 25)
     s.circle(hx, hy, 9, "#ffffff", INK, 1.5)
     s.text(hx, hy + 24, "cable hole", 9, "middle")
     # UART jumpers Pi -> breadboard (indicative)
-    a = P(5, 190)
-    b = P(-5, 190)
+    a = P(5, 200)
+    b = P(-17, 200)
     s.wire([(a[0], a[1]), (b[0], b[1])], "grey", 2)
 
     # legend
@@ -298,7 +298,7 @@ def car_side() -> str:
         s.rect(lp1[0], lp1[1], lp2[0] - lp1[0], lp2[1] - lp1[1], fill="#d9b98a", stroke="#8a6a3e", sw=1.5, rx=1)
         # lower deck parts
         top = z0 + 6
-        for y1, y2, h, lab, fill in ((15, 75, 16, "cells", "#d9ecff"), (80, 150, 25, "power bank", "#e3e8ee"),
+        for y1, y2, h, lab, fill in ((15, 75, 16, "cells", "#d9ecff"), (70, 140, 25, "power bank", "#e3e8ee"),
                                       (160, 205, 27, "L298N", "#ffd2d2"), (208, 232, 12, "Wagos", "#e7f6e7")):
             r1 = P(y1, top + h)
             r2 = P(y2, top)
@@ -316,7 +316,7 @@ def car_side() -> str:
         up2 = P(250, ut)
         s.rect(up1[0], up1[1], up2[0] - up1[0], up2[1] - up1[1], fill="#d9b98a", stroke="#8a6a3e", sw=1.5, rx=1)
         ut += 5
-        for y1, y2, h, lab, fill in ((70, 235, 10, "breadboard + Pico", "#fbfbfb"), (110, 205, 30, "Pi 5 (case)", "#ffe0e8")):
+        for y1, y2, h, lab, fill in ((40, 205, 10, "breadboard + Pico", "#fbfbfb"), (145, 230, 30, "Pi 5 (bare)", "#ffe0e8")):
             r1 = P(y1, ut + h)
             r2 = P(y2, ut)
             s.rect(r1[0], r1[1], r2[0] - r1[0], r2[1] - r1[1], fill=fill, stroke=INK, sw=1.2, rx=2, opacity=0.85)
@@ -802,14 +802,14 @@ def plates_drilling() -> str:
         s.text(P(0, 120)[0], P(0, 120)[1], "write NOSE, REAR and \u201cthis side up\u201d", 10, "middle", fill=MUTED)
 
     def upper_extras(P):
-        x1, y1 = P(-5, 100)
-        x2, y2 = P(75, 20)
+        x1, y1 = P(-5, 95)
+        x2, y2 = P(75, 15)
         s.rect(x1, y1, x2 - x1, y2 - y1, fill="none", stroke="#8a8f96", sw=1.2, dash="5 4")
         s.text((x1 + x2) / 2, (y1 + y2) / 2 + 4, "E-stop box: step 4", 9, "middle", fill=MUTED)
         s.text(P(0, 150)[0], P(0, 150)[1], "drill clamped to the lower plate", 10, "middle", fill=MUTED)
 
     plate(270, "Lower plate", (-40, 155), lower_extras)
-    plate(790, "Upper plate", (-40, 40), upper_extras)
+    plate(790, "Upper plate", (-40, 25), upper_extras)
     s.lines(24, 760, [
         "Order: 1) cut both plates 250 × 150 mm; 2) draw the centre line and, on the lower plate, the axle line 30 mm from the rear;",
         "3) clamp the plates together, edges flush, and drill the four 1/8 in pillar holes through both; 4) drill each plate's 10 mm cable hole.",
