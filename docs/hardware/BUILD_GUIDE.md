@@ -355,6 +355,13 @@ through the gearbox, **parallel to the output shaft**. So each motor
 bolts flat against the upright leg of a corner brace, and the brace's
 other leg screws to the underside of the plate.
 
+**Default (2026-12-09): one brace per motor**, upright leg on the
+gearbox's **inner** face, flat leg pointing **inward** under the plate.
+With the gearbox's outer face at the plate edge, an outer brace's flat
+leg would have to reach past the edge or sit over the gearbox (no room
+for the M4 nut), so it is not used. Diagram:
+`/mnt/project-files/stormguard/build/step2-motor-mount.png` (project files).
+
 1. **🔍 Pinout first.** With the meter on Ω, find the two motor pins on
    the FIT0450 cable (a few ohms between them; `WIRING_GUIDE.md` §3.4).
    Write the order on masking tape on the motor.
