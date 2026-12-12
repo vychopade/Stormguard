@@ -95,7 +95,7 @@ constexpr double kCountsPerRev = SG_COUNTS_PER_REV;
 #endif
 // Wheel 1 is the left motor (M1), wheel 2 the right (M2). Flip a wheel here
 // if it turns backwards for a positive command (docs/hardware/WIRING_GUIDE.md section 4).
-constexpr bool kMotorFlip[2] = {false, true};   // mirrored mounting: right motor reversed
+constexpr bool kMotorFlip[2] = {true, false};   // as wired 2026-12-12: positive PWM drove both wheels backward (T11), so both flipped
 constexpr bool kEncFlip[2] = {false, true};
 
 // ------------------------------------------------------------------ core 1 -> core 0 snapshot

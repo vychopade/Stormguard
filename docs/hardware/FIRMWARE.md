@@ -129,9 +129,11 @@ COM port disappears and comes back (the reset re-enumerates USB).
   2026-12-12 it braked with EN held high; a Pico IN leg losing contact then
   ran that wheel at full speed while stopped, so the brake was removed.
   Deceleration is the McuSafety slew ramp.)
-* The right motor and right encoder are inverted in software
-  (`kMotorFlip = {false, true}`, `kEncFlip = {false, true}`) because the
-  motors are mounted mirror-image. If a wheel runs backwards or reports
+* Motor and encoder directions are set in software. As built
+  (2026-12-12): `kMotorFlip = {true, false}` (T11 showed positive PWM
+  turning both wheels backward with the original `{false, true}`) and
+  `kEncFlip = {false, true}` (T6: forward by hand reads positive on both).
+  If a wheel runs backwards or reports
   negative speed going forward, change **that side's** flag, rebuild,
   reflash (`COMPONENT_TESTING.md` T6, T11). Do not swap motor wires.
 * Counts per wheel turn: 3840 (`SG_COUNTS_PER_REV` = 8 × 4 × 120; DFRobot:
