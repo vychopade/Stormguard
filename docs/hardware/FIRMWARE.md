@@ -125,8 +125,10 @@ COM port disappears and comes back (the reset re-enumerates USB).
 * QNX sends `pwm` / `pwm_r` in −1000…1000 at 50 Hz. McuSafety clamps and
   slews it, then the firmware drives **EN with 20 kHz PWM** and **IN1/IN2
   (IN3/IN4) with the direction**.
-* `pwm = 0` while armed → EN high, IN1 = IN2 = low: **brake**. Disarmed →
-  EN low: **coast**.
+* `pwm = 0` → EN low, IN1 = IN2 = low: **coast**, armed or not. (Until
+  2026-12-12 it braked with EN held high; a Pico IN leg losing contact then
+  ran that wheel at full speed while stopped, so the brake was removed.
+  Deceleration is the McuSafety slew ramp.)
 * The right motor and right encoder are inverted in software
   (`kMotorFlip = {false, true}`, `kEncFlip = {false, true}`) because the
   motors are mounted mirror-image. If a wheel runs backwards or reports

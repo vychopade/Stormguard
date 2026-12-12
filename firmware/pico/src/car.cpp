@@ -234,9 +234,16 @@ static bool motor_ctl_faulted() {
   return g_mcs.fault || silent;
 }
 #else
-/// L298N: EN carries |pwm|; IN1/IN2 set the direction. pwm 0 while armed
-/// brakes (EN high, IN1 = IN2); disarmed coasts (EN low). The L298N has no
-/// status outputs, so it never reports a fault, VIN or a timeout.
+/// L298N: EN carries |pwm|; IN1/IN2 set the direction. pwm 0 coasts (EN
+/// low, IN1 = IN2 = low), armed or not. An earlier version braked with EN
+/// held at 100 %: then a single IN leg losing contact in the breadboard
+/// (the L298N reads a floating input as high) drove that wheel at full
+/// power while the car was meant to be stopped (seen on the stand
+/// 2026-12-11 and 12-12). With EN low at zero, a lost IN leg can only drive
+/// at the commanded speed and stops with the command; a lost EN leg falls to
+/// the 10k pull-down. The deceleration ramp comes from McuSafety's slew.
+/// The L298N has no status outputs, so it never reports a fault, VIN or a
+/// timeout.
 static void l298n_drive(const int16_t pwm[2], bool armed) {
   for (int i = 0; i < 2; ++i) {
     const int16_t v = kMotorFlip[i] ? static_cast<int16_t>(-pwm[i]) : pwm[i];
@@ -248,7 +255,7 @@ static void l298n_drive(const int16_t pwm[2], bool armed) {
     }
     digitalWrite(PIN_IN_A[i], v > 0 ? HIGH : LOW);
     digitalWrite(PIN_IN_B[i], v < 0 ? HIGH : LOW);
-    analogWrite(PIN_EN[i], v == 0 ? 1000 : abs(v));  // analogWriteRange(1000)
+    analogWrite(PIN_EN[i], abs(v));  // analogWriteRange(1000); 0 = coast, never a full-EN brake
   }
   g_mcs.ok = true;
 }
