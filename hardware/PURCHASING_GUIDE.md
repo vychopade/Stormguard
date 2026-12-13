@@ -6,15 +6,11 @@ connects and what still has to be checked is
 [`docs/hardware/HARDWARE_CHECKLIST.md`](../docs/hardware/HARDWARE_CHECKLIST.md);
 wiring and assembly are in `docs/hardware/`.
 
-> **Status (2026-12-05): every online order was placed by the owner on
-> 2026-12-04.** Nothing has arrived or been tested yet. The owner places
-> every order; this project never purchases anything. The earlier planning
-> sections (Motoron driver, Pololu, RobotShop/Hiwonder chassis, DFR0022
-> line sensors, 2026-12-04 price and delivery estimates) were moved to
-> [`archive/PURCHASING_GUIDE_rev4_planning.md`](archive/PURCHASING_GUIDE_rev4_planning.md)
-> on 2026-12-05 and must not be used.
+> **Status (2026-12-12):** everything below was ordered on 2026-12-04 and
+> the car and roadside unit have been built from it. Hardware test results:
+> `benchmarks/results/hw-tests-*.csv` (summary in `docs/VERIFICATION.md`).
 
-## 0. As ordered (owner, 2026-12-04): this section is authoritative
+## 0. As ordered (2026-12-04): this section is authoritative
 
 The driver is an **L298N** (from the SazkJere set) and the car firmware's
 default build, env `car`, drives it. There is **no Motoron** (env
@@ -89,4 +85,4 @@ are in `docs/hardware/COMPONENT_TESTING.md`.
 | Fuse | T3A 250 V 5 × 20 mm in the 5 × 20 mm 01500274Z holder | OK |
 | E-stop box | A22NZ-A-B01Y: one 22 mm hole, 80 × 80 × 60 mm, listed for Omron A22N (element14, read 2026-12-05); the A22E-M-01 needs a 22.3 mm hole | Likely fits (same hole size); not listed for the A22E, so check the fit and contact-block depth on arrival |
 | Wheels | FIT0450 is sold as a TT motor with encoder; SazkJere 65 mm TT wheels | Check the push fit on the D shaft on arrival |
-| Pi 5 1 GB with QNX | QNX lists Pi 4 and 5; RAM size not stated | First boot decides; VM fallback after Dec 8 (`PLAN.md`) |
+| Pi 5 1 GB with QNX | QNX lists Pi 4 and 5; RAM size not stated | QNX 8.0 boots and runs StormGuard on a Pi 5 (`docs/VERIFICATION.md`) |

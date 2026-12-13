@@ -32,7 +32,7 @@ skin temperature from the DS18B20 and its cooling rate
 4. Re-run `scripts/eval_policies.py` with the new value and note both the
    value and the date here.
 
-Measured value: **not yet measured** (parts arrive Dec 5–9, 2026).
+Measured value: **not yet measured**.
 
 ## 2. IR sensor (MLX90614ESF-BCC) at 0 °C, setting emissivity (optional, not fitted on the revision-4 unit)
 
@@ -76,7 +76,7 @@ Mist a tile that has been chilled below −3 °C and record:
 
 Compare the recorded drop with `freeze_conductivity_drop` (0.5). If the
 real drop is smaller, lower the threshold and note the measured value in
-`PLAN.md` §5. This detector is a hypothesis until this run is done.
+`docs/VERIFICATION.md` §1. This detector is a hypothesis until this run is done.
 
 ## 6. Motor current limit
 

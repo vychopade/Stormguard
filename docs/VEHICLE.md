@@ -6,11 +6,12 @@ it estimates. The weather sensing lives in a separate, stationary Roadside
 Weather Unit (RWU), so water and ice never come near the car's
 electronics.
 
-Status as of 2026-12-04: designed, simulated and unit-tested on a Linux
-host; the QNX binaries build with SDP 8.0 and run in an x86_64 QNX VM.
-**Nothing has been built, flashed or run on the Pi yet.** All parts were
-ordered on 2026-12-04 (`hardware/PURCHASING_GUIDE.md` §0). This document is the target that `PLAN.md` measures
-against.
+Status as of 2026-12-14: designed, simulated and unit-tested on a Linux
+host; the QNX binaries build with SDP 8.0 and run in an x86_64 QNX VM and
+on the car's Raspberry Pi 5. The car is built and drives under QNX; the
+hardware tests run so far and the acceptance criteria this document is
+measured against are in `docs/VERIFICATION.md`. Parts:
+`hardware/PURCHASING_GUIDE.md` §0.
 
 ## 1. The three physical pieces
 
@@ -54,7 +55,7 @@ against.
 |---|---|
 | Weather sensors off the car (RWU) | Keeps water, ice and a freezer-cold tile away from the Pi, Pico, battery and motor driver. It also matches how road-weather data really reaches cars: from roadside stations (V2I). The car treats it as a remote, fallible source. |
 | RWU data over the network, not the safety link | The UART link carries only what the car needs to stop safely. Weather is advisory to the envelope; if it goes stale the envelope falls back to a conservative assumed road, it never blocks control. |
-| Line following with a reflectance array, no camera | Deterministic, 1 kHz-capable, a few microseconds of CPU, trivially explainable. A camera adds a vision stack and lighting sensitivity for no judged benefit. No SLAM, LiDAR or ROS 2 (see `docs/DECISIONS.md` D19). |
+| Line following with a reflectance array, no camera | Deterministic, 1 kHz-capable, a few microseconds of CPU, trivially explainable. A camera adds a vision stack and lighting sensitivity for no benefit here. No SLAM, LiDAR or ROS 2 (see `docs/DECISIONS.md` D19). |
 | One forward ToF sensor for obstacles | Enough to stop for an object on the track; gives a measured distance that the envelope's stopping distance can be checked against. **Limitation:** it looks straight ahead (27° cone), so an object around a 0.5 m curve is seen only at close range. The curve slow-down helps but does not guarantee a stop there; the demo places the box on a straight (simulation finding, 2026-12-04). |
 | L298N driven by PWM, with enable pull-downs | Cheap, in stock in Canada, screw terminals. If the Pico hangs, its hardware watchdog resets it within 250 ms and the 10 kΩ pull-downs switch both bridges off. It has no current limit, so a stall is cut after 0.5 s and a 3 A fuse backs it up (D24). The Motoron (own timeout, VIN sensing) is supported as `car_motoron` but was not ordered (shipping cost). |
 | Separate motor battery | Motor current and E-stop transients stay off the Pi's supply. The Pi runs from a USB-C power bank. |

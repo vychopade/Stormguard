@@ -9,7 +9,9 @@ document. Audited 2026-12-05 against the firmware, `WIRING_GUIDE.md`,
 `POWER_GUIDE.md`, `BUILD_GUIDE.md`, `COMPONENT_TESTING.md`,
 `QNX_DEPLOYMENT.md` and `docs/CALIBRATION.md`.
 
-**Nothing on this page has been built, powered or measured.** 🔍 marks a
+The car and roadside unit have been built from this list (December
+2026); hardware test results are in `benchmarks/results/hw-tests-*.csv`
+(summary: `docs/VERIFICATION.md` §2). 🔍 marks a
 check to do with the part in hand; 🛑 marks a safety gate.
 
 Firmware envs: car Pico = **`car`** (L298N), RWU Pico = **`rwu`**
@@ -74,9 +76,9 @@ white poster board · ☐ stand blocks (ride height + ≥ 15 mm) ·
 
 ## 4. What is verified and what is assumed
 
-| Verified in software (dates in `PLAN.md` §5) | Assumed, not tested on hardware |
+| Verified in software (dates in `docs/VERIFICATION.md` §1) | Assumed, not tested on hardware |
 |---|---|
-| Firmware envs `car` and `rwu` compile (never flashed) | FIT0450 encoder output type, pinout and 3840 counts per wheel turn |
+| Firmware envs `car` and `rwu` compile and run on the Picos (2026-12-11/12) | FIT0450 encoder output type, pinout and 3840 counts per wheel turn |
 | Pin map in `WIRING_GUIDE.md` §8 matches `car.cpp`/`rwu.cpp` (re-checked 2026-12-05) | Encoder high level ≈ 2.9 V through the dividers |
 | Host unit, scenario and replay tests; fuzzing | L298N 5 V logic holds above 4.75 V on 6 × NiMH under load (T10) |
 | QNX build with SDP 8.0; `sg_tests` and the features test in an x86_64 QNX VM | Enable pull-downs hold EN low with the Pico in reset (T9, RP2350-E9) |

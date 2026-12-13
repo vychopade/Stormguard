@@ -12,9 +12,9 @@ Every wire in StormGuard, pin to pin. The pin numbers here were checked on
 | Counts per wheel turn 3840, motor flip right | `car.cpp` (`SG_COUNTS_PER_REV`, `kMotorFlip`, `kEncFlip`) |
 
 If you change a pin, change the firmware, this file and
-`scripts/hw/make_diagrams.py` together. **Nothing in this file has been wired or
-measured yet** (written before the parts arrived). Steps that depend on
-something we could not see are marked **🔍 check on arrival**.
+`scripts/hw/make_diagrams.py` together. The car and roadside unit were wired from
+this guide in December 2026 (test log: `benchmarks/results/hw-tests-*.csv`).
+Steps that depend on the exact part in hand are marked **🔍 check on arrival**.
 
 Diagrams (open them in a browser, they zoom cleanly):
 
@@ -294,6 +294,11 @@ wires *as well* would undo that.
  holder A (+) ─► W1 ◄─ holder B (−)                       (series join → 6 cells)
  holder B (+) ─► W2 ─► fuse holder (T3A slow-blow) ─► W3 ─► E-stop (NC) ─► VBAT_SW
 ```
+
+> **As built (2026-12-10):** the prototype car runs **without the fuse**,
+> on 6 × alkaline AA cells (no suitable fuse was available locally); the
+> fuse is still the recommended build. Without it, a short is limited only
+> by the cells, so keep the E-stop within reach.
 
 | # | Wago | Type | Wires clamped in it | Notes |
 |---|---|---|---|---|

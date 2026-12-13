@@ -53,8 +53,8 @@ The date is when the decision was made (2026-12-03 unless noted).
   * There is no labelled data, and inventing some would be fabrication.
   * Rules can be stated, tested at their boundaries and explained on screen.
     The risk index is shown as a sum of named factors, and modes come from
-    class rules, so a judge can see why the system acted.
-  * The "AI creativity" angle is in prediction (trend extrapolation to the
+    class rules, so a reviewer can see why the system acted.
+  * The intelligence is in prediction (trend extrapolation to the
     freeze point), redundancy reasoning and honest confidence, not in a
     black box.
 
@@ -107,7 +107,7 @@ The date is when the decision was made (2026-12-03 unless noted).
   nearest rank. No outliers are removed: the max is the max.
 
 ### D13. Apache-2.0 licence
-* **Why:** it is OSI-approved, as the hackathon requires, and includes a
+* **Why:** it is OSI-approved and includes a
   patent grant, which suits automotive-adjacent code.
 
 ## Revision 2 (design review, 2026-12-03)
@@ -164,7 +164,7 @@ The date is when the decision was made (2026-12-03 unless noted).
 * The hardware watchdog (500 ms bench, 250 ms car) is fed only by core 0's 1 kHz loop.
 
 ### D19. A line-following car with a ToF sensor; no SLAM, LiDAR, camera or ROS 2
-* **Why:** the judged qualities are QNX real-time behaviour, safety
+* **Why:** the qualities that matter here are QNX real-time behaviour, safety
   architecture and measured results. A reflectance array and one ToF
   sensor give deterministic, microsecond-cost perception that is easy to
   explain and to fault-inject. A camera or LiDAR stack would consume most
@@ -176,7 +176,7 @@ The date is when the decision was made (2026-12-03 unless noted).
 
 ### D20. Weather sensing on a stationary Roadside Weather Unit
 * **Why:** water, spray and a freezer-cold tile must stay away from the
-  car's electronics (owner requirement). Road-weather stations reporting
+  car's electronics (a design requirement). Road-weather stations reporting
   to vehicles is also how this works in practice (V2I), so the split is
   realistic rather than a compromise. The car treats RWU data as remote and
   fallible: each channel has an age, and stale data drives the envelope's
@@ -199,9 +199,8 @@ The date is when the decision was made (2026-12-03 unless noted).
 
 ### D23. Revision 4 final hardware: Motoron kept, two-deck TT chassis
 * **Context:** revision 4 (2026-12-04) moved to an affordable TT-motor
-  chassis with an L298N. The owner then asked for hardware current
-  limiting and a watchdog that also covers a Pico that hangs with PWM
-  running.
+  chassis with an L298N. It then needed hardware current limiting and a
+  watchdog that also covers a Pico that hangs with PWM running.
 * **Decision:** Motoron M2T256 as the driver (its own 250 ms command
   timeout covers the hung-Pico case; enable pull-downs on an L298N do
   not). No affordable solderless driver with hardware current limiting
@@ -221,7 +220,7 @@ The date is when the decision was made (2026-12-03 unless noted).
 
 ### D24. L298N as the ordered driver; the RP2350 watchdog is the hang stop
 * **Context:** 2026-12-04, at checkout, Pololu's shipping to Canada was
-  too expensive for the owner, so the Motoron (D23) was not ordered.
+  too expensive, so the Motoron (D23) was not ordered.
 * **Decision:** the L298N module (RobotShop) is the driver and the default
   firmware build (`car`); the Motoron stays as `car_motoron`. A hung Pico
   is stopped by the RP2350 hardware watchdog, shortened to 250 ms on the

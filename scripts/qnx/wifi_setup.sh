@@ -40,4 +40,4 @@ for i in $(seq 1 30); do
   [ -n "$a" ] && { echo "Wi-Fi up: bcm0 $a"; exit 0; }
   sleep 1
 done
-echo "No Wi-Fi address yet; Claude will check /tmp/wpa.log"
+echo "No Wi-Fi address yet; check /tmp/wpa.log"

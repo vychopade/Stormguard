@@ -62,7 +62,7 @@ screen (the QSTI has a desktop) without any serial adapter.
 |---|---|---|
 | `build_qnx.sh`: "QNX_HOST/QNX_TARGET not set" | SDP environment not loaded in this window | `call C:\Users\Varun\qnx800\qnxsdp-env.bat` first, then `bash scripts/build_qnx.sh` in the same cmd window |
 | CMake picks Visual Studio, `qcc` errors | Ninja not on PATH | Install Ninja; `ninja --version` |
-| Build stops on a warning | `-Werror` (on purpose) | Read the first warning; if it is in code you did not change, send it to Claude |
+| Build stops on a warning | `-Werror` (on purpose) | Read the first warning; if it is in code you did not change, check the compiler version against the README |
 | `deploy_pi.sh`: `missing …/sg-simlink` | Built with `build_direct.sh` | Use `build_qnx.sh` (CMake), which builds `sg-simlink` |
 | `deploy_pi.sh`: permission denied (publickey/password) | Wrong user or password | Default user `qnxuser`; you changed the password in §4 |
 | `sh: …\r: not found` on the Pi | Script copied from a Windows checkout (CRLF) | Use `deploy_pi.sh`, which copies scripts from git with LF |

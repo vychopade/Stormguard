@@ -9,8 +9,7 @@ industrial and automotive monitoring tools rather than web dashboards:
 * an annunciator strip that answers "is anything wrong?" at a glance;
 * alarms that say what happened and what the operator should do.
 
-Revised 2026-12-06 (industrial HMI pass). The previous editorial layout is
-kept as `docs/img/console-before-redesign.png`.
+Revised 2026-12-06 (industrial HMI pass).
 
 Revised 2026-12-13 (video pass): laid out for a 1920 × 1080 screen recorded
 for the demo video, type one step larger, engineering detail moved to

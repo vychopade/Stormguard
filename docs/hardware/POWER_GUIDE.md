@@ -75,6 +75,11 @@ load once so you know your margin.
 
 ### 2.2 Fuse and TVS
 
+> **As built (2026-12-10):** the prototype car runs **without the fuse**,
+> on 6 × alkaline AA cells (no suitable fuse was available locally); the
+> fuse is still the recommended build. Without it, a short is limited only
+> by the cells, so keep the E-stop within reach.
+
 * **Fuse T3A 250 V, 5 × 20 mm, time-lag** (BOJACK pack, in the Littelfuse
   01500274Z in-line holder). A time-lag fuse carries short motor start and
   stall pulses (a 4–5 A, 0.5 s pulse does not open it) but opens within

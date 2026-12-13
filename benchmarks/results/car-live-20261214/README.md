@@ -1,6 +1,6 @@
 # Live timing on the car, filming session (TRACK, 2026-12-14)
 
-Source: `terminal.png`, the owner's screen recording of the Pi shell at
+Source: `terminal.png`, a screen recording of the Pi shell at
 about 23:00 MT on 2026-12-14 (Mountain time), sg-controld up 4439 s on the
 real car: Pi 5 (4 GB) under QNX 8.0, car Pico 2 on /dev/ser1, line-sensor
 calibration from `car.args`, driven on and off in Manual and Line following

@@ -108,7 +108,7 @@ Common references: wiring rows (U1, P1, E1 …) are in
   prints only PASS lines; the UART check shows no console process on
   `/dev/ser1`.
 * **Record:** the saved transcripts in `benchmarks/results/`. This is the
-  first **Pi** evidence for the judges.
+  first **Pi** evidence.
 
 ---
 

@@ -15,7 +15,7 @@ checks) is [`HARDWARE_CHECKLIST.md`](HARDWARE_CHECKLIST.md).
   Chassis, motor power path and a first motor spin on the stand.
 * **Stage 3:** needs the **PiShop** box (Pi 5 kit, two Pico 2, BME280,
   DS18B20, YL-69, cooler), due Wed 2026-12-09. (QNX already runs on a
-  Pi 5, see `PLAN.md`.)
+  Pi 5, see `docs/VERIFICATION.md`.)
 
 Legend: 🔍 = a physical check nobody has done yet; 🛑 = safety gate, do
 not continue until it passes.
@@ -26,11 +26,8 @@ not continue until it passes.
 
 ### Software on the Windows PC
 
-- [ ] Pull the branch with these guides and rebuild the QNX binaries with
-      the SDP (`QNX_DEPLOYMENT.md` §6). **Needed:** `sg-controld` gained the
-      calibration options (`--line-white`, `--wheel-mm`, `--wet-raw`,
-      `--envelope` …); they were type-checked here, not yet built with `qcc`.
-- [ ] Run the new options once in the QNX VM:
+- [ ] Build the QNX binaries with the SDP (`QNX_DEPLOYMENT.md` §6).
+- [ ] Check the calibration options once in the QNX VM:
       `bin/sg-controld --help` lists them; a bad value
       (`--wheel-mm 5`) exits with an error (VM set-up as before, `docs/QNX.md`).
 - [ ] Install Python 3 and `python -m pip install pyserial`
@@ -117,7 +114,6 @@ to do any of it. Planned for Tue 2026-12-08.
       screwed to the upper plate (§5.6).
 - [ ] Pillars: two 20 mm M-F per corner; F-F or 10 mm recess at the top;
       ≥ 5 mm clearance over the L298N heatsink (§5.7). Dry-fit both decks.
-- [ ] 📹 Film short clips of the build (`demo/footage.md`, "Build clips").
 
 ### Power path (`WIRING_GUIDE.md` §5, §4.2)
 
@@ -225,4 +221,3 @@ to do any of it. Planned for Tue 2026-12-08.
       (`BENCHMARKING.md` §4, §5).
 - [ ] Predictive vs reactive A/B on the chilled tile (`BENCHMARKING.md` §6).
 - [ ] Results into `docs/BENCHMARKS.md` with labels; commit the raw CSVs.
-- [ ] Record the video (`DEMO_GUIDE.md`).

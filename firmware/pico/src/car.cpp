@@ -489,7 +489,7 @@ void loop1() {
       // 1 m the obstacle governor allows more than the 110 rpm car cap even
       // at the minimum acceleration (40 rpm/s), so open-space laps are not
       // throttled, while anything that does reflect inside 1 m is ranged
-      // normally. Trade-off (owner's decision, 2026-12-14): a lens that is
+      // normally. Trade-off (decided 2026-12-14): a lens that is
       // covered or dirty now reads "clear to 1 m" instead of "unusable".
       // Sigma fail (a noisy return from a real target) stays invalid.
       constexpr uint16_t kNoEchoClearMm = 1000;

@@ -3,7 +3,7 @@
 **Status (2026-12-04):** `sg-controld`, `sg-telemetryd`, `sg-load` and the
 on-target `sg_tests` now **compile and link with QNX SDP 8.0** (q++
 `-Vgcc_ntoaarch64le`, gcc 12.2.0, aarch64le, Release, full warning set with
-`-Werror`, zero warnings) on the owner's Windows PC via
+`-Werror`, zero warnings) on a Windows 11 PC via
 `scripts/qnx/build_direct.sh`, and the same day with CMake 4.5.1 + Ninja
 (`build-qnx/`, `-O3`). They have **not** been run on a Pi. Nothing below
 reports a QNX measurement.
@@ -71,7 +71,8 @@ reports a QNX measurement.
 `-Werror`, 0 warnings) and passes every check of
 `scripts/qnx/qnx_features_test.sh` in an x86_64 QNX 8.0 VM with the
 simulated car, all three daemons at uid 1000. Transcript:
-`benchmarks/results/qnx-vm-features-2026-12-04.txt`. Not yet run on the Pi.
+`benchmarks/results/qnx-vm-features-2026-12-04.txt`. On the car's Pi 5
+(2026-12-06): 17 PASS, 0 FAIL (`benchmarks/results/features-pi-20261206-c.txt`).
 
 One command starts the whole runtime under supervision:
 
@@ -204,8 +205,8 @@ To start the runtime at boot, add the launch lines below to
 ## Without a Pi: QNX x86_64 VM and the simulated car
 
 Used on 2026-12-04 to run the real QNX binaries before the hardware
-arrives (results in `docs/BENCHMARKS.md`, labelled VM). On the owner's
-Windows PC with VirtualBox:
+arrives (results in `docs/BENCHMARKS.md`, labelled VM). On a Windows PC
+with VirtualBox:
 
 ```sh
 SG_QNX_ARCH=x86_64 scripts/build_qnx.sh        # build-qnx-x86_64/

@@ -1,5 +1,5 @@
 # qnx_features_test.sh 1000:1000 on the x86_64 QNX 8.0 VM (stormguard-vm, mkqnximage, VirtualBox), 2026-12-04, as root
-# build: branch claude/project-thread-x3yz27 + local fixes (sg-devd include order, sg-devd reconnect after sg-controld restart, line-buffered stderr)
+# build: development branch + local fixes (sg-devd include order, sg-devd reconnect after sg-controld restart, line-buffered stderr)
 # Run 2 (after fixes): FAILS=0
 
 == files

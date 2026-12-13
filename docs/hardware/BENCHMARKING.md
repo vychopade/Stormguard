@@ -1,6 +1,6 @@
 # Engineering validation and benchmarking on hardware
 
-How to produce **credible, reproducible evidence** for the judges. Results
+How to produce **credible, reproducible evidence**. Results
 go into `benchmarks/results/<label>-<date>/` and the tables in
 `docs/BENCHMARKS.md`. **No result in this file exists yet**; the tables
 below are templates. A number is quoted only after the run that produced
@@ -18,7 +18,7 @@ it is saved in the repository.
 
 Write the label in the folder name (`pi-bench-2026-12-09/`), in the
 `platform` column of the trial log, and next to every number in the
-README/Devpost text. Never mix labels in one table without a column that
+README and docs. Never mix labels in one table without a column that
 says which is which.
 
 **Always record with each run:** `uname -a`, `pidin info` (saved by

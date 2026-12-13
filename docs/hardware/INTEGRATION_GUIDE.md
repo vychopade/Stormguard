@@ -3,9 +3,9 @@
 How to bring every subsystem together and prove that each StormGuard
 behaviour works on the real car. Start only when
 [`COMPONENT_TESTING.md`](COMPONENT_TESTING.md) T0–T17 have passed.
-Acceptance criteria (AC-1 … AC-14) are defined in `PLAN.md` §7; this
-guide says how to show each one on hardware. **Nothing here has run yet**
-(written 2026-12-04).
+Acceptance criteria (AC-1 … AC-14) are defined in
+[`docs/VERIFICATION.md`](../VERIFICATION.md) §3, with their current state;
+this guide says how to show each one on hardware.
 
 ## 1. The integrated start command
 
@@ -116,7 +116,7 @@ Repeat T12 on the integrated system, 5 presses. **Pass:** AC-2.
   use in the video.
 * **If it oscillates:** lower demand first. Gains (`steer_kp_rpm`,
   `steer_kd_rpm_s` in `config.hpp`) were tuned in simulation only; change
-  them only with Claude, with a recording of the oscillation.
+  them only with a recording of the oscillation to compare against.
 
 ### 2.9 Obstacle detection (AC-8)
 
@@ -167,7 +167,7 @@ floor:
 - [ ] Demand starts at **20 rpm**
 - [ ] Recording on (`--record`) and `telemetry_log.py` running
 
-## 4. Fault-injection drills (for the video and the judges)
+## 4. Fault-injection drills 
 
 All on the stand first, then on the track where safe:
 

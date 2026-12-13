@@ -6,8 +6,8 @@
 #
 # Binaries go to ~/stormguard/bin on the target (QSTI documents scp to the
 # qnxuser home directory), the benchmark scripts to ~/stormguard. Test output
-# is saved to benchmarks/results/qnx-tests-<date>.txt so PLAN.md can cite
-# it. Works from Linux or from Git Bash on Windows (build with
+# is saved to benchmarks/results/qnx-tests-<date>.txt so docs/VERIFICATION.md
+# can cite it. Works from Linux or from Git Bash on Windows (build with
 # scripts/build_qnx.sh first; the default arch is the Pi's aarch64le).
 #
 # Then, for AC-12 (on the Pi, in ~/stormguard):

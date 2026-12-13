@@ -35,8 +35,8 @@
 // pulse per completed cycle, so a hung loop (not just a dead process) is
 // detected and restarted while the car Pico's own watchdog stops the wheels.
 //
-// Built with QNX SDP 8.0 and run in an x86_64 QNX VM (2026-12-04); not yet
-// run on a Pi. See PLAN.md.
+// Built with QNX SDP 8.0; run in an x86_64 QNX VM and on a Raspberry Pi 5.
+// See docs/VERIFICATION.md.
 
 #include <atomic>
 #include <cerrno>

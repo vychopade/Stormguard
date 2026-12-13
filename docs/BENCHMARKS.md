@@ -133,7 +133,7 @@ steps.
 ### QNX 8.0 x86_64 VM, 2026-12-04 (not a Pi)
 
 * **Platform:** SDP 8.0 x86_64 image from `mkqnximage --type=vbox`,
-  VirtualBox 7.2.22 on the owner's Windows 11 PC, 2 vCPU, 1 GB.
+  VirtualBox 7.2.22 on a Windows 11 PC, 2 vCPU, 1 GB.
   `QNX stormguard-vm 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64`.
 * **Workload:** bench profile, demand 60 rpm, against `sg-simlink` (the
   simulated car behind a pty at FIFO 50) instead of the Pico:

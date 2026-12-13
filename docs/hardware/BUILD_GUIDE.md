@@ -17,21 +17,18 @@ folder go deeper:
 | [QNX_DEPLOYMENT.md](QNX_DEPLOYMENT.md) | SD card, first boot, cross-compile on Windows, deploy, start, verify |
 | [COMPONENT_TESTING.md](COMPONENT_TESTING.md) | T0–T17: one subsystem at a time, with pass/fail criteria |
 | [INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md) | Everything together, and the checklist before autonomous driving |
-| [BENCHMARKING.md](BENCHMARKING.md) | Evidence for the judges: timing, latency, A/B, repeatability, CSV |
+| [BENCHMARKING.md](BENCHMARKING.md) | Evidence: timing, latency, A/B, repeatability, CSV |
 | [TROUBLESHOOTING.md](TROUBLESHOOTING.md) | Symptoms → causes → fixes, with a decision tree |
-| [DEMO_GUIDE.md](DEMO_GUIDE.md) | The three-minute video: what to film and in what order |
 
-These guides replace the older `hardware/BUILD_GUIDE.md`,
-`hardware/ASSEMBLY.md` and `hardware/WIRING.md` (merged here on
-2026-12-05). Status and schedule: [`PLAN.md`](../../PLAN.md).
+What has been tested: [`docs/VERIFICATION.md`](../VERIFICATION.md).
 
-> **Status (2026-12-07): nothing has been built yet.** All dimensions are
-> design estimates. Every place where you must look at, measure or try
+> **Status (2026-12-12):** the car and roadside unit were built from this
+> guide. Dimensions not marked as measured are design estimates. Every place where you must look at, measure or try
 > something on the real part is marked **🔍**.
 
 ---
 
-## 1. Audit: what the repository actually implements
+## 1. What the repository implements
 
 ### 1.1 The latest intended hardware (revision 4, final)
 
@@ -47,20 +44,21 @@ These guides replace the older `hardware/BUILD_GUIDE.md`,
 ```
 
 Source of truth for this: `docs/VEHICLE.md`, `hardware/PURCHASING_GUIDE.md`
-§0 (as ordered) and project memory (no IR sensor, home-made chassis, L298N).
+§0 (as ordered): no IR sensor, home-made chassis, L298N. The fuse is
+recommended; the prototype was built without it (`POWER_GUIDE.md` §2.2).
 
-### 1.2 Implemented vs planned
+### 1.2 Implemented and tested
 
-| Part | State on 2026-12-04 |
+| Part | State on 2026-12-12 |
 |---|---|
-| Control core (estimator, hazard, envelope, supervisor, line follower, obstacle governor, wheel PI loops) | **Implemented**, unit- and scenario-tested in simulation |
-| QNX processes (`sg-controld`, `sg-telemetryd`, `sg-devd`, `sg-supervisor`, `sg-load`) | **Implemented**, built with SDP 8.0, run in an x86_64 QNX VM. **Never run on a Pi** |
-| Car firmware (`car`, L298N) and RWU firmware (`rwu`) | **Implemented**, compiles. **Never flashed** |
-| Console + bridge | **Implemented**, tested with the simulator |
-| Calibration options `--line-white/--line-black/--wheel-mm/--track-mm/--wet-raw` | **Added in this change** (unit-tested on the host; the QNX build must be re-run on your PC) |
-| Hardware tools `scripts/hw/*` | **Added in this change**, tested against simulator recordings |
-| Physical car, roadside unit, any hardware measurement | **Planned** (parts arriving Dec 5–9) |
-| QNX on the Pi 5, the Pi 5 UART under QNX, Wi-Fi | **Working 2026-12-06** on the car's 4 GB Pi 5 (`QNX_DEPLOYMENT.md` §5); UART not yet used with the Pico |
+| Control core (estimator, hazard, envelope, supervisor, line follower, obstacle governor, wheel PI loops) | **Implemented**, unit- and scenario-tested in simulation; runs on the car |
+| QNX processes (`sg-controld`, `sg-telemetryd`, `sg-devd`, `sg-supervisor`, `sg-load`) | **Implemented**, built with SDP 8.0, run in an x86_64 QNX VM and on the car's Pi 5 (unit tests, feature test and timing runs: `docs/VERIFICATION.md`) |
+| Car firmware (`car`, L298N) and RWU firmware (`rwu`) | **Implemented**, flashed and running on both Picos (car 2026-12-11, roadside unit 2026-12-12) |
+| Console + bridge | **Implemented**, tested with the simulator and used with the car |
+| Calibration options `--line-white/--line-black/--wheel-mm/--track-mm/--wet-raw` | **Implemented**, unit-tested on the host, in the QNX build |
+| Hardware tools `scripts/hw/*` | **Implemented**, tested against simulator recordings; `rwu_forward.py` used with the real roadside unit (2026-12-12) |
+| Physical car and roadside unit | **Built**; functional hardware tests in `benchmarks/results/hw-tests-*.csv`, measurements still open are listed in `docs/VERIFICATION.md` §3 |
+| QNX on the Pi 5, the Pi 5 UART under QNX, Wi-Fi | **Working** since 2026-12-06 (`QNX_DEPLOYMENT.md` §5); UART link to the car Pico since 2026-12-11 |
 | MLX90614 IR sensor, Motoron driver, battery-voltage readout | **Not in this build** (firmware supports them; not ordered) |
 
 ### 1.3 Compatibility of the purchased parts (checked on paper)
@@ -85,28 +83,7 @@ Source of truth for this: `docs/VEHICLE.md`, `hardware/PURCHASING_GUIDE.md`
 | Pi 5 UART pins 8/10 ↔ QSTI serial console | QNX's guide uses the same pins for its console | ⚠️ **possible conflict**, checked in `QNX_DEPLOYMENT.md` §5 |
 | Windows laptop ↔ bridge `--rwu` | bridge opens the port the Linux/macOS way | ❌ does not work on Windows → `scripts/hw/rwu_forward.py` |
 
-### 1.4 Discrepancies found between docs and code (and what was done)
-
-| # | Discrepancy | Effect | Resolution |
-|---|---|---|---|
-| 1 | The old `hardware/BUILD_GUIDE.md` §11 and `ASSEMBLY.md` §6 (since merged into this folder) said to "enter the white/black values (Diagnostics view)"; no such input exists, telemetry does not even carry raw ADC values, and `LineCalibration` defaults are compiled in **and** used by the simulator | Line following could not be calibrated without breaking the simulator's scenarios | Added `sg-controld --line-white/--line-black` (and `--wheel-mm`, `--track-mm`, `--wet-raw`); raw values come from a recording via `scripts/hw/sgframes.py` |
-| 2 | `hardware/BUILD_GUIDE.md` §5 tells you to use the bridge's `--rwu COMx` on Windows; `dashboard/bridge/rwu.mjs` states it works on Linux/macOS, not Windows | Roadside unit unusable from your Windows laptop | Added `scripts/hw/rwu_forward.py` (pyserial), same behaviour as the bridge |
-| 3 | QNX's QSTI guide puts the Pi's serial console on header pins 8/10 (root login, no password); StormGuard uses the same UART | Pico frames could be typed into a root shell | Check procedure in `QNX_DEPLOYMENT.md` §5 before wiring U1/U2 |
-| 4 | README "How it works" step 4: "the motor controller coasts on its own after 250 ms if the Pico hangs" (Motoron behaviour) | Wrong for the L298N build | README corrected: the RP2350 watchdog resets the Pico and the enable pull-downs stop the motors |
-| 5 | `docs/VEHICLE.md` §5 kinematics: 80 mm wheel, 47:1, 48 CPR, 2256 counts, 12 V, 0.46 m/s | Stale (Pololu-motor era) | Corrected to 66 mm, 120:1, 3840 counts, 0.38 m/s at 110 rpm (matches `config.hpp` and `car.cpp`) |
-| 6 | Test stand: "two wood blocks ≥ 5 cm" (`hardware/BUILD_GUIDE.md`, `ASSEMBLY.md`) | The lower plate sits about 5–6.5 cm above the floor (estimate), so 5 cm blocks may not lift the wheels | Block height = measured ride height + ≥ 15 mm (§8) |
-| 7 | `docs/CALIBRATION.md` §6 (DRV8874 current limit) | Applies to the old single-wheel bench, not the car | Marked as not applicable to the car |
-| 8 | `PURCHASING_GUIDE.md` §4 (now archived) mentions a 6 V average-voltage cap "from VIN" | Exists only in the unordered Motoron build | `POWER_GUIDE.md` §2.1 states the L298N build has no voltage readout or cap |
-| 9 | AC-12 says "under `hogs` CPU stress"; `hogs` is QNX's CPU-usage *display*; the load is `sg-load` | Wording | `BENCHMARKING.md` uses `sg-load`; `hogs` only to show the load |
-| 10 | `scripts/bench/run_matrix.sh` starts `sg-controld` without `--vehicle` (bench profile) | With the car Pico it commands only the left wheel at 60 rpm | Run it with the car **on the stand**; timing is still valid (`BENCHMARKING.md` §2) |
-| 11 | Stale-weather timeouts: AC-10 says "> 5 s", docs say "2 s" | Both partly right | Wetness/IR stale after 2 s, air and DS18B20 after 3 s (`config.hpp`); AC-10 allows 5 s |
-| 12 | ToF mounted ~10 cm high with a 27° cone may see the floor ~40 cm ahead (geometry estimate) | False "obstacle" stops | Test T7 floor check; tilt up 5–10°; obstacle box ≥ 20 cm tall |
-| 13 | RP2350 erratum E9 (input leakage) vs the 10 kΩ enable pull-downs | Worst-case 1.2 V at EN while the Pico is in reset: still "low" for the L298 | Measured in T9; 4.7 kΩ if > 0.8 V |
-| 14 | `PURCHASING_GUIDE.md` §1–§7 still described the Motoron, Pololu, RobotShop/Hiwonder chassis, DFR0022 sensors, a VIN voltage cap and env `car_l298n` | Contradicted §0 (as ordered) | Moved to `hardware/archive/` (2026-12-05); `HARDWARE_CHECKLIST.md` is the one list |
-| 15 | E-stop box written as "A22NZ-A-B101Y" | No such part; the Digi-Key part is A22NZ-A-B01Y (80 × 80 × 60 mm, listed for A22N) | Corrected; fit of the A22E checked on arrival |
-| 16 | The Pi 5 starter kit already contains an Active Cooler, a 27 W supply, a 64 GB microSD and a reader (PiShop page, read 2026-12-05) | Second cooler ordered; power bank assumed for desk work | Separate cooler is a spare; use the 27 W supply off the track |
-
-### 1.5 Pins, voltages and interfaces (verified against the code)
+### 1.4 Pins, voltages and interfaces (verified against the code)
 
 All pin assignments in `WIRING_GUIDE.md` were checked line by line against
 `firmware/pico/src/car.cpp` and `rwu.cpp` (its §8 is the cross-check
@@ -294,7 +271,7 @@ Coordinates are millimetres from the **rear edge** (y) and from the
 | ToF (VL53L1X) | front edge, centre, looking forward | Nothing in front of it, not even a wire; 🔍 floor check T7 |
 | Breadboard 830 (with the CAR Pico) | left side, lengthwise, flush with the left edge, y 40–205, x −75…−20 (as laid out 2026-12-09) | Pico at the rear end of the board, USB facing the Pi |
 | Lamps (on the breadboard) | front end of the breadboard | Visible from the front and the camera |
-| Pi 5, bare board (85 × 56 mm, no case: var's own 4 GB Pi, 2026-12-09) | front right, y 145–230, x +5…+61, ports toward the nose | GPIO header toward the breadboard; Active Cooler on; foam-tape pads under the corners + one zip tie (its holes are M2.5, the M3 standoffs do not fit) |
+| Pi 5, bare board (85 × 56 mm, no case: a 4 GB Pi, 2026-12-09) | front right, y 145–230, x +5…+61, ports toward the nose | GPIO header toward the breadboard; Active Cooler on; foam-tape pads under the corners + one zip tie (its holes are M2.5, the M3 standoffs do not fit) |
 | E-stop box (80 × 80 mm) | rear right, flush with the right edge, y 15–95, x −5…+75; ≥ 5 mm to the breadboard, ~10 mm to the Pi | Clear of the rear pillars; screwed down; reachable from behind and both sides |
 | Cable hole | Ø 10 mm at (−40, 25), behind the breadboard's rear end | E-stop wires and sense wires down |
 
@@ -401,7 +378,7 @@ for the M4 nut), so it is not used. Diagram:
 ### 5.3 Caster and ride height
 
 The 38 mm caster is **about 1 cm shorter** than the wheels' axle height
-(var's estimate, 2026-12-07; step 6 measures it), so the nose sits low without a shim. A
+(estimate, 2026-12-07; step 6 measures it), so the nose sits low without a shim. A
 **slightly** low nose is fine and even helps: the line sensors then sit
 close to the floor.
 

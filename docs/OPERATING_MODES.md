@@ -91,8 +91,7 @@ test takes the line as centred".
 ## Graded safety states
 
 The ladder has seven modes so that the console can say exactly why the car
-is limited. They map onto the five graded states used in the hackathon
-plan as follows. Speed caps come from the envelope when it is enabled
+is limited. They map onto five graded safety states as follows. Speed caps come from the envelope when it is enabled
 (default), otherwise from `ControlConfig::limits`.
 
 | Graded state | Ladder modes | Entry | Permitted | Speed and acceleration | Recovery |

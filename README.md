@@ -26,7 +26,7 @@ fault-tolerant layers sit underneath (`docs/VEHICLE.md`).
                                                               ▼
                      line sensors ×3, ToF, encoders ──► Pico 2 #1 ──PWM──► L298N ───► 2 motors
                                                   1 kHz safety loop        ▲
-                                                  command watchdog   6×AA ─ fuse ─ E-STOP
+                                                  command watchdog  6×AA ─ E-STOP
 ```
 
 1. The **Roadside Weather Unit** samples the tile and streams 10 Hz
@@ -149,8 +149,7 @@ Parts: [`hardware/PURCHASING_GUIDE.md`](hardware/PURCHASING_GUIDE.md) and [`docs
 
 ## Building and testing the hardware
 
-Step-by-step guides in [`docs/hardware/`](docs/hardware/), written before
-the parts arrived and not yet carried out:
+Step-by-step guides in [`docs/hardware/`](docs/hardware/):
 [build checklist](docs/hardware/BUILD_CHECKLIST.md) (start here),
 [build](docs/hardware/BUILD_GUIDE.md),
 [wiring](docs/hardware/WIRING_GUIDE.md),
@@ -160,8 +159,9 @@ the parts arrived and not yet carried out:
 [component tests](docs/hardware/COMPONENT_TESTING.md),
 [integration](docs/hardware/INTEGRATION_GUIDE.md),
 [benchmarking](docs/hardware/BENCHMARKING.md),
-[troubleshooting](docs/hardware/TROUBLESHOOTING.md) and
-[demo video](docs/hardware/DEMO_GUIDE.md).
+[troubleshooting](docs/hardware/TROUBLESHOOTING.md).
+What has been tested, on which platform, and the acceptance criteria:
+[`docs/VERIFICATION.md`](docs/VERIFICATION.md).
 
 ## License
 
