@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { EventT, Gateway, Mode, Telemetry } from '../types';
 import {
   CHANNEL_LABEL, DASH, HAZARD_LABEL, HAZARD_STATUS, HEALTH_STATUS, MODE_LABEL, MODE_STATUS, UNIT_LABEL,
-  fmt, fmtAgo, fmtClock, fmtDuration, fmtSigned, fmtUs, type Status,
+  fmt, fmtAgo, fmtClock, fmtDuration, fmtSigned, fmtUs, notFitted, type Status,
 } from '../util';
 import { StatusIcon, StatusLabel } from './StatusIcon';
 import { store } from '../store';
@@ -303,9 +303,10 @@ export function VehiclePanel({ tm, readOnly }: { tm: Telemetry; readOnly: boolea
 
 // ------------------------------------------------------------------ sensors
 export function SensorsPanel({ tm }: { tm: Telemetry }) {
-  const healthy = tm.channels.filter((c) => c.health === 'ok').length;
+  const fitted = tm.channels.filter((c) => !notFitted(c));
+  const healthy = fitted.filter((c) => c.health === 'ok').length;
   return (
-    <Section title="Sensor channels" aside={healthy === tm.channels.length ? `all ${healthy} healthy` : `${healthy} of ${tm.channels.length} healthy`}>
+    <Section title="Sensor channels" aside={healthy === fitted.length ? `all ${healthy} healthy` : `${healthy} of ${fitted.length} healthy`}>
       <table class="grid">
         <thead>
           <tr>
@@ -325,7 +326,7 @@ export function SensorsPanel({ tm }: { tm: Telemetry }) {
                 <td>{CHANNEL_LABEL[c.id] ?? c.id}</td>
                 <td class="r num">{fmt(c.value, digits, unit)}</td>
                 <td>
-                  <StatusLabel status={st}>{c.health}</StatusLabel>
+                  <StatusLabel status={notFitted(c) ? 'muted' : st}>{notFitted(c) ? 'not fitted' : c.health}</StatusLabel>
                 </td>
                 <td class="r num">{c.age_ms == null ? DASH : c.age_ms < 10000 ? `${c.age_ms} ms` : fmtDuration(c.age_ms / 1000)}</td>
               </tr>

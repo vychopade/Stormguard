@@ -4,7 +4,7 @@
 // needs attention, always with a glyph and words (docs/DESIGN_SYSTEM.md).
 import type { State } from '../store';
 import type { Telemetry } from '../types';
-import { HAZARD_LABEL, HAZARD_STATUS, HEALTH_STATUS, MODE_LABEL, MODE_STATUS, fmtClock, type Status } from '../util';
+import { HAZARD_LABEL, HAZARD_STATUS, HEALTH_STATUS, MODE_LABEL, MODE_STATUS, fmtClock, notFitted, type Status } from '../util';
 import { StatusIcon } from './StatusIcon';
 
 export type Link = 'ok' | 'stale' | 'runtime_down' | 'bridge_down';
@@ -89,13 +89,14 @@ function cells(tm: Telemetry | null, s: State, now: number): Cell[] {
   out.push({ label: 'MCU link', value: v.mcu_failsafe ? 'Failsafe' : tm.link.alive ? `OK ${tm.link.age_ms ?? '—'} ms` : 'Lost', status: v.mcu_failsafe || !tm.link.alive ? 'crit' : 'ok' });
   out.push({ label: 'Motor driver', value: v.driver_fault ? 'Fault' : tm.car?.motor_no_power ? 'No power' : 'OK', status: v.driver_fault ? 'crit' : tm.car?.motor_no_power ? 'serious' : 'ok' });
   if (tm.car) out.push({ label: 'Roadside unit', value: tm.car.rwu.alive ? `OK ${tm.car.rwu.age_ms ?? '—'} ms` : tm.car.rwu.frames ? 'Stale' : 'Not heard', status: tm.car.rwu.alive ? 'ok' : 'warn' });
-  const worst = tm.channels.reduce<Status>((w, c) => {
+  const fitted = tm.channels.filter((c) => !notFitted(c));
+  const worst = fitted.reduce<Status>((w, c) => {
     const st = HEALTH_STATUS[c.health];
     const rank: Status[] = ['ok', 'muted', 'warn', 'serious', 'crit'];
     return rank.indexOf(st) > rank.indexOf(w) ? st : w;
   }, 'ok');
-  const healthy = tm.channels.filter((c) => c.health === 'ok').length;
-  out.push({ label: 'Sensors', value: `${healthy}/${tm.channels.length} OK`, status: worst === 'muted' ? 'ok' : worst });
+  const healthy = fitted.filter((c) => c.health === 'ok').length;
+  out.push({ label: 'Sensors', value: `${healthy}/${fitted.length} OK`, status: worst === 'muted' ? 'ok' : worst });
   out.push(telem);
   const T = tm.timing;
   out.push({ label: 'RT loop', value: T.measured ? (T.deadline_misses ? `${T.deadline_misses} misses` : '0 misses') : 'Not measured', status: T.measured && T.deadline_misses ? 'warn' : 'ok' });

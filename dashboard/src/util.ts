@@ -55,6 +55,12 @@ export const CHANNEL_LABEL: Record<string, string> = {
   wheel_speed_r: 'Wheel speed (right)',
   range: 'Range ahead (ToF)',
 };
+/** Optional sensors the build may leave out. A channel listed here that has
+ *  never reported (health 'missing') is shown as "not fitted" and left out of
+ *  the healthy count, so a deliberately absent part does not read as a fault.
+ *  The car's roadside unit has no IR thermometer (docs/DECISIONS.md). */
+const OPTIONAL_CHANNELS = new Set(['surface_ir']);
+export const notFitted = (c: { id: string; health: string }) => OPTIONAL_CHANNELS.has(c.id) && c.health === 'missing';
 export const UNIT_LABEL: Record<string, string> = { degC: '°C', '%RH': '%RH', hPa: 'hPa', index: '', rpm: 'rpm', m: 'm' };
 
 export const DASH = '—';
