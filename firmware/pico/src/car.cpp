@@ -472,10 +472,22 @@ void loop1() {
       const bool valid = bus_ok && (st == VL53L1X::RangeValid || st == VL53L1X::OutOfBoundsFail ||
                                     st == VL53L1X::RangeValidMinRangeClipped);
       const uint16_t out = st == VL53L1X::OutOfBoundsFail ? 4000 : mm;
+      // Debounce single weak returns (signal/sigma fail): an isolated one
+      // was flipping QNX into "range unusable" several times a minute on
+      // the car (2026-12-12). Such a sample is withheld (no fresh flag, QNX
+      // keeps the last value) until kTofBadConfirm arrive in a row (~200 ms
+      // at 25 Hz), then reported invalid as before. A bus error is reported
+      // at once.
+      static uint8_t bad_run = 0;
+      constexpr uint8_t kTofBadConfirm = 5;
+      bad_run = valid ? 0 : static_cast<uint8_t>(bad_run < 255 ? bad_run + 1 : 255);
+      const bool publish = valid || !bus_ok || bad_run >= kTofBadConfirm;
       mutex_enter_blocking(&g_perc_mtx);
-      g_perc.tof_ok = valid;
-      if (valid) g_perc.tof_mm = out;
-      g_perc.tof_seq++;
+      if (publish) {
+        g_perc.tof_ok = valid;
+        if (valid) g_perc.tof_mm = out;
+        g_perc.tof_seq++;
+      }
       mutex_exit(&g_perc_mtx);
       if (!bus_ok) g_tof_up = false;
     }
