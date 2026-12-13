@@ -1,4 +1,5 @@
-import type { Processes, Telemetry } from '../types';
+import type { Gateway, Processes, Telemetry } from '../types';
+import { CarPanel, ForecastPanel, SensorsPanel, SurfaceDetailPanel, VehiclePanel } from '../components/panels';
 import { CHANNEL_LABEL, fmtUs } from '../util';
 import { StatusLabel } from '../components/StatusIcon';
 import { store } from '../store';
@@ -13,11 +14,18 @@ const ROWS: [keyof Telemetry['timing'], string, string][] = [
   ['cpu_us', 'Control CPU per cycle', 'thread CPU clock, same cycle'],
 ];
 
-export function Diagnostics({ tm }: { tm: Telemetry }) {
+/** Engineering detail. The Live view keeps what the operator needs to drive;
+ *  everything behind it (counters, PWM, corrections, forecast) is here. */
+export function Diagnostics({ tm, gw }: { tm: Telemetry; gw: Gateway | null }) {
   const T = tm.timing;
   return (
     <div class="page">
       <div class="page-grid">
+        {tm.car && <CarPanel tm={tm} detail />}
+        {tm.drive && <VehiclePanel tm={tm} readOnly={tm.source === 'replay'} canSend={false} />}
+        <SurfaceDetailPanel tm={tm} />
+        <SensorsPanel tm={tm} />
+        <ForecastPanel tm={tm} gw={gw} />
         <section class="section">
           <h2 class="section-title">
             <span>Control-loop timing</span>
@@ -128,7 +136,8 @@ export function Diagnostics({ tm }: { tm: Telemetry }) {
         </section>
         <section class="section">
           <h2 class="section-title">
-            <span>Link counters</span>
+            <span>Motor-controller link counters</span>
+            <span class="aside">UART · COBS framing · CRC-16</span>
           </h2>
           <dl class="kv">
             <dt>Frames OK</dt>

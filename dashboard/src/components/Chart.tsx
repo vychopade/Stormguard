@@ -15,12 +15,15 @@ export interface SeriesSpec {
 export interface RefLine {
   value: number;
   label: string;
-  color?: string; // CSS variable name
+  color?: string; // CSS variable name; thresholds default to the neutral
+  align?: 'left' | 'right'; // label end, so two close thresholds do not collide
+  below?: boolean; // label under the line, where a series tends to sit on it
 }
 export interface ModeBand {
   t: number[];
   mode: string[];
   colorOf: (mode: string) => string; // CSS variable name
+  labelOf?: (mode: string) => string; // written at each change so the strip is not colour-only
 }
 
 interface Props {
@@ -34,9 +37,10 @@ interface Props {
   modeBand?: ModeBand;
   unit: string;
   themeKey: string;
+  label?: string; // text alternative for screen readers
 }
 
-const STRIP_H = 5;
+const STRIP_H = 6;
 
 function withAlpha(color: string, a: number): string {
   const m = /^#([0-9a-f]{6})$/i.exec(color);
@@ -58,7 +62,7 @@ export function Chart(p: Props) {
     const grid = cssVar('--grid');
     const axisText = cssVar('--text-3');
     const rule = cssVar('--rule-strong');
-    const font = `11px ${cssVar('--font-sans') || 'sans-serif'}`;
+    const font = `12px ${cssVar('--font-sans') || 'sans-serif'}`;
 
     const yRange: uPlot.Range.Function = (_u, dmin, dmax) => {
       const [fmin, fmax] = live.current.yRange ?? [null, null];
@@ -84,7 +88,7 @@ export function Chart(p: Props) {
       for (const r of live.current.refs ?? []) {
         const y = Math.round(u.valToPos(r.value, 'y', true)) + 0.5;
         if (y < top || y > top + height) continue;
-        ctx.strokeStyle = cssVar(r.color ?? '--text-3');
+        ctx.strokeStyle = cssVar(r.color ?? '--s-neutral');
         ctx.setLineDash([2 * pr, 3 * pr]);
         ctx.lineWidth = pr;
         ctx.beginPath();
@@ -93,9 +97,10 @@ export function Chart(p: Props) {
         ctx.stroke();
         ctx.setLineDash([]);
         ctx.fillStyle = cssVar('--text-2');
-        ctx.font = `${11 * pr}px ${cssVar('--font-sans')}`;
-        ctx.textAlign = 'right';
-        ctx.fillText(r.label, left + width - 4 * pr, y - 3 * pr);
+        ctx.font = `${12 * pr}px ${cssVar('--font-sans')}`;
+        const atLeft = r.align === 'left';
+        ctx.textAlign = atLeft ? 'left' : 'right';
+        ctx.fillText(r.label, atLeft ? left + 4 * pr : left + width - 4 * pr, r.below ? y + 14 * pr : y - 3 * pr);
       }
       const mb = live.current.modeBand;
       if (mb && mb.t.length) {
@@ -108,6 +113,13 @@ export function Chart(p: Props) {
             if (x1 > x0) {
               ctx.fillStyle = cssVar(mb.colorOf(mb.mode[start]));
               ctx.fillRect(x0, y0, x1 - x0, STRIP_H * pr);
+              // Name the mode where there is room, so the strip is not colour alone.
+              if (mb.labelOf && x1 - x0 > 56 * pr) {
+                ctx.fillStyle = cssVar('--text-2');
+                ctx.font = `${11 * pr}px ${cssVar('--font-sans')}`;
+                ctx.textAlign = 'left';
+                ctx.fillText(mb.labelOf(mb.mode[start]), x0 + 3 * pr, y0 - 3 * pr);
+              }
             }
             start = i;
           }
@@ -146,7 +158,7 @@ export function Chart(p: Props) {
           label: s.label,
           stroke: cssVar(s.color),
           width: s.width ?? (s.dash ? 1.25 : 2),
-          fill: s.fill ? withAlpha(cssVar(s.color), 0.12) : undefined,
+          fill: s.fill ? withAlpha(cssVar(s.color), 0.22) : undefined,
           dash: s.dash ? [5, 4] : undefined,
           spanGaps: false,
           points: { show: false },
@@ -170,8 +182,10 @@ export function Chart(p: Props) {
                 return `<div><span class="tip-sw" style="background:${cssVar(s.color)}"></span>${s.label} <b>${val}</b></div>`;
               })
               .join('');
-            const mode = lp.modeBand ? `<div class="tip-mode">mode ${lp.modeBand.mode[idx] ?? '—'}</div>` : '';
-            t.innerHTML = `<div class="tip-t">t ${fmtClock(u.data[0][idx] as number)}</div>${rows}${mode}`;
+            const mb = lp.modeBand;
+            const m = mb?.mode[idx];
+            const mode = mb ? `<div class="tip-mode">mode ${m == null ? '—' : mb.labelOf ? mb.labelOf(m) : m}</div>` : '';
+            t.innerHTML = `<div class="tip-t">run time ${fmtClock(u.data[0][idx] as number)}</div>${rows}${mode}`;
             t.style.display = 'block';
             const x = u.cursor.left + u.over.offsetLeft;
             const flip = x > u.over.clientWidth * 0.6;
@@ -207,5 +221,5 @@ export function Chart(p: Props) {
     u.setScale('x', { min: lo, max: Math.max(lo + p.window, last) });
   });
 
-  return <div class="chart-body" ref={host} />;
+  return <div class="chart-body" ref={host} role={p.label ? 'img' : undefined} aria-label={p.label} />;
 }

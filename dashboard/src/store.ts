@@ -81,8 +81,11 @@ export class Store {
     ws.onmessage = (m) => this.ingest(JSON.parse(String(m.data)));
   }
 
-  send(cmd: Record<string, string | number | boolean>) {
-    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(cmd));
+  /** Sends a command; false when the bridge is not connected (nothing was sent). */
+  send(cmd: Record<string, string | number | boolean>): boolean {
+    if (this.ws?.readyState !== WebSocket.OPEN) return false;
+    this.ws.send(JSON.stringify(cmd));
+    return true;
   }
 
   ingest(msg: any) {
