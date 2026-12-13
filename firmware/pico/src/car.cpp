@@ -460,8 +460,17 @@ void loop1() {
     mutex_exit(&g_perc_mtx);
   }
 
+  static uint32_t tof_last_data_ms = millis();
   if (g_tof_up) {
-    if (g_tof.dataReady()) {
+    // A ToF that stops answering (wire knocked, sensor browned out) used to
+    // leave dataReady() false forever with no timeout flag, so the range went
+    // stale until the Pico was power-cycled (seen 2026-12-12). After 300 ms
+    // without a sample (budget 33 ms, period 40 ms) re-initialise it.
+    if (static_cast<int32_t>(millis() - tof_last_data_ms) > 300) {
+      g_tof_up = false;
+      next_retry_ms = millis();
+    } else if (g_tof.dataReady()) {
+      tof_last_data_ms = millis();
       const uint16_t mm = g_tof.read(false);
       const bool bus_ok = !g_tof.timeoutOccurred();
       const auto st = g_tof.ranging_data.range_status;
@@ -497,6 +506,7 @@ void loop1() {
     g_perc.tof_ok = false;
     mutex_exit(&g_perc_mtx);
     g_tof_up = tof_begin();
+    if (g_tof_up) tof_last_data_ms = millis();
   }
   g_core1_beat_ms.store(millis(), std::memory_order_relaxed);
 }
