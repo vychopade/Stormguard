@@ -86,12 +86,17 @@ export function fmtClock(t: number): string {
   return h ? `${h}:${mm}:${sss}` : `${mm}:${sss}`;
 }
 
+/** One duration format for the whole console: "45 s", "4 min 37 s", "2.5 h". */
 export function fmtDuration(s: number | null | undefined): string {
   if (s == null || !Number.isFinite(s)) return DASH;
-  if (s < 90) return `${Math.round(s)} s`;
-  if (s < 5400) return `${Math.round(s / 60)} min`;
+  const r = Math.round(s);
+  if (r < 90) return `${r} s`;
+  if (r < 3600) return r % 60 ? `${Math.floor(r / 60)} min ${r % 60} s` : `${r / 60} min`;
   return `${(s / 3600).toFixed(1)} h`;
 }
+
+/** Words for the risk index bands, so the meter is never colour alone. */
+export const riskWord = (r: number | null | undefined) => (r == null ? '' : r >= 70 ? 'high' : r >= 45 ? 'elevated' : r >= 20 ? 'moderate' : 'low');
 
 export function fmtUs(v: number | null | undefined): string {
   if (v == null || !Number.isFinite(v)) return DASH;
