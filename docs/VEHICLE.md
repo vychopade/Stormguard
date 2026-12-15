@@ -103,6 +103,11 @@ QNX design is shown and measured.
    limit in m/s². The speed cap is the largest speed whose stopping
    distance fits in `d_tof − margin`. Below `margin` the car holds still
    (`obstacle`), and resumes when the path is clear for 1 s.
+   With no echo at all (open space, the sensor's "signal fail"), the car
+   Pico reports the path clear for 1 m only, an estimate kept short on
+   purpose; a sensor that stops answering is still "range unusable" and
+   caps the car at 40 rpm (`range_fail_cap_rpm`). Changed 2026-12-14 after
+   the indoor track read "unusable" whenever nothing was near.
 7. **Wheel controllers.** Two PI + feed-forward loops (the existing
    controller, one per wheel) with the envelope's acceleration limit
    applied to the forward command.
@@ -129,4 +134,5 @@ QNX design is shown and measured.
   the roadside unit" and the car reacts to it, exactly as a real car would
   to a station a few hundred metres ahead.
 * Obstacle detection is one narrow ToF beam straight ahead (27° field of
-  view). It will miss thin or very dark objects and anything to the side.
+  view). It will miss thin or very dark objects and anything to the side. A covered or dirty lens
+  reads as "clear to 1 m", not as a fault.

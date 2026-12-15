@@ -478,9 +478,25 @@ void loop1() {
       // maximum as valid. A weak or noisy return (signal/sigma fail) could be
       // a dark object, so it is reported invalid; if that persists QNX falls
       // back to the fixed low speed cap. Checked on the real track (AC-8).
+      //
+      // "No echo" (SignalFail: the return stayed below the sensor's own
+      // signal threshold) is what open space gives on the real track
+      // (2026-12-14: an indoor room read "range unusable" whenever nothing
+      // was near, so the car sat at the 40 rpm range-fallback cap). It is
+      // reported as clear for kNoEchoClearMm only, not as the 4 m maximum:
+      // an ESTIMATE of the distance within which the sensor still returns a
+      // valid range from a dark object indoors, kept short on purpose. At
+      // 1 m the obstacle governor allows more than the 110 rpm car cap even
+      // at the minimum acceleration (40 rpm/s), so open-space laps are not
+      // throttled, while anything that does reflect inside 1 m is ranged
+      // normally. Trade-off (owner's decision, 2026-12-14): a lens that is
+      // covered or dirty now reads "clear to 1 m" instead of "unusable".
+      // Sigma fail (a noisy return from a real target) stays invalid.
+      constexpr uint16_t kNoEchoClearMm = 1000;
+      const bool no_echo = st == VL53L1X::SignalFail;
       const bool valid = bus_ok && (st == VL53L1X::RangeValid || st == VL53L1X::OutOfBoundsFail ||
-                                    st == VL53L1X::RangeValidMinRangeClipped);
-      const uint16_t out = st == VL53L1X::OutOfBoundsFail ? 4000 : mm;
+                                    st == VL53L1X::RangeValidMinRangeClipped || no_echo);
+      const uint16_t out = st == VL53L1X::OutOfBoundsFail ? 4000 : no_echo ? kNoEchoClearMm : mm;
       // Debounce single weak returns (signal/sigma fail): an isolated one
       // was flipping QNX into "range unusable" several times a minute on
       // the car (2026-12-12). Such a sample is withheld (no fresh flag, QNX
